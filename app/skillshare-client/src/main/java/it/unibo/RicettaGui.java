@@ -80,9 +80,6 @@ public class RicettaGui {
                             }
                         }
                 });
-
-
-                
             }
         });
 
@@ -110,26 +107,17 @@ public class RicettaGui {
                             mostraIngredienti(ricettaTextBox, response.ingredienti, response.grammi);                            
                         }
                 });
-
-
-                
             }
         });
-
-
-
     }
 
     private void mostraIngredienti(TextArea textBox, List<String> ingredienti, List<Integer> grammi){
         textBox.setText("");
-
         String ricetta = "";
 
         for(int i = 0; i<ingredienti.size() && i<grammi.size(); i++){
             ricetta += ingredienti.get(i) + " " + grammi.get(i).toString() + " grammi\n";
         }
-
         textBox.setText(ricetta);
     }
-    
 }
