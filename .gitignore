@@ -13,6 +13,7 @@ release.properties
 .project
 .factorypath
 bin/
+/.idea/
 
 # --- Java & Compilazione ---
 *.class
