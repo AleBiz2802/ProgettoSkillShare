@@ -36,6 +36,7 @@ public final class PasswordHasher {
     /**Verifica che l'hash della {@code password} fornita corrisponda all'hash fornito {@code stored}.
      * @param stored stringa {@code iterazioni:salt:storedHash} codificata in {@code Base64}
      * @implNote {@code MessageDigest.isEqual} confronta a tempo costante tutti i byte, anche se la lunghezza è diversa, evitando attacchi di timing.
+     * Non sono presenti limiti superiori per le iterazioni.
      * @return - <b>true</b> se la {@code password} corrisponde;
      * <br> - <b>false</b> se la {@code password} o {@code stored} sono {@code null} o se il metodo fallisce.
      * */
