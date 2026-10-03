@@ -6,18 +6,18 @@ import org.mapdb.Serializer;
 import java.util.Locale;
 import java.util.concurrent.ConcurrentMap;
 
-/** Permette l'accesso alla collezione "utenti"*/
+/** Repository degli utenti basato su MapDB*/
 public class MapDBUserRepository implements UserRepository {
 
 
-    /**restituisce la collezione "utenti" dat database attualmente attivo*/
+    /**Restituisce la collezione "utenti" dal database attualmente attivo*/
     private ConcurrentMap<String, Utente> utenti() {
         DB db = DatabaseCore.getDB();
         return db.hashMap("utenti", Serializer.STRING, Serializer.JAVA).createOrOpen();
     }
 
 
-    /**metodo per normalizzare la mail*/
+    /**Metodo per normalizzare l' email*/
     private String normalizzaEmail(String email) {
         if (email == null) {
             return null;
@@ -25,7 +25,8 @@ public class MapDBUserRepository implements UserRepository {
         return email.trim().toLowerCase(Locale.ROOT);
     }
 
-    /**salva l'utente in caso non fosse già presente del database*/
+    /** Gestisce il salvataggio di un nuovo utente nel database,
+     * assicurandosi che l'email sia presente, normalizzata e non duplicata. */
     @Override
     public boolean salva(Utente utente) {
         if (utente == null || utente.getEmail() == null) {
@@ -39,24 +40,25 @@ public class MapDBUserRepository implements UserRepository {
 
         ConcurrentMap<String, Utente> utenti = utenti();
 
-        /**Creiamo il DTO che verrà realmente salvato*/
+        /**Crea il DTO che verrà realmente salvato*/
         Utente utenteNormalizzato = new Utente(emailNormalizzata);
         utenteNormalizzato.setBio(utente.getBio());
         utenteNormalizzato.setFoto(utente.getFoto());
 
-
+        /**Inserimento atomico per evitare duplicati anche con richieste concorrenti*/
         Utente precedente = utenti.putIfAbsent(emailNormalizzata, utenteNormalizzato);
 
         if (precedente != null) {
             return false;
         }
 
-        /**dopo tutti i controlli andiamo a fare la commit per il database*/
+        /**Salva la modifica nel database*/
         DatabaseCore.commit();
         return true;
     }
 
-    /**metodo per cercare un utente tramite mail*/
+    /** Permette di recuperare un utente tramite email,
+    * applicando la stessa normalizzazione usata durante il salvataggio. */
     @Override
     public Utente trovaPerEmail(String email) {
         String emailNormalizzata = normalizzaEmail(email);
