@@ -48,6 +48,7 @@
           <devmodeArgs>
             <arg>-noserver</arg>
           </devmodeArgs>
+            <moduleName/>
         </configuration>
       </plugin>
     </plugins>
