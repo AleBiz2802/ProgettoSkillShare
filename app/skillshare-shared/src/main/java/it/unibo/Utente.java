@@ -9,16 +9,12 @@ public class Utente implements Serializable {
     private String foto;
 
     public Utente() {
-        this.email = email;
     }
 
     public Utente(String email) {
         this.email = email;
-        this.bio = null;
-        this.foto = null;
     }
 
-    // getter
     public String getEmail() {
         return email;
     }
@@ -31,7 +27,6 @@ public class Utente implements Serializable {
         return foto;
     }
 
-    // setter
     public void setEmail(String email) {
         this.email = email;
     }
