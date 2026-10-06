@@ -15,6 +15,7 @@ public class Utente implements Serializable {
         this.email = email;
     }
 
+    /** Getter */
     public String getEmail() {
         return email;
     }
@@ -27,11 +28,14 @@ public class Utente implements Serializable {
         return foto;
     }
 
+    /** Setter */
     public void setEmail(String email) {
+
         this.email = email;
     }
 
     public void setBio(String bio) {
+
         this.bio = bio;
     }
 
