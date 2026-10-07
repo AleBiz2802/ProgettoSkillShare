@@ -2,16 +2,12 @@ package it.unibo;
 
 import com.google.gwt.core.client.EntryPoint;
 
-/**
- * Entry point classes define <code>onModuleLoad()</code>.
- */
+/** Entry point dell'applicazione */
 public class App implements EntryPoint {
-	
 
-	/**
-	 * This is the entry point method.
-	 */
+	/** Metodo chiamato all'avvio dell'applicazione */
+	@Override
 	public void onModuleLoad() {
-		new GreetingGui().mostra();
+		new RegistrationGui().mostra();
 	}
 }
