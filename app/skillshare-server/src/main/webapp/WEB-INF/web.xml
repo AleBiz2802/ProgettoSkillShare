@@ -22,6 +22,16 @@
     <url-pattern>/app/ingredienti</url-pattern>
   </servlet-mapping>
 
+  <servlet>
+    <servlet-name>authServlet</servlet-name>
+    <servlet-class>it.unibo.AuthServiceImpl</servlet-class>
+  </servlet>
+
+  <servlet-mapping>
+    <servlet-name>authServlet</servlet-name>
+    <url-pattern>/app/auth</url-pattern>
+  </servlet-mapping>
+
 	<!-- Default page to serve -->
   <welcome-file-list>
     <welcome-file>index.html</welcome-file>
