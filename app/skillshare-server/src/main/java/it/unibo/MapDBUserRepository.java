@@ -40,14 +40,11 @@ public class MapDBUserRepository implements UserRepository {
      */
     @Override
     public boolean salva(StoredUser utente) {
-        if (utente == null ||
-                utente.getProfilo() == null ||
-                utente.getProfilo().getEmail() == null) {
+        if (utente == null || utente.getProfilo() == null || utente.getProfilo().getEmail() == null) {
             return false;
         }
 
-        String emailNormalizzata =
-                normalizzaEmail(utente.getProfilo().getEmail());
+        String emailNormalizzata = normalizzaEmail(utente.getProfilo().getEmail());
 
         if (emailNormalizzata.isEmpty()) {
             return false;
@@ -55,31 +52,16 @@ public class MapDBUserRepository implements UserRepository {
 
         ConcurrentMap<String, StoredUser> utenti = utenti();
 
-        // Crea un profilo con email normalizzata
-        Utente profiloNormalizzato =
-                new Utente(emailNormalizzata);
+        /** Crea un profilo con email normalizzata */
+        Utente profiloNormalizzato = new Utente(emailNormalizzata);
+        profiloNormalizzato.setBio(utente.getProfilo().getBio());
+        profiloNormalizzato.setFoto(utente.getProfilo().getFoto());
 
-        profiloNormalizzato.setBio(
-                utente.getProfilo().getBio()
-        );
+        /** Mantiene l'hash della password solo lato server */
+        StoredUser utenteNormalizzato = new StoredUser(profiloNormalizzato, utente.getPasswordHash());
 
-        profiloNormalizzato.setFoto(
-                utente.getProfilo().getFoto()
-        );
-
-        // Mantiene l'hash della password solo lato server
-        StoredUser utenteNormalizzato =
-                new StoredUser(
-                        profiloNormalizzato,
-                        utente.getPasswordHash()
-                );
-
-        // Inserimento atomico per evitare duplicati
-        StoredUser precedente =
-                utenti.putIfAbsent(
-                        emailNormalizzata,
-                        utenteNormalizzato
-                );
+        /** Inserimento atomico per evitare duplicati */
+        StoredUser precedente = utenti.putIfAbsent(emailNormalizzata, utenteNormalizzato);
 
         if (precedente != null) {
             return false;
