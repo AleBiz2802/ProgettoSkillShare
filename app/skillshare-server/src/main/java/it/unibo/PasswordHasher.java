@@ -12,7 +12,7 @@ import java.util.regex.Pattern;
  * La classe si occupa per il calcolo e la verifica dell'hash delle password (PBKDF2-HMAC-SHA256 con sale casuale).
  * @implNote Salt ed iterazioni non sono segreti e vengono memorizzati insieme all'hash della password.
  * La classe è {@code final} e non può essere estesa per evitare di introdurre vulnerabilità.
- * @see <a href=https://mojoauth.com/security-guides/pbkdf2-in-java#what-is-pbkdf2">OWASP Password Storage Cheat Sheet</a> - riferimento principale
+ * @see <a href="https://mojoauth.com/security-guides/pbkdf2-in-java#what-is-pbkdf2">PBKDF2 in Java</a> - riferimento principale
  */
 public final class PasswordHasher {
     private static final String ALGORITHM = "PBKDF2WithHmacSHA256";
