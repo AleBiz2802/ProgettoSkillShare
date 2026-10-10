@@ -14,9 +14,11 @@ import static org.mockito.Mockito.*;
  * della registrazione utente.
  */
 public class RegistrationManagerTest {
-
     private UserRepository repository;
     private RegistrationManager registrationManager;
+    private static final String EMAIL = "mario@email.it";
+    private static final String PWD = "Mario77#";
+    private static final String PWD_HASH = "hashDiTest";
 
     /** Prepara un repository simulato prima di ogni test. */
     @BeforeEach
@@ -28,67 +30,51 @@ public class RegistrationManagerTest {
     /** Verifica la corretta registrazione di un nuovo utente. */
     @Test
     void registrazioneRiuscita() throws AuthException {
-        String email = "mario@email.it";
-        String password = "Mario77#";
-
         when(repository.salva(any(StoredUser.class))).thenReturn(true);
 
-        StoredUser utenteSalvato =
-                new StoredUser(new Utente(email), "hashDiTest");
+        StoredUser utenteSalvato = new StoredUser(new Utente(EMAIL), PWD_HASH);
 
-        when(repository.trovaPerEmail(email))
+        when(repository.trovaPerEmail(EMAIL))
                 .thenReturn(utenteSalvato);
-
-        Utente risultato =
-                registrationManager.registra(email, password);
+        Utente risultato = registrationManager.registra(EMAIL, PWD);
 
         assertNotNull(risultato);
-        assertEquals(email, risultato.getEmail());
+        assertEquals(EMAIL, risultato.getEmail());
     }
-
-    /** Verifica che una email vuota venga rifiutata. */
     @Test
-    void emailVuota() {
+    void registra_emptyEmail_throwsIllegalArgumentException() {
         assertThrows(
-                AuthException.class,
-                () -> registrationManager.registra("", "Mario77#")
+                IllegalArgumentException.class,
+                () -> registrationManager.registra("", PWD)
         );
+        verify(repository, never()).salva(any(StoredUser.class));
     }
-
-    /** Verifica che una email con formato non valido venga rifiutata. */
     @Test
-    void emailNonValida() {
+    void registra_invalidEmailFormat_throwsIllegalArgumentException() {
         assertThrows(
-                AuthException.class,
-                () -> registrationManager.registra("marioemail.it", "Mario77#")
+                IllegalArgumentException.class,
+                () -> registrationManager.registra("InvalidMail", PWD)
         );
+        verify(repository, never()).salva(any(StoredUser.class));
+        // Verifica che salva() non venga invocato mai (data l'emali invalida)
     }
-
-    /** Verifica che non sia possibile registrare una email già utilizzata. */
     @Test
-    void emailGiaUtilizzata() {
-        when(repository.salva(any(StoredUser.class)))
-                .thenReturn(false);
+    void registra_emailAlreadyUsed_throwsAuthException() {
+        when(repository.salva(any(StoredUser.class))).thenReturn(false);
 
-        assertThrows(
+        AuthException ae = assertThrows(
                 AuthException.class,
-                () -> registrationManager.registra(
-                        "mario@email.it",
-                        "Mario77#"
-                )
+                () -> registrationManager.registra(EMAIL, PWD)
         );
+        assertEquals(AuthError.EMAIL_ALREADY_USED, ae.getError());
     }
-
-    /** Verifica che una password non conforme venga rifiutata. */
     @Test
-    void passwordNonConforme() {
+    void registra_nonCompliantPassword_throwsIllegalArgumentException() {
         assertThrows(
-                AuthException.class,
-                () -> registrationManager.registra(
-                        "mario@email.it",
-                        "Mario77"
-                )
-        );
+                IllegalArgumentException.class,
+                () -> registrationManager.registra(EMAIL, "NonCompliant")
+        );                                              // Password senza caratteri speciali
+        verify(repository, never()).salva(any(StoredUser.class));
     }
     /**
      * Verifica che la password venga salvata sotto forma di hash
@@ -96,18 +82,15 @@ public class RegistrationManagerTest {
      */
     @Test
     void passwordVieneHashataPrimaDelSalvataggio() throws AuthException {
-        String email = "mario@email.it";
-        String password = "Mario77#";
-
         when(repository.salva(any(StoredUser.class))).thenReturn(true);
 
         StoredUser utenteSalvato =
-                new StoredUser(new Utente(email), "hashDiTest");
+                new StoredUser(new Utente(EMAIL), PWD_HASH);
 
-        when(repository.trovaPerEmail(email))
+        when(repository.trovaPerEmail(EMAIL))
                 .thenReturn(utenteSalvato);
 
-        registrationManager.registra(email, password);
+        registrationManager.registra(EMAIL, PWD);
 
         ArgumentCaptor<StoredUser> captor =
                 ArgumentCaptor.forClass(StoredUser.class);
@@ -117,13 +100,13 @@ public class RegistrationManagerTest {
         StoredUser utentePassatoAlRepository = captor.getValue();
 
         assertNotEquals(
-                password,
+                PWD,
                 utentePassatoAlRepository.getPasswordHash()
         );
 
         assertTrue(
                 PasswordHasher.verify(
-                        password.toCharArray(),
+                        PWD.toCharArray(),
                         utentePassatoAlRepository.getPasswordHash()
                 )
         );

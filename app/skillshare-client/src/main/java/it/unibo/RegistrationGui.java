@@ -124,7 +124,13 @@ public class RegistrationGui {
                         public void onFailure(Throwable caught) {
                             registerButton.setEnabled(true);
 
-                            resultMessage.setText("Registrazione fallita: " + caught.getMessage());
+                            // Solo AuthException porta un messaggio relativo all'utente
+                            if (caught instanceof AuthException) {
+                                AuthError error = ((AuthException) caught).getError();
+                                resultMessage.setText("Registrazione fallita: " + error.getMessage());
+                            } else {
+                                resultMessage.setText("Registrazione fallita: si è verificato un errore, riprova più tardi");
+                            }
                         }
 
                         /**
