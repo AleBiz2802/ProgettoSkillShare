@@ -3,51 +3,35 @@ package it.unibo;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
-/**
- * Test unitari per la classe CredentialValidator
- *
- * Verifichiamo i criteri per email e password
- *
- */
-
 public class CredentialValidatorTest {
 
-    /**Verifica che l'email sia valida*/
     @Test
-    void emailValida() {
-        assertTrue(CredentialValidator.validaEmail("mario@email.it"));
+    void isValidEmail_wellFormedEmail_returnsTrue() {
+        assertTrue(CredentialValidator.isValidEmail("mario@email.it"));
     }
 
-    /**
-     * Verifica che una email senza formato corretto venga
-     * considerata non valida
-     */
     @Test
-    void emailNonValida() {
-        assertFalse(CredentialValidator.validaEmail("marioemail.it"));
-    }
-    /**
-     * Verifica che la password abbia almeno 8 caratteri
-     * di cui almeno uno speciale
-     */
-    @Test
-    void passwordValida() {
-        assertTrue(CredentialValidator.validaPassword("Mario77#"));
-    }
-    /** Verifica che una password senza caratteri speciali venga rifiutata */
-    @Test
-    void passwordNonValida() {
-        assertFalse(CredentialValidator.validaPassword("Mario"));
-    }
-    /** Verifica che due password uguali coincidano*/
-    @Test
-    void passwordCoincide() {
-        assertTrue(CredentialValidator.coincide("Mario77#","Mario77#"));
-    }
-    /** Verifica che due password diverse non coincidano */
-    @Test
-    void passwordNonCoincidano() {
-        assertFalse(CredentialValidator.coincide("Mario77#","Giovanni33!"));
+    void isValidEmail_missingAt_returnsFalse() {
+        assertFalse(CredentialValidator.isValidEmail("marioemail.it"));
     }
 
+    @Test
+    void isCompliantPassword_eightCharsWithSpecialChar_returnsTrue() {
+        assertTrue(CredentialValidator.isCompliantPassword("Mario77#"));
+    }
+
+    @Test
+    void isCompliantPassword_tooShortWithoutSpecialChar_returnsFalse() {
+        assertFalse(CredentialValidator.isCompliantPassword("Mario"));
+    }
+
+    @Test
+    void passwordsMatch_identicalPasswords_returnsTrue() {
+        assertTrue(CredentialValidator.passwordsMatch("Mario77#", "Mario77#"));
+    }
+
+    @Test
+    void passwordsMatch_differentPasswords_returnsFalse() {
+        assertFalse(CredentialValidator.passwordsMatch("Mario77#", "Giovanni33!"));
+    }
 }

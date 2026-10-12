@@ -89,17 +89,17 @@ public class RegistrationGui {
             String confirmPassword = confirmPasswordField.getText();
 
             /** Vari controlli e validazioni di email e password*/
-            if (!CredentialValidator.validaEmail(email)) {
+            if (!CredentialValidator.isValidEmail(email)) {
                 emailError.setText("Email non valida");
                 valid = false;
             }
 
-            if (!CredentialValidator.validaPassword(password)) {
+            if (!CredentialValidator.isCompliantPassword(password)) {
                 passwordError.setText("La password deve avere almeno 8 caratteri e un carattere speciale");
                 valid = false;
             }
 
-            if (!CredentialValidator.coincide(password, confirmPassword)) {
+            if (!CredentialValidator.passwordsMatch(password, confirmPassword)) {
                 confirmPasswordError.setText("Le password non coincidono");
                 valid = false;
             }
@@ -124,7 +124,13 @@ public class RegistrationGui {
                         public void onFailure(Throwable caught) {
                             registerButton.setEnabled(true);
 
-                            resultMessage.setText("Registrazione fallita: " + caught.getMessage());
+                            // Solo AuthException porta un messaggio relativo all'utente
+                            if (caught instanceof AuthException) {
+                                AuthError error = ((AuthException) caught).getError();
+                                resultMessage.setText("Registrazione fallita: " + error.getMessage());
+                            } else {
+                                resultMessage.setText("Registrazione fallita: si è verificato un errore, riprova più tardi");
+                            }
                         }
 
                         /**
