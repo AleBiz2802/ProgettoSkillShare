@@ -1,4 +1,4 @@
-package it.unibo;
+package it.unibo.profile;
 
 /**
  * Implementazione di {@link AuthenticationInterface} basata su MapDB.

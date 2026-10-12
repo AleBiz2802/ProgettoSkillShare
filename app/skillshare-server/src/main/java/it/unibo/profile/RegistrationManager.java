@@ -48,6 +48,6 @@ public class RegistrationManager {
         // Recupera il profilo memorizzato, con email normalizzata
         StoredUser salvato = repository.trovaPerEmail(email);
 
-        return salvato.getProfilo();
+        return salvato.getProfile();
     }
 }

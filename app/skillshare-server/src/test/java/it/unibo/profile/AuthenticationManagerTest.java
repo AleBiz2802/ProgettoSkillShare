@@ -1,4 +1,4 @@
-package it.unibo;
+package it.unibo.profile;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

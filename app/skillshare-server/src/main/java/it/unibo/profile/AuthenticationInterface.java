@@ -1,4 +1,4 @@
-package it.unibo;
+package it.unibo.profile;
 
 /**
  * Interfaccia che definisce le operazioni di autenticazione degli utenti.
