@@ -74,6 +74,7 @@ public class RegistrationGui {
 
         // Gestisce il tentativo di registrazione
         registerButton.addClickHandler(event -> {
+
             boolean valid = true;
 
             // Pulisce eventuali messaggi precedenti
@@ -120,17 +121,25 @@ public class RegistrationGui {
                     public void onFailure(Throwable caught) {
                         registerButton.setEnabled(true);
 
-                        resultMessage.setText("Registrazione fallita: " + caught.getMessage());
+                        // Solo AuthException porta un messaggio relativo all'utente
+                        if (caught instanceof AuthException) {
+                            AuthError error = ((AuthException) caught).getError();
+                            resultMessage.setText("Registrazione fallita: " + error.getMessage());
+                        } else {
+                            resultMessage.setText("Registrazione fallita: si è verificato un errore, riprova più tardi");
+                        }
                     }
-                    /** Metodo eseguito quando la chiamata RPC va a buon fine
-                     *
-                     * @param user utente restituito dal server
-                     */
-                    @Override
-                    public void onSuccess(Utente user) {
-                        resultMessage.setText("Registrazione riuscita: " + user.getEmail());
+
+                        /**
+                         * Metodo eseguito quando la chiamata RPC va a buon fine
+                         *
+                         * @param user utente restituito dal server
+                         */
+                        @Override
+                        public void onSuccess(Utente user) {
+                            resultMessage.setText("Registrazione riuscita: " + user.getEmail());
+                        }
                     }
-                }
             );
         });
         // Il collegamento alla schermata di login verrà aggiunto quando sarà disponibile LoginGui
