@@ -21,8 +21,8 @@ public class AuthServiceImpl extends RemoteServiceServlet implements AuthService
      */
 
     public AuthServiceImpl() {
-        this.registrationManager = new RegistrationManager(new MapDBUserRepository());
-        this.authenticationManager = new AuthenticationManager(new MapDBUserAuthRepository());
+        this.registrationManager = new RegistrationManager(new RegistrationExecutor());
+        this.authenticationManager = new AuthenticationManager(new UserAuthRepository());
     }
 
     /**

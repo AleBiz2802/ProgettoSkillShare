@@ -4,34 +4,12 @@ import org.mapdb.DB;
 import org.mapdb.Serializer;
 
 import java.util.Locale;
-import java.util.Map;
 import java.util.concurrent.ConcurrentMap;
 
 /**
  * Repository degli utenti basato su MapDB.
  */
-public class MapDBUserRepository implements UserRepository {
-
-    /**
-     * Restituisce la collezione "utenti" dal database attualmente attivo.
-     */
-    private ConcurrentMap<String, StoredUser> utenti() {
-        DB db = DatabaseCore.getDB();
-
-        return db.hashMap("utenti",Serializer.STRING,Serializer.JAVA).createOrOpen();
-    }
-
-    /**
-     * Normalizza l'email rimuovendo gli spazi iniziali e finali
-     * e convertendola in minuscolo.
-     */
-    protected String normalizzaEmail(String email) {
-        if (email == null) {
-            return null;
-        }
-
-        return email.trim().toLowerCase(Locale.ROOT);
-    }
+public class RegistrationExecutor extends UserAuthRepository {
 
     /**
      * Salva un nuovo utente se l'email non è già presente.
@@ -39,7 +17,7 @@ public class MapDBUserRepository implements UserRepository {
      * @param utente utente da salvare
      * @return true se il salvataggio riesce, false altrimenti
      */
-    @Override
+
     public boolean salva(StoredUser utente) {
         if (utente == null || utente.getProfilo() == null || utente.getProfilo().getEmail() == null) {
             return false;
@@ -51,7 +29,7 @@ public class MapDBUserRepository implements UserRepository {
             return false;
         }
 
-        ConcurrentMap<String, StoredUser> utenti = utenti();
+        ConcurrentMap<String, StoredUser> utenti = getDb();
 
         /** Crea un profilo con email normalizzata */
         Utente profiloNormalizzato = new Utente(emailNormalizzata);
@@ -88,10 +66,7 @@ public class MapDBUserRepository implements UserRepository {
             return null;
         }
 
-        return utenti().get(emailNormalizzata);
+        return getDb().get(emailNormalizzata);
     }
-    protected Map<String, StoredUser> getDb(){
-        Map<String,StoredUser> u = utenti();
-        return u;
-    }
+
 }

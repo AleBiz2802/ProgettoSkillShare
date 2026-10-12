@@ -39,7 +39,8 @@ public class AuthenticationManager {
      * @return {@code true} se l'utente esiste, {@code false} altrimenti
      */
     protected Boolean verifyUserExists(String email) {
-        return authRepository.checkIfExists(email);
+
+        return authRepository.trovaPerEmail(email)!=null;
     }
 
     /**
