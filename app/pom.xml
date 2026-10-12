@@ -68,9 +68,7 @@
             </tag>
           </tags>
           <sourceFileExcludes>
-            <sourceFileExclude>**/*Greeting*.java</sourceFileExclude>
-            <sourceFileExclude>**/*Ingredienti*.java</sourceFileExclude>
-            <sourceFileExclude>**/*RicettaGui.java</sourceFileExclude>
+            <sourceFileExclude>**/example/**</sourceFileExclude>
           </sourceFileExcludes>
           <!--
           <doclint>all</doclint>
