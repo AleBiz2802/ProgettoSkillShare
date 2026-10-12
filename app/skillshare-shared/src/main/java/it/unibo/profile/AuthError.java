@@ -1,9 +1,8 @@
-package it.unibo;
+package it.unibo.profile;
 
-/**
- * Motivi per cui il server rifiuta una richiesta di autenticazione.
+/**Motivi per cui il server rifiuta una richiesta di autenticazione.
  *
- * Ogni valore porta il messaggio da mostrare all'utente
+ * <p><Ogni valore porta il messaggio da mostrare all'utente</p>
  */
 public enum AuthError {
 
