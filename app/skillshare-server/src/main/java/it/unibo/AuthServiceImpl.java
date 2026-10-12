@@ -13,7 +13,7 @@ import com.google.gwt.user.server.rpc.jakarta.RemoteServiceServlet;
 public class AuthServiceImpl extends RemoteServiceServlet implements AuthService {
 
     private final RegistrationManager registrationManager;
-
+    private final AuthenticationManager authenticationManager;
     /**
      * Costruttore usato dal server.
      *
@@ -22,6 +22,7 @@ public class AuthServiceImpl extends RemoteServiceServlet implements AuthService
 
     public AuthServiceImpl() {
         this.registrationManager = new RegistrationManager(new MapDBUserRepository());
+        this.authenticationManager = new AuthenticationManager(new MapDBUserAuthRepository());
     }
 
     /**
