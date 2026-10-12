@@ -6,7 +6,7 @@
 	<!-- Servlets -->
   <servlet>
     <servlet-name>greetServlet</servlet-name>
-    <servlet-class>it.unibo.GreetingServiceImpl</servlet-class>
+    <servlet-class>it.unibo.example.GreetingServiceImpl</servlet-class>
   </servlet>
   <servlet-mapping>
     <servlet-name>greetServlet</servlet-name>
@@ -15,7 +15,7 @@
 
   <servlet>
     <servlet-name>ingredentiServlet</servlet-name>
-    <servlet-class>it.unibo.IngredientiServiceImpl</servlet-class>
+    <servlet-class>it.unibo.example.IngredientiServiceImpl</servlet-class>
   </servlet>
   <servlet-mapping>
     <servlet-name>ingredentiServlet</servlet-name>
@@ -24,7 +24,7 @@
 
   <servlet>
     <servlet-name>authServlet</servlet-name>
-    <servlet-class>it.unibo.AuthServiceImpl</servlet-class>
+    <servlet-class>it.unibo.profile.AuthServiceImpl</servlet-class>
   </servlet>
 
   <servlet-mapping>
