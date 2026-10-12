@@ -4,6 +4,7 @@ import org.mapdb.DB;
 import org.mapdb.Serializer;
 
 import java.util.Locale;
+import java.util.Map;
 import java.util.concurrent.ConcurrentMap;
 
 /**
@@ -24,7 +25,7 @@ public class MapDBUserRepository implements UserRepository {
      * Normalizza l'email rimuovendo gli spazi iniziali e finali
      * e convertendola in minuscolo.
      */
-    private String normalizzaEmail(String email) {
+    protected String normalizzaEmail(String email) {
         if (email == null) {
             return null;
         }
@@ -88,5 +89,9 @@ public class MapDBUserRepository implements UserRepository {
         }
 
         return utenti().get(emailNormalizzata);
+    }
+    protected Map<String, StoredUser> getDb(){
+        Map<String,StoredUser> u = utenti();
+        return u;
     }
 }
