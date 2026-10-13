@@ -1,6 +1,4 @@
-package it.unibo;
-
-import it.unibo.profile.*;
+package it.unibo.profile;
 
 /**
  * Gestisce la logica di autenticazione degli utenti.
@@ -27,8 +25,7 @@ public class AuthenticationManager {
     /**
      * Costruisce un {@code AuthenticationManager} che utilizza il repository specificato.
      *
-     * @param authRepository il repository tramite cui verificare l'esistenza
-     *                       degli utenti e recuperarne i dati; non deve essere {@code null}
+     * @param authRepository il repository tramite cui verificare l'esistenza degli utenti e recuperarne i dati; non deve essere {@code null}
      */
     AuthenticationManager(AuthenticationInterface authRepository) {
         this.authRepository = authRepository;
