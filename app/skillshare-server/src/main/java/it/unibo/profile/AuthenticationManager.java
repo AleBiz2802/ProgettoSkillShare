@@ -1,6 +1,4 @@
-package it.unibo;
-
-import it.unibo.profile.*;
+package it.unibo.profile;
 
 /**
  * Gestisce la logica di autenticazione degli utenti.

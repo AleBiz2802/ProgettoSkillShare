@@ -11,28 +11,6 @@ import java.util.concurrent.ConcurrentMap;
  */
 
 public class RegistrationExecutor extends UserAuthRepository {
-    /**Restituisce la collezione "utenti" dal database attualmente attivo.
-     */
-    private ConcurrentMap<String, StoredUser> utenti() {
-        DB db = DatabaseCore.getDB();
-
-        return db.hashMap("utenti",Serializer.STRING,Serializer.JAVA).createOrOpen();
-    }
-
-    /**
-     * Normalizza l'email rimuovendo gli spazi iniziali e finali
-     * e convertendola in minuscolo.
-     */
-    protected String normalizzaEmail(String email) {
-        if (email == null) return null;
-        return email.trim().toLowerCase(Locale.ROOT);
-    }
-
-    /**Salva un nuovo utente se l'email non è già presente.
-     *
-     * @param utente utente da salvare
-     * @return true se il salvataggio riesce, false altrimenti
-     */
 
     public boolean salva(StoredUser utente) {
         if (utente == null ||
@@ -46,8 +24,6 @@ public class RegistrationExecutor extends UserAuthRepository {
 
         ConcurrentMap<String, StoredUser> utenti = getDb();
 
-        /** Crea un profilo con email normalizzata */
-        ConcurrentMap<String, StoredUser> utenti = utenti();
         // Crea un profilo con email normalizzata
         Utente profiloNormalizzato = new Utente(emailNormalizzata);
             profiloNormalizzato.setBio(utente.getProfile().getBio());
@@ -74,13 +50,9 @@ public class RegistrationExecutor extends UserAuthRepository {
 
         if (emailNormalizzata == null || emailNormalizzata.isEmpty())
             return null;
-        }
 
         return getDb().get(emailNormalizzata);
     }
 
-    protected Map<String, StoredUser> getDb(){
-        return utenti();
-    }
 
 }

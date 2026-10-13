@@ -56,9 +56,9 @@ public class AuthenticationManagerTest {
      */
     @Test
     void successo() throws AuthException {
-        when(authRepo.checkIfExists(email)).thenReturn(true);
+        when(authRepo.trovaPerEmail(email)!=null).thenReturn(true);
         when(authRepo.trovaPerEmail(email)).thenReturn(utente);
-        assertTrue(authManager.verifyUserFields(email, "alessio2802#"));
+        assertTrue(authManager.login(email, "alessio2802#"));
     }
 
     /**
@@ -69,9 +69,9 @@ public class AuthenticationManagerTest {
      */
     @Test
     void credenzialiErrate() throws AuthException {
-        when(authRepo.checkIfExists(email)).thenReturn(true);
+        when(authRepo.trovaPerEmail(email)!=null).thenReturn(true);
         when(authRepo.trovaPerEmail(email)).thenReturn(utente);
-        assertFalse(authManager.verifyUserFields(email, "alessio2802."));
+        assertFalse(authManager.login(email, "alessio2802.").getEmail().equals(email)&&authManager.login(email,"alessio2802.").getequals(password));
     }
 
     /**
@@ -84,10 +84,10 @@ public class AuthenticationManagerTest {
      */
     @Test
     void utenteNonEsistente() {
-        when(authRepo.checkIfExists(email)).thenReturn(false);
+        when(authRepo.trovaPerEmail(email)==null).thenReturn(false);
         assertThrows(
                 AuthException.class,
-                () -> authManager.verifyUserFields(email, password)
+                () -> authManager.login(email, password)
         );
         verify(authRepo, never()).trovaPerEmail(anyString());
     }
@@ -100,7 +100,7 @@ public class AuthenticationManagerTest {
     void credenzialiMancanti() {
         assertThrows(
                 AuthException.class,
-                () -> authManager.verifyUserFields("", "")
+                () -> authManager.login("", "")
         );
     }
 
@@ -112,7 +112,7 @@ public class AuthenticationManagerTest {
     void passwordMancante() {
         assertThrows(
                 AuthException.class,
-                () -> authManager.verifyUserFields(email, "")
+                () -> authManager.login(email, "")
         );
     }
 
@@ -124,7 +124,7 @@ public class AuthenticationManagerTest {
     void emailMancante() {
         assertThrows(
                 AuthException.class,
-                () -> authManager.verifyUserFields("", password)
+                () -> authManager.login("", password)
         );
     }
 }

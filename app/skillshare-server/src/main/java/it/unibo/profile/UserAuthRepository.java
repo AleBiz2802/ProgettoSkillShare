@@ -1,5 +1,6 @@
-package it.unibo;
+package it.unibo.profile;
 
+import it.unibo.DatabaseCore;
 import org.mapdb.DB;
 import org.mapdb.Serializer;
 

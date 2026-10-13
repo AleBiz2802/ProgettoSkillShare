@@ -1,11 +1,15 @@
-package it.unibo;
+package it.unibo.profile;
 
+import it.unibo.DatabaseCore;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 public class UserAuthRepositoryTest {
-    private RegistrationExecutor executor;
+    private UserAuthRepository authExecutor;
+    private RegistrationExecutor regExecutor;
     String email ="alessio@email.it";
     String password = "alessio2802#";
     String hashPassword = PasswordHasher.hash(password.toCharArray());
@@ -13,7 +17,7 @@ public class UserAuthRepositoryTest {
     @BeforeEach
     void setUp() {
         DatabaseCore.enableTestMode();
-        executor.salva(user);
+        regExecutor.salva(user);
     }
     @AfterEach
     void tearDown() {
@@ -22,7 +26,7 @@ public class UserAuthRepositoryTest {
     }
     @Test
     void utenteEsiste(){
-        assertTrue(executor.trovaPerEmail(email)!=null);
+        assertTrue(authExecutor.trovaPerEmail(email)!=null);
     }
 
 }
