@@ -3,8 +3,7 @@ package it.unibo.profile;
 import com.google.gwt.user.client.rpc.AsyncCallback;
 
 public interface AuthServiceAsync {
-
-    void registra(
+    void register(
             String email,
             String password,
             AsyncCallback<Utente> callback
@@ -20,7 +19,7 @@ public interface AuthServiceAsync {
             AsyncCallback<Void> callback
     );
 
-    void utenteCorrente(
+    void currentUser(
             AsyncCallback<Utente> callback
     );
 }

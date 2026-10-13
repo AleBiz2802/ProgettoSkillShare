@@ -2,6 +2,8 @@ package it.unibo.profile;
 
 
 import com.google.gwt.user.server.rpc.jakarta.RemoteServiceServlet;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpSession;
 
 /**
  * Implementazione server del servizio di autenticazione.
@@ -12,38 +14,66 @@ import com.google.gwt.user.server.rpc.jakarta.RemoteServiceServlet;
  */
 
 public class AuthServiceImpl extends RemoteServiceServlet implements AuthService {
+    private static final String SESSION_USER_KEY = "user";
+    private final AuthenticationManager authManager;
     private final RegistrationManager registrationManager;
 
     /**Costruttore usato dal server.
-     * <p> Crea il RegistrationManager con il repository usato per salvare gli utenti </p>
-     * @see RegistrationManager
+     * <p>
+     *     Crea il {@link RegistrationManager} con il repository usato per salvare gli utenti
+     *     e l'{@link AuthenticationManager} con il repository usato per leggere gli utenti.
+     * </p>
      */
     public AuthServiceImpl() {
         this.registrationManager = new RegistrationManager(new RegistrationExecutor());
+        this.authManager = new AuthenticationManager(new UserAuthRepository());
+    }
+
+    /**Costruttore usato nei test.
+     * <p> Permette di iniettare un AuthenticationManager e un RegistrationManager mockati. </p>
+     */
+    AuthServiceImpl(RegistrationManager registrationManager, AuthenticationManager authenticationManager){
+        this.authManager = authenticationManager;
+        this.registrationManager = registrationManager;
     }
 
     /**Gestisce la richiesta di registrazione ricevuta dal client.
      * @implNote delega direttamente a {@link RegistrationManager#registra(String, String)} la logica di registrazione.
      */
     @Override
-    public Utente registra(String email, String password) throws AuthException {
+    public Utente register(String email, String password) throws AuthException {
         return registrationManager.registra(email, password);
     }
 
-    /** Login non ancora implementato in questa task */
+    /**{@inheritDoc}
+     * @throws IllegalArgumentException {@inheritDoc}
+     * @implNote L'utente viene salvato in una nuova sessione: la sessione precedente viene invalidata, se esiste.
+     */
     @Override
     public Utente login(String email, String password) throws AuthException {
-        throw new UnsupportedOperationException();
+        Utente utente = authManager.login(email, password);
+        HttpServletRequest servletRequest = getThreadLocalRequest();
+
+        HttpSession prevSession = servletRequest.getSession(false);
+        if(prevSession != null) prevSession.invalidate(); // Invalida la sessione precedente se esiste
+
+        HttpSession newSession = servletRequest.getSession(true);
+        newSession.setAttribute(SESSION_USER_KEY, utente);// Salva l'utente autenticato nella nuova sessione
+        return utente;
+
     }
 
-    /** Logout non ancora implementato in questa task */
+    /**{@inheritDoc} */
     @Override
-    public void logout() throws AuthException {
-        throw new UnsupportedOperationException();
+    public void logout(){
+        HttpSession session = getThreadLocalRequest().getSession(false);
+        if(session != null) session.invalidate();
     }
-    /** Recupero dell'utente corrente non ancora implementato in questa task */
+    /**{@inheritDoc} */
     @Override
-    public Utente utenteCorrente() throws AuthException {
-        throw new UnsupportedOperationException();
+    public Utente currentUser(){
+        HttpSession session = getThreadLocalRequest().getSession(false);
+        return session == null ?
+                null : (Utente) session.getAttribute(SESSION_USER_KEY);
     }
 }
