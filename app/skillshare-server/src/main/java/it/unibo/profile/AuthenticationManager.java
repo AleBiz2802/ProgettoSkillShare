@@ -65,7 +65,7 @@ public class AuthenticationManager {
             throw new IllegalArgumentException("Email e password sono obbligatoie");
 
         if (!verifyUserExists(email))
-            throw new AuthException(AuthError.EMAIL_ALREADY_USED);
+            throw new AuthException(AuthError.INVALID_CREDENTIALS);
 
         StoredUser user = authRepository.trovaPerEmail(email);
         if(user == null || !PasswordHasher.verify(password.toCharArray(), user.getPasswordHash()))

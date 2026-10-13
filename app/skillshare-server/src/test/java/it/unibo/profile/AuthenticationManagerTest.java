@@ -3,6 +3,8 @@ package it.unibo.profile;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.util.EnumMap;
+
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
@@ -28,7 +30,7 @@ public class AuthenticationManagerTest {
 
     /** Email dell'utente di prova. */
     String email = "alessiobizzarri@email.it";
-
+    String EmailNonEsistente = "alessiobizza@ugo.it";
     /** Password in chiaro dell'utente di prova. */
     String password = "alessio2802#";
 
@@ -54,11 +56,14 @@ public class AuthenticationManagerTest {
      *
      * @throws AuthException non dovrebbe essere lanciata in questo scenario
      */
+
     @Test
     void successo() throws AuthException {
-        when(authRepo.trovaPerEmail(email)!=null).thenReturn(true);
         when(authRepo.trovaPerEmail(email)).thenReturn(utente);
-        assertTrue(authManager.login(email, "alessio2802#"));
+
+        Utente risultato = authManager.login(email, password);
+
+        assertEquals(utente.getProfile(), risultato);
     }
 
     /**
@@ -68,10 +73,11 @@ public class AuthenticationManagerTest {
      * @throws AuthException non dovrebbe essere lanciata in questo scenario
      */
     @Test
-    void credenzialiErrate() throws AuthException {
-        when(authRepo.trovaPerEmail(email)!=null).thenReturn(true);
+    void credenzialiErrate() {
         when(authRepo.trovaPerEmail(email)).thenReturn(utente);
-        assertFalse(authManager.login(email, "alessio2802.").getEmail().equals(email)&&authManager.login(email,"alessio2802.").getequals(password));
+
+        assertThrows(AuthException.class,
+                () -> authManager.login(email, "passwordSbagliata1#"));
     }
 
     /**
@@ -83,15 +89,12 @@ public class AuthenticationManagerTest {
      * </p>
      */
     @Test
-    void utenteNonEsistente() {
-        when(authRepo.trovaPerEmail(email)==null).thenReturn(false);
-        assertThrows(
-                AuthException.class,
-                () -> authManager.login(email, password)
-        );
-        verify(authRepo, never()).trovaPerEmail(anyString());
-    }
+    void utenteInesistente() {
+        when(authRepo.trovaPerEmail(EmailNonEsistente)).thenReturn(null);
 
+        assertThrows(AuthException.class,
+                () -> authManager.login(EmailNonEsistente, password));
+    }
     /**
      * Verifica che venga lanciata una {@link AuthException} quando sia l'email
      * sia la password sono vuote.
@@ -99,7 +102,7 @@ public class AuthenticationManagerTest {
     @Test
     void credenzialiMancanti() {
         assertThrows(
-                AuthException.class,
+                IllegalArgumentException.class,
                 () -> authManager.login("", "")
         );
     }
@@ -111,7 +114,7 @@ public class AuthenticationManagerTest {
     @Test
     void passwordMancante() {
         assertThrows(
-                AuthException.class,
+                IllegalArgumentException.class,
                 () -> authManager.login(email, "")
         );
     }
@@ -123,7 +126,7 @@ public class AuthenticationManagerTest {
     @Test
     void emailMancante() {
         assertThrows(
-                AuthException.class,
+                IllegalArgumentException.class,
                 () -> authManager.login("", password)
         );
     }
