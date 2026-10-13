@@ -9,6 +9,7 @@ package it.unibo.profile;
 public class AuthException extends Exception {
     private AuthError error;
 
+    @SuppressWarnings("unused")
     private AuthException() {
     }
     public AuthException(AuthError error) {

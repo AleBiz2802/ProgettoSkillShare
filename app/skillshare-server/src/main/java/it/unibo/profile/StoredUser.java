@@ -22,7 +22,6 @@ public class StoredUser implements Serializable {
      * @param profile profilo pubblico dell'utente
      * @param passwordHash hash della password
      */
-
     public StoredUser(Utente profile, String passwordHash) {
         this.profile = profile;
         this.passwordHash = passwordHash;

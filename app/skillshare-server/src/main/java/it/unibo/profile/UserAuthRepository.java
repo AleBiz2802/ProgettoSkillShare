@@ -28,14 +28,14 @@ public class UserAuthRepository implements AuthenticationInterface {
 
         return db.hashMap("utenti", Serializer.STRING,Serializer.JAVA).createOrOpen();
     }
+    /**
+     * Normalizza l'email rimuovendo gli spazi iniziali e finali
+     * e convertendola in minuscolo.
+     */
     public String normalizzaEmail(String email) {
-        if (email == null) {
-            return null;
-        }
-
+        if (email == null) return null;
         return email.trim().toLowerCase(Locale.ROOT);
     }
-
 
     public StoredUser trovaPerEmail(String email) {
         String emailNormalizzata =

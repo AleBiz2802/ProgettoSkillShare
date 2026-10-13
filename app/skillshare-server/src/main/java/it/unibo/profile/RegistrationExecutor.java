@@ -1,17 +1,18 @@
 package it.unibo.profile;
 
 import it.unibo.DatabaseCore;
-import org.mapdb.DB;
-import org.mapdb.Serializer;
 
-import java.util.Locale;
 import java.util.concurrent.ConcurrentMap;
 
 /** Repository degli utenti basato su MapDB.
  */
 
 public class RegistrationExecutor extends UserAuthRepository {
-
+    /**Salva un nuovo utente se l'email non è già presente.
+     *
+     * @param utente utente da salvare
+     * @return true se il salvataggio riesce, false altrimenti
+     */
     public boolean salva(StoredUser utente) {
         if (utente == null ||
                 utente.getProfile() == null ||
@@ -53,6 +54,4 @@ public class RegistrationExecutor extends UserAuthRepository {
 
         return getDb().get(emailNormalizzata);
     }
-
-
 }

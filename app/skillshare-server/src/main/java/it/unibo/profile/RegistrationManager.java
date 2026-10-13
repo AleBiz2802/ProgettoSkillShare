@@ -2,9 +2,8 @@ package it.unibo.profile;
 
 /**
  * Gestisce la logica di registrazione degli utenti.
- *
- * Coordina la validazione delle credenziali, l'hash della password
- * e il salvataggio dell'utente tramite repository
+
+ * <p>Coordina la validazione delle credenziali, l'hash della password e il salvataggio dell'utente tramite repository</p>
  *
  */
 
