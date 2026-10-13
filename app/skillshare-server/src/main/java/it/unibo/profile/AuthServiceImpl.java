@@ -5,20 +5,21 @@ import com.google.gwt.user.server.rpc.jakarta.RemoteServiceServlet;
 
 /**
  * Implementazione server del servizio di autenticazione.
- * <p>Riceve le chiamate RPC dal client e delega la logica applicativa
- *  * alle classi dedicate, mantenendo la servlet semplice e funzionale.</p>
+ * <p>
+ *     Riceve le chiamate RPC dal client e delega la logica applicativa
+ *     alle classi dedicate, mantenendo la servlet semplice e funzionale.
+ * </p>
  */
 
 public class AuthServiceImpl extends RemoteServiceServlet implements AuthService {
-
     private final RegistrationManager registrationManager;
 
     /**Costruttore usato dal server.
-     * <p>Crea il RegistrationManager con il repository usato per salvare gli utenti</p>
+     * <p> Crea il RegistrationManager con il repository usato per salvare gli utenti </p>
+     * @see RegistrationManager
      */
-
     public AuthServiceImpl() {
-        this.registrationManager = new RegistrationManager(new MapDBUserRepository());
+        this.registrationManager = new RegistrationManager(new RegistrationExecutor());
     }
 
     /**Gestisce la richiesta di registrazione ricevuta dal client.

@@ -12,15 +12,15 @@ import static org.junit.jupiter.api.Assertions.*;
  * quindi il database viene creato in memoria RAM e non modifica
  * il database reale del progetto.</p>
  */
-public class MapDBUserRepositoryTest {
+public class RegistrationExecutorTest {
 
-    private UserRepository repository;
+    private RegistrationExecutor executor;
 
     /** Prepara un nuovo database in memoria prima di ogni test. */
     @BeforeEach
     void setUp() {
         DatabaseCore.enableTestMode();
-        repository = new MapDBUserRepository();
+        executor = new RegistrationExecutor();
     }
 
     /** Chiude il database di test dopo ogni test. */
@@ -36,7 +36,7 @@ public class MapDBUserRepositoryTest {
         Utente profilo = new Utente("mario@email.it");
         StoredUser utente = new StoredUser(profilo, "hashDiTest");
 
-        boolean risultato = repository.salva(utente);
+        boolean risultato = executor.salva(utente);
 
         assertTrue(risultato);
     }
@@ -54,8 +54,8 @@ public class MapDBUserRepositoryTest {
                 "hash2"
         );
 
-        assertTrue(repository.salva(primo));
-        assertFalse(repository.salva(secondo));
+        assertTrue(executor.salva(primo));
+        assertFalse(executor.salva(secondo));
     }
 
     /** Verifica la ricerca di un utente tramite email. */
@@ -66,14 +66,14 @@ public class MapDBUserRepositoryTest {
                 "hashDiTest"
         );
 
-        repository.salva(utente);
+        executor.salva(utente);
 
-        StoredUser trovato = repository.trovaPerEmail("mario@email.it");
+        StoredUser trovato = executor.trovaPerEmail("mario@email.it");
 
         assertNotNull(trovato);
         assertEquals(
                 "mario@email.it",
-                trovato.getProfilo().getEmail()
+                trovato.getProfile().getEmail()
         );
     }
 
@@ -85,14 +85,14 @@ public class MapDBUserRepositoryTest {
                 "hashDiTest"
         );
 
-        assertTrue(repository.salva(utente));
+        assertTrue(executor.salva(utente));
 
-        StoredUser trovato = repository.trovaPerEmail("mario@email.it");
+        StoredUser trovato = executor.trovaPerEmail("mario@email.it");
 
         assertNotNull(trovato);
         assertEquals(
                 "mario@email.it",
-                trovato.getProfilo().getEmail()
+                trovato.getProfile().getEmail()
         );
     }
 }
