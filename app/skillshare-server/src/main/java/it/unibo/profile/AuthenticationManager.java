@@ -3,43 +3,25 @@ package it.unibo.profile;
 /**
  * Gestisce la logica di autenticazione degli utenti.
  * <p>
- * La classe si occupa di:
+ * Cerca l'utente tramite l'email e confronta la password fornita con l'hash memorizzato.
  * </p>
- * <ul>
- *   <li>verificare che l'email rispetti il formato richiesto;</li>
- *   <li>verificare che la password rispetti i requisiti minimi;</li>
- *   <li>verificare l'esistenza dell'utente nel database tramite l'email;</li>
- *   <li>confrontare la password fornita con l'hash memorizzato.</li>
- * </ul>
  *
  * @see AuthenticationInterface
- * @see CredentialValidator
  * @see PasswordHasher
  * @see AuthException
  */
 public class AuthenticationManager {
 
     /** Repository utilizzato per accedere ai dati degli utenti. */
-    private AuthenticationInterface authRepository;
+    private final AuthenticationInterface authRepository;
 
     /**
      * Costruisce un {@code AuthenticationManager} che utilizza il repository specificato.
      *
-     * @param authRepository il repository tramite cui verificare l'esistenza degli utenti e recuperarne i dati; non deve essere {@code null}
+     * @param authRepository il repository tramite cui recuperare gli utenti: non deve essere {@code null}
      */
     AuthenticationManager(AuthenticationInterface authRepository) {
         this.authRepository = authRepository;
-    }
-
-    /**
-     * Verifica se esiste un utente registrato con l'email specificata.
-     *
-     * @param email l'email dell'utente da cercare
-     * @return {@code true} se l'utente esiste, {@code false} altrimenti
-     */
-    protected Boolean verifyUserExists(String email) {
-
-        return authRepository.trovaPerEmail(email)!=null;
     }
 
     /**Autentica un utente verificandone le credenziali.
@@ -55,17 +37,13 @@ public class AuthenticationManager {
      * @param password password in chiaro fornita dall'utente
      * @return profilo pubblico dell'utente autenticato
      * @throws IllegalArgumentException se email o password sono mancanti
-     * @throws AuthException con {@link AuthError#INVALID_CREDENTIALS} se l'utente
-     *                       non esiste o la password è errata
+     * @throws AuthException con {@link AuthError#INVALID_CREDENTIALS} se l'utente non esiste o la password è errata
      * @implNote Utente inesistente e password errata producono lo stesso errore,
      * per non rivelare quali email sono registrate.
      */
     public Utente login(String email, String password) throws AuthException {
         if (email == null || email.isBlank() || password == null || password.isEmpty())
-            throw new IllegalArgumentException("Email e password sono obbligatoie");
-
-        if (!verifyUserExists(email))
-            throw new AuthException(AuthError.INVALID_CREDENTIALS);
+            throw new IllegalArgumentException("Email e password sono obbligatorie");
 
         StoredUser user = authRepository.trovaPerEmail(email);
         if(user == null || !PasswordHasher.verify(password.toCharArray(), user.getPasswordHash()))

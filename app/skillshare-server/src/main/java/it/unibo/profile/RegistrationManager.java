@@ -1,12 +1,11 @@
 package it.unibo.profile;
 
-/**
- * Gestisce la logica di registrazione degli utenti.
-
- * <p>Coordina la validazione delle credenziali, l'hash della password e il salvataggio dell'utente tramite repository</p>
- *
+/**Gestisce la logica di registrazione degli utenti.
+ * <p>
+ *     Coordina la validazione delle credenziali, l'hash della password e il salvataggio
+ *     dell'utente tramite {@link RegistrationExecutor}.
+ * </p>
  */
-
 public class RegistrationManager {
 
     private final RegistrationExecutor executor;
@@ -14,10 +13,10 @@ public class RegistrationManager {
     /**
      * Crea il gestore della registrazione utilizzando il repository indicato.
      *
-     * @param repository degli utenti
+     * @param executor della registrazione utenti
      */
-    public RegistrationManager(RegistrationExecutor repository) {
-        this.executor = repository;
+    public RegistrationManager(RegistrationExecutor executor) {
+        this.executor = executor;
     }
 
     /**Registra un nuovo utente
@@ -28,7 +27,7 @@ public class RegistrationManager {
      * @throws IllegalArgumentException se email o password non rispettano il formato
      * @throws AuthException con {@link AuthError#EMAIL_ALREADY_USED} se l'email è già registrata
      */
-    public Utente registra(String email, String password) throws AuthException {
+        public Utente registra(String email, String password) throws AuthException {
         if(!CredentialValidator.isValidEmail(email)) {       // Controllo email presente e con formato valido
             throw new IllegalArgumentException("Email non valida");
         }
@@ -39,8 +38,7 @@ public class RegistrationManager {
         Utente profilo = new Utente(email);
         StoredUser storedUser = new StoredUser(profilo, passwordHash);
 
-        /*  Il repository usa putIfAbsent, quindi il controllo
-            dell'email duplicata rimane atomico.             */
+        // Il controllo dell'email duplicata è atomico
         if(!executor.salva(storedUser)) {
             throw new AuthException(AuthError.EMAIL_ALREADY_USED);
         }

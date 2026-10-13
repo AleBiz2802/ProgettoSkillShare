@@ -4,31 +4,31 @@ import it.unibo.DatabaseCore;
 
 import java.util.concurrent.ConcurrentMap;
 
-/** Repository degli utenti basato su MapDB.
+/**
+ * Estende {@link UserAuthRepository} per fornire la scrittura alla collezione di utenti.
  */
 
 public class RegistrationExecutor extends UserAuthRepository {
-    /**Salva un nuovo utente se l'email non è già presente.
+    /**
+     * Salva un nuovo utente se l'email non è già presente.
      *
      * @param utente utente da salvare
-     * @return true se il salvataggio riesce, false altrimenti
+     * @return <b>true</b> se l'utente è stato salvato, <br> <b>false</b> se l'email è già presente, è vuota o se i dati sono {@code null}
+     * @implNote L'email viene normalizzata; l'inserimento è atomico.
      */
     public boolean salva(StoredUser utente) {
-        if (utente == null ||
-                utente.getProfile() == null ||
-                utente.getProfile().getEmail() == null)
+        if (utente == null || utente.getProfile() == null || utente.getProfile().getEmail() == null)
             return false;
-
 
         String emailNormalizzata = normalizzaEmail(utente.getProfile().getEmail());
         if (emailNormalizzata.isEmpty()) return false;
 
-        ConcurrentMap<String, StoredUser> utenti = getDb();
+        ConcurrentMap<String, StoredUser> utenti = users();
 
         // Crea un profilo con email normalizzata
         Utente profiloNormalizzato = new Utente(emailNormalizzata);
-            profiloNormalizzato.setBio(utente.getProfile().getBio());
-            profiloNormalizzato.setFoto(utente.getProfile().getFoto());
+        profiloNormalizzato.setBio(utente.getProfile().getBio());
+        profiloNormalizzato.setFoto(utente.getProfile().getFoto());
 
         // Mantiene l'hash della password solo lato server
         StoredUser utenteNormalizzato = new StoredUser(profiloNormalizzato, utente.getPasswordHash());
@@ -36,22 +36,8 @@ public class RegistrationExecutor extends UserAuthRepository {
         // Inserimento atomico per evitare duplicati
         StoredUser precedente = utenti.putIfAbsent(emailNormalizzata, utenteNormalizzato);
 
-            if (precedente != null) return false;
-            DatabaseCore.commit();
-            return true;
-    }
-
-    /**Cerca un utente tramite email.
-     *
-     * @param email email da cercare
-     * @return utente trovato oppure null
-     */
-    public StoredUser trovaPerEmail(String email) {
-        String emailNormalizzata = normalizzaEmail(email);
-
-        if (emailNormalizzata == null || emailNormalizzata.isEmpty())
-            return null;
-
-        return getDb().get(emailNormalizzata);
+        if (precedente != null) return false;
+        DatabaseCore.commit();
+        return true;
     }
 }

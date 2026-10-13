@@ -10,8 +10,8 @@ import java.util.regex.Pattern;
 
 /**Questa classe fornisce metodi statici per l'hashing e la verifica delle password.
  * La classe si occupa per il calcolo e la verifica dell'hash delle password (PBKDF2-HMAC-SHA256 con sale casuale).
- * @implNote Salt ed iterazioni non sono segreti e vengono memorizzati insieme all'hash della password.
- * La classe è {@code final} e non può essere estesa per evitare di introdurre vulnerabilità.
+ * @implNote Salt ed iterazioni non sono segreti e vengono memorizzati insieme all'hash.
+ * La classe è {@code final} per evitare che una sottoclasse possa introdurre vulnerabilità.
  * @see <a href="https://mojoauth.com/security-guides/pbkdf2-in-java#what-is-pbkdf2">PBKDF2 in Java</a> - riferimento principale
  */
 public final class PasswordHasher {
@@ -23,6 +23,7 @@ public final class PasswordHasher {
     private static final String SEP = ":"; // separatore tipico
 
     /** Calcola l'hash della {@code password} con un salt casuale.
+     * @param password in chiaro
      * @return una <b>String</b> {@code iterazioni:salt:hash} codificata in {@code Base64}
      */
     public static String hash(char[] password) {
