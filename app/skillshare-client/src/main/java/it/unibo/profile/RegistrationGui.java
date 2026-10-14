@@ -144,7 +144,9 @@ public class RegistrationGui {
         });
         // Il collegamento alla schermata di login verrà aggiunto quando sarà disponibile LoginGui
         loginButton.addClickHandler(event -> {
-            resultMessage.setText("Schermata di login non ancora disponibile");
+           //resultMessage.setText("Schermata di login non ancora disponibile");
+            /*TODO INDIRIZZARE ALLA PAGINA DI LOG IN*/
+            new LogInGUI().mostra();
         });
     }
 }
