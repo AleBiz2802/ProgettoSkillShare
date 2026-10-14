@@ -112,7 +112,7 @@ public class RegistrationGui {
             registerButton.setEnabled(false);
             resultMessage.setText("Registrazione in corso...");
 
-            authService.registra(email, password, new AsyncCallback<Utente>() {
+            authService.register(email, password, new AsyncCallback<Utente>() {
                     /** Metodo eseguito quando la chiamata RPC non va a buon fine
                      *
                      * @param caught  errore restituito dalla chiamata asincrona
