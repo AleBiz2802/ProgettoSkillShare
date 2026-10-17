@@ -1,12 +1,17 @@
 package it.unibo.profile;
 
 import java.io.Serializable;
+import java.util.ArrayList;
+import java.util.List;
+
+import it.unibo.skill.Competenza;
 
 public class Utente implements Serializable {
 
     private String email;
     private String bio;
     private String foto;
+    private List<Competenza> competenze = new ArrayList<>();
 
     @SuppressWarnings("unused")
     public Utente() {
@@ -29,6 +34,10 @@ public class Utente implements Serializable {
         return foto;
     }
 
+    public List<Competenza> getCompetenze(){
+        return competenze;
+    }
+
     /** Setter */
     public void setEmail(String email) {
 
@@ -42,5 +51,9 @@ public class Utente implements Serializable {
 
     public void setFoto(String foto) {
         this.foto = foto;
+    }
+
+    public void setCompetenza(Competenza oggettoCompetenza){
+        this.competenze.add(oggettoCompetenza);
     }
 }
