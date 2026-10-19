@@ -12,6 +12,7 @@ public class Utente implements Serializable {
     private String bio;
     private String foto;
     private List<Competenza> competenze = new ArrayList<>();
+    private Boolean isPrimoAccesso = true;
 
     @SuppressWarnings("unused")
     public Utente() {
@@ -32,6 +33,10 @@ public class Utente implements Serializable {
 
     public String getFoto() {
         return foto;
+    }
+    
+    public Boolean getPrimoAccesso(){
+        return isPrimoAccesso;
     }
 
     public List<Competenza> getCompetenze(){
@@ -55,5 +60,9 @@ public class Utente implements Serializable {
 
     public void setCompetenza(Competenza oggettoCompetenza){
         this.competenze.add(oggettoCompetenza);
+    }
+    
+    public void setPrimoAccesso(Boolean primoAccesso){
+        this.isPrimoAccesso = primoAccesso;
     }
 }
