@@ -15,6 +15,11 @@ public interface AuthServiceAsync {
             AsyncCallback<Utente> callback
     );
 
+    void aggiornaPrimoAccesso(
+            AsyncCallback<Void> callback
+    );
+    
+
     void logout(
             AsyncCallback<Void> callback
     );

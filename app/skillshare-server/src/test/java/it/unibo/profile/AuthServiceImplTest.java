@@ -11,6 +11,8 @@ import java.util.HashMap;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
 
 class AuthServiceImplTest {
@@ -78,6 +80,21 @@ class AuthServiceImplTest {
         assertSame(user, result);
         assertSame(user, authService.currentUser());
     }
+
+    @Test
+    void completaPrimoAccesso_afterLogin_updatesUser() throws AuthException {
+        when(authManager.login(EMAIL, PWD)).thenReturn(user);
+
+        authService.login(EMAIL, PWD);
+
+        assertTrue(user.getPrimoAccesso());
+
+        authService.aggiornaPrimoAccesso();
+
+        verify(authManager).aggiornaPrimoAccesso(EMAIL);
+        assertFalse(user.getPrimoAccesso());
+    }
+
     @Test
     void login_invalidCredentials_throwsAuthExceptionWithNoSession() throws AuthException {
         when(authManager.login(EMAIL, PWD)).thenThrow(new AuthException(AuthError.INVALID_CREDENTIALS));

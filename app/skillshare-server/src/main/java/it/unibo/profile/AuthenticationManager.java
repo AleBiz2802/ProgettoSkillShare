@@ -51,4 +51,13 @@ public class AuthenticationManager {
         return user.getProfile();
     }
 
+
+/**Aggiorna lo stato del primoAccesso.
+     *
+     * @param email email da cercare
+     */
+    public void aggiornaPrimoAccesso(String email){
+        authRepository.aggiornaPrimoAccesso(email,false);
+    }
+
 }

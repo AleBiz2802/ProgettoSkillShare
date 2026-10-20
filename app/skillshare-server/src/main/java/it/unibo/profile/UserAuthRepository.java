@@ -43,5 +43,21 @@ public class UserAuthRepository extends Repository implements AuthenticationInte
 
         return users().get(emailNormalizzata);
     }
+    /**Aggiorna l'utente modificando lo stato deprimo accesso.
+     * @param email email dell'utente
+     * @param primoAccesso lo stato dell'accesso   
+     */
+    public void aggiornaPrimoAccesso(String email , boolean primoAccesso){
+        StoredUser rawUser = trovaPerEmail(email);
+
+        if (rawUser == null) {
+        throw new IllegalArgumentException("Utente non trovato");
+    }
+    rawUser.getProfile().setPrimoAccesso(false);
+
+    users().put(normalizzaEmail(email), rawUser);
+    DatabaseCore.getDB().commit();
+
+    }
 
 }
