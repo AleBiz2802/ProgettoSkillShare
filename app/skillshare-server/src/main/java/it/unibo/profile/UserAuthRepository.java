@@ -1,8 +1,11 @@
 package it.unibo.profile;
 
 import it.unibo.DatabaseCore;
+import it.unibo.skill.Competenza;
+
 import org.mapdb.Serializer;
 
+import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.ConcurrentMap;
 
@@ -41,5 +44,27 @@ public class UserAuthRepository implements AuthenticationInterface {
         }
 
         return users().get(emailNormalizzata);
+    }
+
+    /**{@inheritDoc}*/
+    public boolean aggiornaUtente(String email,Utente updatedUser) {
+
+        StoredUser storedUser = trovaPerEmail(email);
+        if (storedUser == null || storedUser.getProfile() == null) {
+        return false;
+        }
+        Utente profile = storedUser.getProfile();
+        String fotourl = updatedUser.getFoto();
+        profile.setFoto(fotourl);
+        String bio = updatedUser.getBio();
+        profile.setBio(bio);
+        List<Competenza> competenze = updatedUser.getCompetenze();
+        for (Competenza competenza : competenze) {
+            profile.setCompetenza(competenza);
+        }
+       
+        users().put(normalizzaEmail(email), storedUser);
+        DatabaseCore.getDB().commit();
+        return true;
     }
 }
