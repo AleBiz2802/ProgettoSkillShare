@@ -7,7 +7,7 @@ public class Annuncio implements Serializable {
     String Titolo;
     String Descrizione;
     String DispOraria;
-    Competenza competenza;
+    String nomeCompetenza;
     String mailUtente;
     float CostoPestazione;
 
@@ -26,12 +26,13 @@ public class Annuncio implements Serializable {
     public void setDispOraria(String dO){
         this.DispOraria=dO;
     }
-    public void setCompetenza(Competenza c){
-        this.competenza=c;
+    public void setCompetenza(String c){
+        this.nomeCompetenza=c;
     }
-    public void setCostoPestazione(float cp){
+    public void setCostoPrestazione(float cp){
         this.CostoPestazione=cp;
     }
+    public void setMailUtente(String e ){this.mailUtente=e;}
     public String getTitolo(){
         return this.Titolo;
     }
@@ -41,8 +42,8 @@ public class Annuncio implements Serializable {
     public String getDispOraria(){
         return this.DispOraria;
     }
-    public Competenza getCompetenza(){
-        return this.competenza;
+    public String getCompetenza(){
+        return this.nomeCompetenza;
     }
     public String getMailUtente(){
         return this.mailUtente;
