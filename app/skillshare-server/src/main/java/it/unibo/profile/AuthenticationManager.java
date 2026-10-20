@@ -48,7 +48,6 @@ public class AuthenticationManager {
         StoredUser user = authRepository.trovaPerEmail(email);
         if(user == null || !PasswordHasher.verify(password.toCharArray(), user.getPasswordHash()))
             throw new AuthException(AuthError.INVALID_CREDENTIALS);
-
         return user.getProfile();
     }
 
