@@ -46,7 +46,7 @@ public class UserAuthRepository implements AuthenticationInterface {
      * @param email email dell'utente
      * @param primoAccesso lo stato dell'accesso   
      */
-    public void aggiornaPrimoAccesso(String email , Boolean primoAccesso){
+    public void aggiornaPrimoAccesso(String email , boolean primoAccesso){
         StoredUser rawUser = trovaPerEmail(email);
 
         if (rawUser == null) {
