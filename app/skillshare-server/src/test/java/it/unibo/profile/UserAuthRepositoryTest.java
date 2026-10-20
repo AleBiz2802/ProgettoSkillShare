@@ -15,6 +15,7 @@ public class UserAuthRepositoryTest {
     private final String password = "alessio2802#";
     private StoredUser user;
     private Utente trovato;
+
     @BeforeEach
     void setUp() {
         DatabaseCore.enableTestMode();
@@ -56,5 +57,31 @@ public class UserAuthRepositoryTest {
         assertNull(authRepo.trovaPerEmail(null));
         assertNull(authRepo.trovaPerEmail(""));
         assertNull(authRepo.trovaPerEmail("   "));
+    }
+
+    @Test
+    void aggiornaPersonalizzazione_validUser_updatesProfile(){
+        Utente updatedUser = new Utente(email);
+        updatedUser.setFoto("https://example.com/foto.jpg");
+        updatedUser.setBio("Nuova biografia");
+        assertTrue(authRepo.aggiornaUtente(email,updatedUser));
+
+        StoredUser storedUser = authRepo.trovaPerEmail(email);
+        Utente profile = storedUser.getProfile();
+
+        assertEquals("https://example.com/foto.jpg", profile.getFoto());
+        assertEquals("Nuova biografia", profile.getBio());
+    }
+
+    @Test
+    void aggiornaPersonalizzazione_unknownEmail_returnsFalse(){
+        assertFalse(authRepo.aggiornaUtente("non.esiste@email.it",trovato));
+        
+    }
+
+    @Test
+    void aggiornaPersonalizzazione_nullUser_returnsFalse(){
+        assertFalse(authRepo.aggiornaUtente(email,null));
+        
     }
 }

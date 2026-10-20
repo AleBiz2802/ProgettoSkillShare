@@ -48,16 +48,17 @@ public class UserAuthRepository implements AuthenticationInterface {
 
     /**{@inheritDoc}*/
     public boolean aggiornaUtente(String email,Utente updatedUser) {
+        if (email == null || email.trim().isEmpty() || updatedUser == null) {
+        return false;
+        }
 
         StoredUser storedUser = trovaPerEmail(email);
         if (storedUser == null || storedUser.getProfile() == null) {
         return false;
         }
         Utente profile = storedUser.getProfile();
-        String fotourl = updatedUser.getFoto();
-        profile.setFoto(fotourl);
-        String bio = updatedUser.getBio();
-        profile.setBio(bio);
+        profile.setFoto(updatedUser.getFoto());
+        profile.setBio(updatedUser.getBio());
         List<Competenza> competenze = updatedUser.getCompetenze();
         for (Competenza competenza : competenze) {
             profile.setCompetenza(competenza);
