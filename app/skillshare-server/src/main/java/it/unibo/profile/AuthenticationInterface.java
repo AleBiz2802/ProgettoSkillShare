@@ -12,4 +12,11 @@ public interface AuthenticationInterface {
      * @return l'<b>utente</b> trovato, <br> <b>null</b> se non esiste o se {@code email} è {@code null} o vuota
      */
     StoredUser trovaPerEmail(String email);
+
+/**Aggiorna lo stato del primoAccesso.
+     *
+     * @param email email da cercare
+     * @param primoAccesso stato nuovo dell'accesso
+     */
+    void aggiornaPrimoAccesso(String email, boolean primoAccesso);
 }

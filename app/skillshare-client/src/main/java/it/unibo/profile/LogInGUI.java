@@ -15,6 +15,31 @@ public class LogInGUI {
 
     private final AuthServiceAsync authService = GWT.create(AuthService.class);
 
+    /** Decide a quale pagina va l'utente secondo lo stato del suo primo accesso
+     * <p>
+     * Il metodo si occupa a redirigere l'utente alla pagina della personalizzazione se e' suo primo accesso. 
+     * Altrimenti l'utente vede direttamente il homepage
+     * </p>
+     */
+    private void redirectUser(Utente user) {
+    if (user.getPrimoAccesso()) {
+        authService.aggiornaPrimoAccesso(new AsyncCallback<Void>() {
+            @Override
+            public void onSuccess(Void result) {
+                user.setPrimoAccesso(false);
+                //new PersonalizeGUI().mostra();
+            }
+
+            @Override
+            public void onFailure(Throwable caught) {
+                // Show an error; the server update failed.
+            }
+        });
+    } else {
+        new HomeGUI().mostra();
+    }
+}
+
     public void mostra() {
 
         // Pulisce il contenuto corrente della pagina
@@ -110,7 +135,7 @@ public class LogInGUI {
                         public void onSuccess(Utente user) {
                             resultMessage.setText("Autenticazione riuscita: " + user.getEmail());
                             registrationButton.setVisible(false);
-                            new HomeGUI().mostra();
+                            redirectUser(user);
                         }
                     }
             );
