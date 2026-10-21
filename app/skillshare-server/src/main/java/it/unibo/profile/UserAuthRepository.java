@@ -1,8 +1,11 @@
 package it.unibo.profile;
 
 import it.unibo.DatabaseCore;
+import it.unibo.skill.Competenza;
+
 import org.mapdb.Serializer;
 
+import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.ConcurrentMap;
 
@@ -42,6 +45,29 @@ public class UserAuthRepository extends Repository implements AuthenticationInte
         }
 
         return users().get(emailNormalizzata);
+    }
+
+    /**{@inheritDoc}*/
+    public boolean aggiornaUtente(String email,Utente updatedUser) {
+        if (email == null || email.trim().isEmpty() || updatedUser == null) {
+        return false;
+        }
+
+        StoredUser storedUser = trovaPerEmail(email);
+        if (storedUser == null || storedUser.getProfile() == null) {
+        return false;
+        }
+        Utente profile = storedUser.getProfile();
+        profile.setFoto(updatedUser.getFoto());
+        profile.setBio(updatedUser.getBio());
+        List<Competenza> competenze = updatedUser.getCompetenze();
+        for (Competenza competenza : competenze) {
+            profile.setCompetenza(competenza);
+        }
+       
+        users().put(normalizzaEmail(email), storedUser);
+        DatabaseCore.getDB().commit();
+        return true;
     }
     /**Aggiorna l'utente modificando lo stato deprimo accesso.
      * @param email email dell'utente
