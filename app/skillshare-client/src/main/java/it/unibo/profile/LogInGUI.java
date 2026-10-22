@@ -4,6 +4,8 @@ import com.google.gwt.core.client.GWT;
 import com.google.gwt.user.client.rpc.AsyncCallback;
 import com.google.gwt.user.client.ui.*;
 
+import it.unibo.App;
+
 public class LogInGUI {
     /** Gestisce la schermata di log-in  dell'utente
      * <p>
@@ -21,24 +23,32 @@ public class LogInGUI {
      * Altrimenti l'utente vede direttamente il homepage
      * </p>
      */
-    private void redirectUser(Utente user) {
-    if (user.getPrimoAccesso()) {
-        authService.aggiornaPrimoAccesso(new AsyncCallback<Void>() {
-            @Override
-            public void onSuccess(Void result) {
-                user.setPrimoAccesso(false);
-                //new PersonalizeGUI().mostra();
-            }
+    
+private void redirectUser(Utente user) {
 
-            @Override
-            public void onFailure(Throwable caught) {
-                // Show an error; the server update failed.
+    if (Boolean.TRUE.equals(user.getPrimoAccesso())) {
+
+        authService.aggiornaPrimoAccesso(
+            new AsyncCallback<Void>() {
+
+                @Override
+                public void onSuccess(Void result) {
+                    user.setPrimoAccesso(false);
+
+                    App.navigate("personalize");
+                }
+
+                @Override
+                public void onFailure(Throwable caught) {
+                }
             }
-        });
+        );
+
     } else {
-        new HomeGUI().mostra();
+        App.navigate("home");
     }
 }
+
 
     public void mostra() {
 
