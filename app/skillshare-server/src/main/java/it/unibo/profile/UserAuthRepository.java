@@ -58,17 +58,26 @@ public class UserAuthRepository extends Repository implements AuthenticationInte
         return false;
         }
         Utente profile = storedUser.getProfile();
-        profile.setFoto(updatedUser.getFoto());
-        profile.setBio(updatedUser.getBio());
-        List<Competenza> competenze = updatedUser.getCompetenze();
-        for (Competenza competenza : competenze) {
-            profile.setCompetenza(competenza);
+         if (updatedUser.getFoto() != null) {
+            profile.setFoto(updatedUser.getFoto());
         }
-       
+
+        if (updatedUser.getBio() != null) {
+            profile.setBio(updatedUser.getBio());
+        }
+
+        List<Competenza> competenze = updatedUser.getCompetenze();
+        if (competenze != null) {
+            for (Competenza competenza : competenze) {
+                if (competenza != null) {
+                    profile.setCompetenza(competenza);
+                }
+            }
+        }
         users().put(normalizzaEmail(email), storedUser);
         DatabaseCore.getDB().commit();
         return true;
-    }
+    } 
     /**Aggiorna l'utente modificando lo stato deprimo accesso.
      * @param email email dell'utente
      * @param primoAccesso lo stato dell'accesso   
