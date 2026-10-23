@@ -54,10 +54,6 @@ public class PersonalizeGUI {
         });
     }
 
-    private String messaggioErroreFoto(String results) {
-      return results;  
-    }
-
     public void mostra(){
         RootPanel.get().clear();
 
@@ -112,11 +108,11 @@ public class PersonalizeGUI {
         // Dopo l'upload (se la foto c'è) il form notifica l'esito: solo allora si invia il resto
         fotoForm.addSubmitCompleteHandler(event -> {
             String results = event.getResults();
-            if (results != null && results.contains("OK")) {
+            if (results != null && results.contains("UPLOAD_SUCCESS")) {
                 inviaDatiProfilo(bioField, salvaDati, resultMessage);
             } else {
                 salvaDati.setEnabled(true);
-                resultMessage.setText(messaggioErroreFoto(results));
+                resultMessage.setText("Errore durante il caricamento della foto: " + (results == null ? "Risposta vuota" : results));
             }
         });
 
