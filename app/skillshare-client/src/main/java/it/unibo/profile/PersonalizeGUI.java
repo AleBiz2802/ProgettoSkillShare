@@ -34,7 +34,7 @@ public class PersonalizeGUI {
     for (Competenza competenza : tempCompetenze) {
         updatedUser.setCompetenza(competenza);
     }
-    personalizationService.aggiornaUtente(updatedUser, new AsyncCallback<Boolean>() {   // <-- la tua riga
+    personalizationService.aggiornaUtente(updatedUser, new AsyncCallback<Boolean>() {  
             @Override
             public void onSuccess(Boolean success) {
                 if (Boolean.TRUE.equals(success)) {
@@ -53,13 +53,24 @@ public class PersonalizeGUI {
             }
         });
     }
+    /** Verifica che non ci sono due competenze con lo stesso nome */
+    public boolean competenzaEsistente(String nome,List<Competenza> competenze) {
+        for (Competenza c : competenze) {
+            if (c.getNome() != null &&
+                c.getNome().trim().equalsIgnoreCase(nome.trim())) {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     public void mostra(){
         RootPanel.get().clear();
 
         HTML title = new HTML("<h1>Benvenuto</h1>");
         HTML subtitle = new HTML("<h3>Per completare il profilo, per favore riempire i campi.</h3>");
-        HTML infoText = new HTML("<h3>Se non vuoi farlo ora, puoi sempre accedere a questa pagina da homepage.</h3>");
+        HTML infoText = new HTML("<h3>Se non vuoi farlo ora, puoi sempre accedere alla pagina della modificazione cliccando sul tuo immagine.</h3>");
 
         Label resultMessage = new Label();
 
@@ -79,7 +90,7 @@ public class PersonalizeGUI {
 
             @Override
             public void onFailure(Throwable caught) {
-                resultMessage.setText("Draft of the bio can't be saved");
+                resultMessage.setText("La bozza del bio non e' salvata");
             }
         });
             
@@ -136,6 +147,9 @@ public class PersonalizeGUI {
 
             if(name.isEmpty()||description.isEmpty()){
                 competenzaError.setText("Entrambi campi devono essere riempiti");
+            }
+            else if(competenzaEsistente(name, tempCompetenze)){
+                competenzaError.setText("Hai già aggiunto una competenza con questo nome");
             }
             else{
                 Competenza competenza = new Competenza(name, description);

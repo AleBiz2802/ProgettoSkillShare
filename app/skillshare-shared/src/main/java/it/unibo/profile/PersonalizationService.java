@@ -11,5 +11,7 @@ public interface PersonalizationService extends RemoteService{
      */
     boolean aggiornaUtente(Utente user);
 
+    boolean aggiornaDatiProfilo(Utente user);
+
     
 }

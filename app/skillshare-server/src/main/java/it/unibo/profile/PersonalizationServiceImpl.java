@@ -32,6 +32,34 @@ public class PersonalizationServiceImpl extends RemoteServiceServlet implements 
         return personalizationManager.aggiornaUtente(loggedUser,user);
     }
 
+    /**{@inheritDoc}
+     */
+    @Override
+    public boolean aggiornaDatiProfilo(Utente user){
+        HttpServletRequest servletRequest = getThreadLocalRequest();
+        HttpSession session = servletRequest.getSession(false);
+        if(user==null || session == null) return false; //Se non trova l'utente della sessione attiva non esegue
+        Utente loggedUser = (Utente) session.getAttribute(SESSION_USER_KEY);
+        if (loggedUser == null) { return false; }
+        boolean success =  personalizationManager.aggiornaDatiProfilo(loggedUser,user);
+
+        // Sincronizza la sessione con le modifiche
+        if (success) {
+            loggedUser.setEmail(user.getEmail());
+            loggedUser.setBio(user.getBio());
+            loggedUser.replaceCompetenze(user.getCompetenze());
+
+            session.setAttribute(
+                SESSION_USER_KEY, loggedUser
+            );
+        }
+
+        return success;
+            
+    }
+
+    
+
 
     
 }

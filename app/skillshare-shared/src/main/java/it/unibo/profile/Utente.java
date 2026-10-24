@@ -61,6 +61,13 @@ public class Utente implements Serializable {
     public void setCompetenza(Competenza oggettoCompetenza){
         this.competenze.add(oggettoCompetenza);
     }
+    /**
+     * Sostituisce la lista delle competenze dell'utente.
+     * @param nuovaLista la lista aggiornata
+     */
+    public void replaceCompetenze(List<Competenza> nuovaLista){
+        this.competenze = new ArrayList<>(nuovaLista);
+    }
     
     public void setPrimoAccesso(Boolean primoAccesso){
         this.isPrimoAccesso = primoAccesso;

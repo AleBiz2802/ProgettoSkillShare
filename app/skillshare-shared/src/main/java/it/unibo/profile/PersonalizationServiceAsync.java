@@ -7,5 +7,10 @@ public interface PersonalizationServiceAsync {
             Utente user,
             AsyncCallback<Boolean> callback
     );
+
+    void aggiornaDatiProfilo(
+        Utente user,
+        AsyncCallback<Boolean> callback
+    );
     
 }
