@@ -47,7 +47,11 @@ public class App implements EntryPoint {
 
                 if ("personalize".equals(pagina)) {
                     new PersonalizeGUI().mostra();
-                } else {
+                } 
+                else if ("modify-profile".equals(pagina)) {
+                    new ModifyProfileGUI().mostra();
+                }
+                else {
                     new HomeGUI().mostra();
                 }
             }

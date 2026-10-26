@@ -78,7 +78,7 @@ public class UserAuthRepository extends Repository implements AuthenticationInte
         DatabaseCore.getDB().commit();
         return true;
     } 
-    /**Aggiorna l'utente modificando lo stato deprimo accesso.
+    /**Aggiorna l'utente modificando lo stato del primo accesso.
      * @param email email dell'utente
      * @param primoAccesso lo stato dell'accesso   
      */
@@ -93,6 +93,55 @@ public class UserAuthRepository extends Repository implements AuthenticationInte
     users().put(normalizzaEmail(email), rawUser);
     DatabaseCore.getDB().commit();
 
+    }
+    /** Modifica i dati del profilo
+     * @param email email dell'utente
+     * @param updatedUser l'oggetto Utente con campi aggiornati
+     * 
+     * @implNote Durente la modifica dell'email, verifica che email non e' utilizzato per un altro utente
+     */
+    public boolean aggiornaDatiProfilo(String email,Utente updatedUser) {
+        if (email == null || updatedUser == null|| updatedUser.getEmail() == null) {
+            return false;
+        }
+        
+        String vecchiaEmail = normalizzaEmail(email);
+        String nuovaEmail = normalizzaEmail(updatedUser.getEmail());
+
+        if (vecchiaEmail.isEmpty() || nuovaEmail.isEmpty()) {
+            return false;
+        }
+         // Verifica il formato della nuova email
+        if (!nuovaEmail.matches(
+                "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")) {
+            return false;
+        }
+
+        // Controlla che la nuova email non sia già registrata
+        if (!vecchiaEmail.equals(nuovaEmail)&& users().containsKey(nuovaEmail)) {
+            return false;
+        }
+        StoredUser userRaw = trovaPerEmail(email);
+
+        userRaw.getProfile().setEmail(nuovaEmail);
+
+        // Modifica biografia
+        if (updatedUser.getBio() != null) {
+            userRaw.getProfile().setBio(updatedUser.getBio());
+        }
+
+         if (updatedUser.getCompetenze() != null) {
+            userRaw.getProfile().replaceCompetenze(updatedUser.getCompetenze());
+        }
+        if (!vecchiaEmail.equals(nuovaEmail)) {
+            users().remove(vecchiaEmail);
+        }
+        
+         // Salva su MapDB
+        users().put(normalizzaEmail(nuovaEmail), userRaw);
+        DatabaseCore.getDB().commit();
+
+        return true;
     }
 
 }

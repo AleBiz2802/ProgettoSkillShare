@@ -3,7 +3,8 @@ package it.unibo.profile;
 import com.google.gwt.core.client.GWT;
 import com.google.gwt.user.client.rpc.AsyncCallback;
 import com.google.gwt.user.client.ui.*;
-import org.apache.juli.logging.Log;
+import it.unibo.App;
+
 
 public class HomeGUI {
     /** Servizio RPC usato per comunicare con il server */
@@ -14,12 +15,33 @@ public class HomeGUI {
         HTML title = new HTML("<h1>Benvenuto: </h1>");
         Button logoutButton = new Button("Esci");
         logoutButton.setVisible(false);
+
+        //Foto del profilo
+        Image profileFoto = new Image();
+        String defaultFoto = GWT.getHostPageBaseURL()+ "images/profile-picture-default.jpg";
+        profileFoto.setUrl(defaultFoto);
+
+        profileFoto.setPixelSize(80, 80);
+        profileFoto.addStyleName("profile-logo");
+        profileFoto.addErrorHandler(event -> {
+            if (!defaultFoto.equals(profileFoto.getUrl())) {
+                profileFoto.setUrl(defaultFoto);
+            }
+        });
+
+        // Redirect to the modification page
+        profileFoto.addClickHandler(event -> {
+            App.navigate("modify-profile");
+        });
+
+        
         Label resultMessage = new Label();
         VerticalPanel mainPanel = new VerticalPanel();
         mainPanel.setSpacing(10);
         mainPanel.add(title);
         mainPanel.add(resultMessage);
         mainPanel.add(logoutButton);
+        mainPanel.add(profileFoto);
         RootPanel.get().add(mainPanel);
         authService.currentUser( new AsyncCallback<Utente>() {
                     /** Metodo eseguito quando la chiamata RPC non va a buon fine
@@ -46,7 +68,12 @@ public class HomeGUI {
                     public void onSuccess(Utente user) {
                         title.setHTML("<h1>Benvenuto: </h1>"+user.getEmail());
                         logoutButton.setVisible(true);
+                         // Check whether the user has a photo
+                        if (user.getFoto() != null && !user.getFoto().trim().isEmpty()) {
+
+                            profileFoto.setUrl(GWT.getModuleBaseURL() + "upload-photo");
                     }
+                }
                 }
         );
         logoutButton.addClickHandler(event -> {

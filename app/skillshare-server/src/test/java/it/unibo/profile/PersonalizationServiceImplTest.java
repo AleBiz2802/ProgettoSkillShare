@@ -13,7 +13,11 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
+
+import java.util.List;
+import it.unibo.skill.Competenza;
 
 class PersonalizationServiceImplTest {
     private static final String EMAIL = "prova@email.it";
@@ -100,4 +104,164 @@ class PersonalizationServiceImplTest {
         boolean result = personalizationService.aggiornaUtente(user);
         assertTrue(result);   
     }
+    /** Verifica che l'operazione non avviene quando la sessione e' null*/
+    @Test
+    void aggiornaDatiProfilo_noSession_returnsFalse() {
+        boolean result = personalizationService.aggiornaDatiProfilo(user);
+        assertFalse(result);
+        verifyNoInteractions(personalizationManager);
+    }
+    /** Verifica che l'operazione non avviene quando il user non sta accedendo al sistema*/
+    @Test
+    void aggiornaDatiProfilo_noLoggedUser_returnsFalse() {
+        currentSession = newSession();
+        boolean result = personalizationService.aggiornaDatiProfilo(user);
+        assertFalse(result);
+    }
+
+    /** Verifica che l'operazione avviene quando il user sta accedendo al sistema e la sessione e' valida*/
+    @Test
+    void aggiornaDatiProfilo_validSession_callsManager() {
+        currentSession = newSession();
+        currentSession.setAttribute("user", user);
+        when(personalizationManager.aggiornaDatiProfilo(user, user))
+            .thenReturn(true);
+        boolean result = personalizationService.aggiornaDatiProfilo(user);
+        assertTrue(result);   
+    }
+
+    /**
+     * Verifica che, dopo una modifica riuscita, i dati dell'utente vengano aggiornati nella sessione.
+     */
+    @Test
+    void aggiornaDatiProfilo_successo_aggiornaSessione() {
+
+        // Arrange
+        currentSession = newSession();
+
+        Utente loggedUser = new Utente(EMAIL);
+        loggedUser.setBio("Vecchia biografia");
+        loggedUser.setCompetenza(
+            new Competenza("Java", "Programmazione")
+        );
+
+        currentSession.setAttribute("user", loggedUser);
+
+        Utente updatedUser = new Utente();
+        updatedUser.setEmail("nuova@email.it");
+        updatedUser.setBio("Nuova biografia");
+
+        updatedUser.replaceCompetenze(List.of(
+            new Competenza("Python", "Analisi dati"),
+            new Competenza("SQL", "Database")
+        ));
+
+        when(personalizationManager.aggiornaDatiProfilo(
+            loggedUser, updatedUser
+        )).thenReturn(true);
+
+        // Act
+        boolean result =
+            personalizationService.aggiornaDatiProfilo(updatedUser);
+
+        // Assert
+        assertTrue(result);
+
+        Utente sessionUser =
+            (Utente) currentSession.getAttribute("user");
+
+        assertNotNull(sessionUser);
+
+        assertEquals("nuova@email.it", sessionUser.getEmail());
+        assertEquals("Nuova biografia", sessionUser.getBio());
+
+        assertEquals(2, sessionUser.getCompetenze().size());
+
+        assertEquals(
+            "Python",
+            sessionUser.getCompetenze().get(0).getNome()
+        );
+
+        assertEquals(
+            "SQL",
+            sessionUser.getCompetenze().get(1).getNome()
+        );
+
+        verify(personalizationManager).aggiornaDatiProfilo(
+            loggedUser, updatedUser
+        );
+
+        verify(currentSession, atLeastOnce()).setAttribute(
+            eq("user"), any(Utente.class)
+        );
+    }
+    
+
+    /**
+     * Verifica che, se la modifica fallisce,
+     * i dati dell'utente nella sessione rimangano invariati.
+     */
+    @Test
+    void aggiornaDatiProfilo_fallimento_nonAggiornaSessione() {
+
+        // Arrange
+        currentSession = newSession();
+
+        Utente loggedUser = new Utente(EMAIL);
+        loggedUser.setBio("Biografia originale");
+        loggedUser.setCompetenza(
+            new Competenza("Java", "Programmazione")
+        );
+
+        currentSession.setAttribute("user", loggedUser);
+
+        Utente updatedUser = new Utente();
+        updatedUser.setEmail("email.occupata@email.it");
+        updatedUser.setBio("Biografia modificata");
+
+        updatedUser.replaceCompetenze(List.of(
+            new Competenza("Python", "Analisi dati")
+        ));
+
+        when(personalizationManager.aggiornaDatiProfilo(
+            loggedUser, updatedUser
+        )).thenReturn(false);
+
+        // Act
+        boolean result =
+            personalizationService.aggiornaDatiProfilo(updatedUser);
+
+        // Assert
+        assertFalse(result);
+
+        Utente sessionUser =
+            (Utente) currentSession.getAttribute("user");
+
+        assertNotNull(sessionUser);
+
+        // I dati originali devono essere preservati
+        assertEquals(EMAIL, sessionUser.getEmail());
+
+        assertEquals(
+            "Biografia originale",
+            sessionUser.getBio()
+        );
+
+        assertEquals(1, sessionUser.getCompetenze().size());
+
+        assertEquals(
+            "Java",
+            sessionUser.getCompetenze().get(0).getNome()
+        );
+
+        verify(personalizationManager).aggiornaDatiProfilo(
+            loggedUser, updatedUser
+        );
+
+        // La sessione non deve essere aggiornata nuovamente
+        verify(currentSession, times(1)).setAttribute(
+            eq("user"), any(Utente.class)
+        );
+    }
+
 }

@@ -18,7 +18,10 @@ public class PersonalizationExecutor {
     public boolean aggiornaUtente(String email, Utente updatedUser){
         
         return repository.aggiornaUtente(email,updatedUser);
+    }
 
+    public boolean aggiornaDatiProfilo(String email, Utente updatedUser){
+        return repository.aggiornaDatiProfilo(email,updatedUser);
     }
     
 }
