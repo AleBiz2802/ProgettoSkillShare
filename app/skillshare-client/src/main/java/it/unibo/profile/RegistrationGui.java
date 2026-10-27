@@ -30,16 +30,21 @@ public class RegistrationGui {
 
         // Campi del form
         TextBox emailField = new TextBox();
+        TextBox usernameField = new TextBox();
         PasswordTextBox passwordField = new PasswordTextBox();
         PasswordTextBox confirmPasswordField = new PasswordTextBox();
 
         // Messaggi di errore dei singoli campi
         Label emailError = new Label();
+        Label usernameError = new Label();
         Label passwordError = new Label();
         Label confirmPasswordError = new Label();
 
         // Messaggio generale di esito
         Label resultMessage = new Label();
+
+        // Requisiti della password mostrati all'utente
+        HTML usernameRequirements = new HTML("<p>La username deve avere tra i 5 e 30 caratteri " + " e puo' contenere '.','_','-'.</p>");
 
         // Requisiti della password mostrati all'utente
         HTML passwordRequirements = new HTML("<p>La password deve avere almeno 8 caratteri " + "e contenere almeno un carattere speciale.</p>");
@@ -56,6 +61,11 @@ public class RegistrationGui {
         mainPanel.add(new Label("Email"));
         mainPanel.add(emailField);
         mainPanel.add(emailError);
+
+        mainPanel.add(new Label("Username"));
+        mainPanel.add(usernameField);
+        mainPanel.add(usernameRequirements);
+        mainPanel.add(usernameError);
 
         mainPanel.add(new Label("Password"));
         mainPanel.add(passwordField);
@@ -79,17 +89,23 @@ public class RegistrationGui {
 
             // Pulisce eventuali messaggi precedenti
             emailError.setText("");
+            usernameError.setText("");
             passwordError.setText("");
             confirmPasswordError.setText("");
             resultMessage.setText("");
 
             String email = emailField.getText();
+            String username = usernameField.getText();
             String password = passwordField.getText();
             String confirmPassword = confirmPasswordField.getText();
 
-            // Vari controlli e validazioni di email e password
+            // Vari controlli e validazioni di email, username e password
             if (!CredentialValidator.isValidEmail(email)) {
                 emailError.setText("Email non valida");
+                valid = false;
+            }
+            if (!CredentialValidator.isValidUsername(username)) {
+                emailError.setText("Username non valida");
                 valid = false;
             }
 
@@ -112,7 +128,7 @@ public class RegistrationGui {
             registerButton.setEnabled(false);
             resultMessage.setText("Registrazione in corso...");
 
-            authService.register(email, password, new AsyncCallback<Utente>() {
+            authService.register(email, password,username, new AsyncCallback<Utente>() {
                     /** Metodo eseguito quando la chiamata RPC non va a buon fine
                      *
                      * @param caught  errore restituito dalla chiamata asincrona

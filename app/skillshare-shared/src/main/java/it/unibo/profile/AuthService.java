@@ -13,7 +13,7 @@ public interface AuthService extends RemoteService {
      * @throws AuthException con {@link AuthError#EMAIL_ALREADY_USED} se l'email è già registrata
      * @throws IllegalArgumentException se email o password non rispettano il formato di {@link CredentialValidator}
      */
-    Utente register(String email, String password) throws AuthException, IllegalArgumentException;
+    Utente register(String email, String password,String username) throws AuthException, IllegalArgumentException;
 
     /**Autentica un utente registrato.
      *

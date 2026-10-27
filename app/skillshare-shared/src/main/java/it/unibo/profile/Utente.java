@@ -9,6 +9,7 @@ import it.unibo.skill.Competenza;
 public class Utente implements Serializable {
 
     private String email;
+    private String username;
     private String bio;
     private String foto;
     private List<Competenza> competenze = new ArrayList<>();
@@ -25,6 +26,9 @@ public class Utente implements Serializable {
     /** Getter */
     public String getEmail() {
         return email;
+    }
+     public String getUsername() {
+        return username;
     }
 
     public String getBio() {
@@ -48,6 +52,12 @@ public class Utente implements Serializable {
 
         this.email = email;
     }
+
+    public void setUsername(String username) {
+
+        this.username = username;
+    }
+
 
     public void setBio(String bio) {
 

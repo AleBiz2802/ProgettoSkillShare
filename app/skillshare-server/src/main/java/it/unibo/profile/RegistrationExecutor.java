@@ -9,6 +9,42 @@ import java.util.concurrent.ConcurrentMap;
  */
 
 public class RegistrationExecutor extends UserAuthRepository {
+
+    
+    /**
+     * Verifica se lo username è già utilizzato
+     * da un altro utente.
+     *
+     * @param username username da verificare
+     * @return true se lo username esiste già
+     */
+    public boolean usernameEsistente(String username) {
+
+        if (username == null) {
+            return false;
+        }
+
+        String nome = username.trim();
+
+        for (StoredUser storedUser : users().values()) {
+
+            if (storedUser == null ||
+                storedUser.getProfile() == null) {
+                continue;
+            }
+
+            String usernameSalvato =
+                storedUser.getProfile().getUsername();
+
+            if (usernameSalvato != null &&
+                usernameSalvato.trim().equalsIgnoreCase(nome)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /**
      * Salva un nuovo utente se l'email non è già presente.
      *
@@ -27,6 +63,7 @@ public class RegistrationExecutor extends UserAuthRepository {
 
         // Crea un profilo con email normalizzata
         Utente profiloNormalizzato = new Utente(emailNormalizzata);
+        profiloNormalizzato.setUsername(utente.getProfile().getUsername());
         profiloNormalizzato.setBio(utente.getProfile().getBio());
         profiloNormalizzato.setFoto(utente.getProfile().getFoto());
 

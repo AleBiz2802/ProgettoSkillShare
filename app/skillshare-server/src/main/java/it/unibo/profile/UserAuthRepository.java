@@ -47,6 +47,31 @@ public class UserAuthRepository extends Repository implements AuthenticationInte
         return users().get(emailNormalizzata);
     }
 
+    public boolean usernameEsistente(String username){
+        if (username == null) {
+            return false;
+        }
+        String nome = username.trim();
+        for (StoredUser storedUser : users().values()) {
+
+            if (storedUser == null ||
+                storedUser.getProfile() == null) {
+                    continue;
+            }
+
+            String usernameSalvato = storedUser.getProfile().getUsername();
+
+            if (usernameSalvato != null &&
+                usernameSalvato.trim().equalsIgnoreCase(nome)) {
+                    return true;
+            }
+        }
+
+    return false;
+
+
+    }
+
     /**{@inheritDoc}*/
     public boolean aggiornaUtente(String email,Utente updatedUser) {
         if (email == null || email.trim().isEmpty() || updatedUser == null) {

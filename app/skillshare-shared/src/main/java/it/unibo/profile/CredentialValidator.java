@@ -55,4 +55,14 @@ public class CredentialValidator {
         if (password == null || confirmationPwd == null) return false;
         return password.equals(confirmationPwd);
     }
+
+    public static boolean isValidUsername(String username){
+        if(username.length()<5 ||username.length()>30){
+            return false;
+        }
+        else{
+            return username.matches("^[a-zA-Z0-9._-]+$");
+        }
+
+    }
 }

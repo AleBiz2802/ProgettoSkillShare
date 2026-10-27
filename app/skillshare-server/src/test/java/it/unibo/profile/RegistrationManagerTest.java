@@ -6,6 +6,7 @@ import org.mockito.ArgumentCaptor;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
 
 /** Test unitari per RegistrationManager.
@@ -18,6 +19,7 @@ public class RegistrationManagerTest {
 
     private final String email = "franco@gmail.com";
     private final String password = "Mario77#";
+    private final String username = "Franco_";
 
     /** Crea un executor simulato (mock) e il manager che lo utilizza. */
     @BeforeEach
@@ -33,7 +35,7 @@ public class RegistrationManagerTest {
         when(executor.trovaPerEmail(email))
                 .thenReturn(new StoredUser(new Utente(email), "hashDiTest"));
 
-        Utente risultato = registrationManager.registra(email, password);
+        Utente risultato = registrationManager.registra(email, password,username);
 
         assertNotNull(risultato);
         assertEquals(email, risultato.getEmail());
@@ -45,7 +47,7 @@ public class RegistrationManagerTest {
     void emailVuota() {
         assertThrows(
                 IllegalArgumentException.class,
-                () -> registrationManager.registra("", password)
+                () -> registrationManager.registra("", password,username)
         );
         verifyNoInteractions(executor);
     }
@@ -55,7 +57,7 @@ public class RegistrationManagerTest {
     void emailNonValida() {
         assertThrows(
                 IllegalArgumentException.class,
-                () -> registrationManager.registra("marioemail.it", password)
+                () -> registrationManager.registra("marioemail.it", password,username)
         );
         verifyNoInteractions(executor);
     }
@@ -65,7 +67,7 @@ public class RegistrationManagerTest {
     void passwordNonConforme() {
         assertThrows(
                 IllegalArgumentException.class,
-                () -> registrationManager.registra(email, "Mario77")
+                () -> registrationManager.registra(email, "Mario77",username)
         );
         verifyNoInteractions(executor);
     }
@@ -77,7 +79,7 @@ public class RegistrationManagerTest {
 
         assertThrows(
                 AuthException.class,
-                () -> registrationManager.registra(email, password)
+                () -> registrationManager.registra(email, password,username)
         );
         verify(executor, never()).trovaPerEmail(anyString());
     }
@@ -92,7 +94,7 @@ public class RegistrationManagerTest {
         when(executor.trovaPerEmail(email))
                 .thenReturn(new StoredUser(new Utente(email), "hashDiTest"));
 
-        registrationManager.registra(email, password);
+        registrationManager.registra(email, password,username);
 
         ArgumentCaptor<StoredUser> captor = ArgumentCaptor.forClass(StoredUser.class);
         verify(executor).salva(captor.capture());

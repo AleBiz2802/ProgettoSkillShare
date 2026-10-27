@@ -6,6 +6,7 @@ public interface AuthServiceAsync {
     void register(
             String email,
             String password,
+            String username,
             AsyncCallback<Utente> callback
     );
 
