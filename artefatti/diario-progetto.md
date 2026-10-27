@@ -29,13 +29,15 @@ La project board inizialmente conteneva le 5 user stories preparate dal PO :
 - Personalizzione profilo
 ### Attività svolte
 Il team di sviluppo all'inizio dello sprint dopo aver elaborato le user stories ha definito le chores e i task riguardanti le prime due user stories.
-Sono stati definiti gli standart per la scrittura del codice e per la documentazione
+Sono stati definiti gli standart per la scrittura del codice e per la documentazione e le regole di contribuzione.
+E' stato impelmentato l'hasher delle password, l'AuthService, il DTO Utente, la validazione delle credenziali sul repository, la logica e il servizio 
+RPC di registrazione e la UI lato client.
 ### Problemi incontrati
-
-Descrivere eventuali difficoltà tecniche o organizzative emerse durante lo sprint.
-
+Le principali difficoltà non implementative hanno riguardato la comprensione e la risoluzione di alcune incongruenze di GWT e Jetty,
+quelle implementative si rifanno alla gestione delle eccezioni e il collegamento fra client server e db.
 ### Stato finale della Project Board
 Alla fine dello sprint mancava  da completare la prima user story. Di 7 sub-issue 5 erano state portate a termine.
 ### Considerazioni finali
 Durante questo sprint non si è riusciti a completare nessuna user story in quanto una buona parte del tempo è stata dedicata all'impostazione del lavoro tenendo conto degli sprint successivi.
-E' stata rimandata la conclusione delle prime due user stories al secondo sprint
+E' stata rimandata la conclusione delle prime due user stories al secondo sprint.
+Questo sprint è servito al gruppo per allinearsi col progetto, capirne la struttura e sperimentare la modalità di lavoro SCRUM
