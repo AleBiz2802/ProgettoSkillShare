@@ -15,12 +15,16 @@ import static org.junit.jupiter.api.Assertions.*;
 public class RegistrationExecutorTest {
 
     private RegistrationExecutor executor;
+    private UserAuthRepository authRepo;
+    private RegistrationManager manager;
 
     /** Prepara un nuovo database in memoria prima di ogni test. */
     @BeforeEach
     void setUp() {
         DatabaseCore.enableTestMode();
         executor = new RegistrationExecutor();
+        authRepo = new UserAuthRepository();
+        manager = new RegistrationManager(executor);
     }
 
     /** Chiude il database di test dopo ogni test. */
@@ -95,4 +99,103 @@ public class RegistrationExecutorTest {
                 trovato.getProfile().getEmail()
         );
     }
+
+
+    @Test
+    void salvaUtente_usernamePreservato() {
+
+        Utente profile = new Utente("mario@email.it");
+        profile.setUsername("Mario123");
+
+        StoredUser nuovoUtente = new StoredUser(
+            profile,
+            PasswordHasher.hash("password123".toCharArray())
+        );
+
+        assertTrue(executor.salva(nuovoUtente));
+
+        StoredUser salvato = authRepo.trovaPerEmail("mario@email.it");
+
+        assertNotNull(salvato);
+        assertEquals(
+            "Mario123",
+            salvato.getProfile().getUsername()
+        );
+    }
+
+
+    @Test
+    void usernameEsistente_caseInsensitive() {
+
+        Utente profile = new Utente("mario@email.it");
+        profile.setUsername("Mario123");
+
+        StoredUser nuovoUtente = new StoredUser(
+            profile,
+            PasswordHasher.hash("password123".toCharArray())
+        );
+
+        assertTrue(executor.salva(nuovoUtente));
+
+        assertTrue(executor.usernameEsistente("Mario123"));
+        assertTrue(executor.usernameEsistente("mario123"));
+        assertTrue(executor.usernameEsistente("MARIO123"));
+        assertTrue(executor.usernameEsistente("  mario123  "));
+    }
+
+
+    @Test
+    void usernameNonEsistente_returnsFalse() {
+
+        assertFalse(
+            executor.usernameEsistente("UtenteInesistente")
+        );
+    }
+
+
+    @Test
+    void registrazione_usernameDuplicato() throws Exception {
+
+        // Primo utente
+        Utente primoProfilo = new Utente("mario@email.it");
+        primoProfilo.setUsername("Mario123");
+
+        StoredUser primoUtente = new StoredUser(
+            primoProfilo,
+            PasswordHasher.hash("Password123".toCharArray())
+        );
+
+        assertTrue(executor.salva(primoUtente));
+
+        // Secondo utente con username duplicato
+        // ma email diversa
+        Utente secondoProfilo = new Utente("luigi@email.it");
+        secondoProfilo.setUsername("mario123");
+
+        // Adatta questa chiamata alla firma reale
+        // del tuo metodo di registrazione.
+        AuthException exception = assertThrows(
+            AuthException.class,
+            () -> manager.registra(secondoProfilo.getEmail(), "Password123", secondoProfilo.getUsername())
+        );
+
+        assertEquals(
+            AuthError.USERNAME_ALREADY_USED,
+            exception.getError()
+        );
+
+        // La seconda registrazione non deve essere salvata
+        assertNull(
+            authRepo.trovaPerEmail("luigi@email.it")
+        );
+
+        // Il primo account deve rimanere invariato
+        assertEquals(
+            "Mario123",
+            authRepo.trovaPerEmail("mario@email.it")
+                .getProfile().getUsername()
+        );
+    }
+
+
 }

@@ -41,8 +41,8 @@ public class AuthServiceImpl extends RemoteServiceServlet implements AuthService
      * @implNote delega direttamente a {@link RegistrationManager#registra(String, String)} la logica di registrazione.
      */
     @Override
-    public Utente register(String email, String password) throws AuthException {
-        return registrationManager.registra(email, password);
+    public Utente register(String email, String password,String username) throws AuthException {
+        return registrationManager.registra(email, password,username);
     }
 
     /**{@inheritDoc}

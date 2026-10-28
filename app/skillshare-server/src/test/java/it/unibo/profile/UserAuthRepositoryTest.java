@@ -23,8 +23,10 @@ public class UserAuthRepositoryTest {
         DatabaseCore.enableTestMode();
         authRepo = new UserAuthRepository();
         regExecutor = new RegistrationExecutor();
-        user = new StoredUser(new Utente(email),
-                PasswordHasher.hash(password.toCharArray()));
+        Utente profile = new Utente(email);
+        profile.setUsername("Alessio");
+
+        user = new StoredUser(profile, PasswordHasher.hash(password.toCharArray()));
         trovato = user.getProfile();
         regExecutor.salva(user);
     }
@@ -274,6 +276,29 @@ public class UserAuthRepositoryTest {
 
         assertNotNull(authRepo.trovaPerEmail(email));
     }
+
+
+    @Test
+    void usernameEsistente_returnsTrue() {
+
+        // Utente già registrato nel setUp()
+        Utente profile = authRepo.trovaPerEmail(email).getProfile();
+
+        profile.setUsername("Alessio");
+
+        assertTrue(
+            authRepo.usernameEsistente("alessio")
+        );
+    }
+
+    @Test
+    void usernameNonEsistente_returnsFalse() {
+
+        assertFalse(
+            authRepo.usernameEsistente("usernameNuovo")
+        );
+    }
+
 
 
 }
