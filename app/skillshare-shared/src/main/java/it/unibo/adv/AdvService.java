@@ -4,7 +4,7 @@ import com.google.gwt.user.client.rpc.RemoteService;
 import com.google.gwt.user.client.rpc.RemoteServiceRelativePath;
 import it.unibo.profile.AuthException;
 
-@RemoteServiceRelativePath("auth")
+@RemoteServiceRelativePath("adv")
 public interface AdvService extends RemoteService {
     /**Registra un nuovo utente.
      *@param Titolo

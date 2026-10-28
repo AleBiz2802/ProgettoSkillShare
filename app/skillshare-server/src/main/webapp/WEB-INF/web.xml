@@ -3,7 +3,56 @@
   xsi:schemaLocation="https://jakarta.ee/xml/ns/jakartaee https://jakarta.ee/xml/ns/jakartaee/web-app_5_0.xsd"
   version="5.0">
 
-	<!-- Servlets -->
+  <!-- Default page to serve -->
+  <welcome-file-list>
+    <welcome-file>index.html</welcome-file>
+  </welcome-file-list>
+
+  <servlet>
+    <servlet-name>authServlet</servlet-name>
+    <servlet-class>it.unibo.profile.AuthServiceImpl</servlet-class>
+  </servlet>
+  <servlet-mapping>
+    <servlet-name>authServlet</servlet-name>
+    <url-pattern>/app/auth</url-pattern>
+  </servlet-mapping>
+
+  <!-- Servlet per il caricamento della foto profilo -->
+  <servlet>
+      <servlet-name>photoUploadServlet</servlet-name>
+      <servlet-class>it.unibo.profile.PhotoUploadServlet</servlet-class>
+
+      <multipart-config>
+          <max-file-size>2097152</max-file-size>
+          <max-request-size>2200000</max-request-size>
+      </multipart-config>
+  </servlet>
+  <servlet-mapping>
+      <servlet-name>photoUploadServlet</servlet-name>
+      <url-pattern>/app/upload-photo</url-pattern>
+  </servlet-mapping>
+
+  <!-- Servlet per la personalizzazione del profilo -->
+  <servlet>
+      <servlet-name>personalizationServlet</servlet-name>
+      <servlet-class>it.unibo.profile.PersonalizationServiceImpl</servlet-class>
+  </servlet>
+  <servlet-mapping>
+      <servlet-name>personalizationServlet</servlet-name>
+      <url-pattern>/app/profile</url-pattern>
+  </servlet-mapping>
+
+  <!-- Servlet per la gestione degli annunci -->
+  <servlet>
+    <servlet-name>advertServlet</servlet-name>
+    <servlet-class>it.unibo.adv.AdvServiceImpl</servlet-class>
+  </servlet>
+  <servlet-mapping>
+    <servlet-name>advertServlet</servlet-name>
+    <url-pattern>/app/adv</url-pattern>
+  </servlet-mapping>
+
+  <!-- Servlets di esempio -->
   <servlet>
     <servlet-name>greetServlet</servlet-name>
     <servlet-class>it.unibo.example.GreetingServiceImpl</servlet-class>
@@ -21,48 +70,4 @@
     <servlet-name>ingredentiServlet</servlet-name>
     <url-pattern>/app/ingredienti</url-pattern>
   </servlet-mapping>
-
-  <servlet>
-    <servlet-name>authServlet</servlet-name>
-    <servlet-class>it.unibo.profile.AuthServiceImpl</servlet-class>
-  </servlet>
-
-  <servlet-mapping>
-    <servlet-name>authServlet</servlet-name>
-    <url-pattern>/app/auth</url-pattern>
-  </servlet-mapping>
-
-	<!-- Default page to serve -->
-  <welcome-file-list>
-    <welcome-file>index.html</welcome-file>
-  </welcome-file-list>
-
-  <!-- Servlet per il caricamento della foto profilo -->
-<servlet>
-    <servlet-name>photoUploadServlet</servlet-name>
-    <servlet-class>it.unibo.profile.PhotoUploadServlet</servlet-class>
-
-    <multipart-config>
-        <max-file-size>2097152</max-file-size>
-        <max-request-size>2200000</max-request-size>
-    </multipart-config>
-</servlet>
-
-<servlet-mapping>
-    <servlet-name>photoUploadServlet</servlet-name>
-    <url-pattern>/app/upload-photo</url-pattern>
-</servlet-mapping>
-
-
-<!-- Servlet per la personalizzazione del profilo -->
-<servlet>
-    <servlet-name>personalizationServlet</servlet-name>
-    <servlet-class>it.unibo.profile.PersonalizationServiceImpl</servlet-class>
-</servlet>
-
-<servlet-mapping>
-    <servlet-name>personalizationServlet</servlet-name>
-    <url-pattern>/app/profile</url-pattern>
-</servlet-mapping>
-
 </web-app>
