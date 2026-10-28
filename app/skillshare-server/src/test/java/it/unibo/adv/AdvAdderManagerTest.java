@@ -1,23 +1,24 @@
-package it.unibo.profile;
+package it.unibo.adv;
 
 import it.unibo.DatabaseCore;
+import it.unibo.profile.*;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-public class advAdderManagerTest {
+public class AdvAdderManagerTest {
     private static final String MAIL = "alessiobizzarri@email.gb";
 
-    private advAdderExecutor executor;
-    private advAdderManager manager;
+    private AdvAdderExecutor executor;
+    private AdvAdderManager manager;
 
     @BeforeEach
     void setUp() {
         DatabaseCore.enableTestMode();
-        executor = new advAdderExecutor();
-        manager = new advAdderManager(executor);
+        executor = new AdvAdderExecutor();
+        manager = new AdvAdderManager(executor);
         registraUtente(MAIL);
     }
 
@@ -29,12 +30,12 @@ public class advAdderManagerTest {
 
     /** Inserisce l'utente nel DB di test, altrimenti addOnDb lancia AuthException. */
     private void registraUtente(String mail) {
-        new UserAuthRepository().users().put(mail, new StoredUser());
+        new RegistrationExecutor().salva(new StoredUser( new Utente(mail), "pwdHash"));
     }
 
     @Test
     void aggiuntaValida() throws Exception {
-        Annuncio a = manager.addOnDb("Ripetizioni", "Matematica", "Lun 15-18",
+        Advert a = manager.addOnDb("Ripetizioni", "Matematica", "Lun 15-18",
                 "Matematica", MAIL, 20f);
 
         assertEquals("Ripetizioni", a.getTitolo());

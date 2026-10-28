@@ -1,4 +1,4 @@
-package it.unibo.profile;
+package it.unibo.adv;
 
 import it.unibo.DatabaseCore;
 import org.junit.jupiter.api.AfterEach;
@@ -6,18 +6,16 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-public class advAdderExecutorTest {
-    private advAdderExecutor executor;
+public class AdvAdderExecutorTest {
+    private AdvAdderExecutor executor;
 
     /** Prepara un nuovo database in memoria prima di ogni test. */
     @BeforeEach
     void setUp() {
         DatabaseCore.enableTestMode();
-        executor = new advAdderExecutor();
+        executor = new AdvAdderExecutor();
     }
 
     /** Chiude il database di test dopo ogni test. */
@@ -33,10 +31,10 @@ public class advAdderExecutorTest {
      * */
     @Test
     void salvaAnnuncio_AnnuncioPresente() {
-        Annuncio annuncio = new Annuncio("alessiobizzarri@email.gb");
-        annuncio.setTitolo("Annuncio1");
-        boolean risultato = executor.saveOnDb(annuncio);
-        boolean risultato1 = executor.saveOnDb(annuncio);
+        Advert advert = new Advert("alessiobizzarri@email.gb");
+        advert.setTitolo("Annuncio1");
+        boolean risultato = executor.saveOnDb(advert);
+        boolean risultato1 = executor.saveOnDb(advert);
         assertTrue(risultato);
         assertFalse(risultato1);
     }

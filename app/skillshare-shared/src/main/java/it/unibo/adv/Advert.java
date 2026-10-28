@@ -1,9 +1,8 @@
-package it.unibo.profile;
-import it.unibo.skill.Competenza;
+package it.unibo.adv;
 
 import java.io.Serializable;
 
-public class Annuncio implements Serializable {
+public class Advert implements Serializable {
     String Titolo;
     String Descrizione;
     String DispOraria;
@@ -11,9 +10,9 @@ public class Annuncio implements Serializable {
     String mailUtente;
     float CostoPestazione;
 
-    public Annuncio(){}
+    public Advert(){}
 
-    public Annuncio(String email){
+    public Advert(String email){
         this.mailUtente=email;
     }
 

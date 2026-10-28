@@ -1,15 +1,20 @@
-package it.unibo.profile;
+package it.unibo.adv;
 
-import it.unibo.skill.Competenza;
+import it.unibo.profile.AuthError;
+import it.unibo.profile.AuthException;
+import it.unibo.profile.StoredUser;
+import it.unibo.profile.UserAuthRepository;
+
+
 /**
  * Gestisce la creazione di nuovi annunci da parte degli utenti registrati.
  * <p>
  * Si occupa della validazione dei dati ricevuti e della verifica dell'utente,
- * delegando il salvataggio effettivo a {@link advAdderExecutor}.
+ * delegando il salvataggio effettivo a {@link AdvAdderExecutor}.
  */
-public class advAdderManager {
+public class AdvAdderManager {
     /** Executor utilizzato per salvare gli annunci sul database. */
-    private final advAdderExecutor executor;
+    private final AdvAdderExecutor executor;
     /** Repository utilizzato per verificare l'esistenza degli utenti e normalizzare le email. */
     private final UserAuthRepository users = new UserAuthRepository();
 
@@ -18,7 +23,7 @@ public class advAdderManager {
      *
      * @param executor executor usato per la persistenza degli annunci
      */
-    advAdderManager(advAdderExecutor executor) {
+    AdvAdderManager(AdvAdderExecutor executor) {
         this.executor = executor;
     }
 /**
@@ -42,17 +47,16 @@ public class advAdderManager {
  *                                  positivo, o se l'utente ha già un annuncio con
  *                                lo stesso titolo
  */
-    public Annuncio addOnDb(
+    public Advert addOnDb(
             String titolo,
             String descrizione,
             String dispOraria,
             String competenza,
             String mailUtente,
             float costoPrestazione) throws AuthException {
-       String mail = users.normalizzaEmail(mailUtente);
-        if (mail == null || !users.users().containsKey(mail)) {
-            throw new AuthException(AuthError.INVALID_CREDENTIALS);
-        }
+        StoredUser user = users.trovaPerEmail(mailUtente);
+        if (user == null) throw new AuthException(AuthError.INVALID_CREDENTIALS);
+        String email = user.getProfile().getEmail();
         if (titolo == null || titolo.isBlank())
             throw new IllegalArgumentException("Titolo mancante");
         if (descrizione == null || descrizione.isBlank())
@@ -64,17 +68,17 @@ public class advAdderManager {
         if (costoPrestazione <= 0)
             throw new IllegalArgumentException("Prezzo non valido");
 
-        Annuncio annuncio = new Annuncio();
-        annuncio.setTitolo(titolo);
-        annuncio.setDescrizione(descrizione);
-        annuncio.setDispOraria(dispOraria);
-        annuncio.setCompetenza(competenza);
-        annuncio.setMailUtente(mail);
-        annuncio.setCostoPrestazione(costoPrestazione);
+        Advert advert = new Advert();
+        advert.setTitolo(titolo);
+        advert.setDescrizione(descrizione);
+        advert.setDispOraria(dispOraria);
+        advert.setCompetenza(competenza);
+        advert.setMailUtente(email);
+        advert.setCostoPrestazione(costoPrestazione);
 
-        if (!executor.saveOnDb(annuncio)) {
+        if (!executor.saveOnDb(advert)) {
             throw new IllegalArgumentException("L'annuncio esiste già");
         }
-        return annuncio;
+        return advert;
     }
 }
