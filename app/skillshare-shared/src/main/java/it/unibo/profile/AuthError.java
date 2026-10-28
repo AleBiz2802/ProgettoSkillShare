@@ -8,9 +8,7 @@ public enum AuthError {
 
     EMAIL_ALREADY_USED("Email già utilizzata"),
     USERNAME_ALREADY_USED("Username già utilizzata"),
-    INVALID_USERNAME("Username non valido"),
     INVALID_CREDENTIALS("Credenziali non valide");
-
 
     private final String message;
 

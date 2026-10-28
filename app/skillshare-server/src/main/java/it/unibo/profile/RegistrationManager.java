@@ -24,7 +24,7 @@ public class RegistrationManager {
      * @param email email inserita dall'utente
      * @param password password inserita dall'utente
      * @return profilo dell'utente registrato
-     * @throws IllegalArgumentException se email o password non rispettano il formato
+     * @throws IllegalArgumentException se email, username o password non rispettano il formato
      * @throws AuthException con {@link AuthError#EMAIL_ALREADY_USED} se l'email è già registrata
      */
         public Utente registra(String email, String password,String username) throws AuthException {
@@ -33,7 +33,7 @@ public class RegistrationManager {
         }
         // Verifica il formato dello username
         if (!CredentialValidator.isValidUsername(username)) {
-            throw new AuthException(AuthError.INVALID_USERNAME);
+            throw new IllegalArgumentException("Username non conforme ai requisiti");
         }
         // Verifica che lo username non sia già utilizzato
         if (executor.usernameEsistente(username)) {
