@@ -1,5 +1,5 @@
-package it.unibo.profile;
-import it.unibo.skill.Competenza;
+package it.unibo.announcement;
+import it.unibo.skill.Tag;
 
 import java.io.Serializable;
 

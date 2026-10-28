@@ -4,7 +4,7 @@ import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.List;
 
-import it.unibo.skill.Competenza;
+import it.unibo.skill.Tag;
 
 public class Utente implements Serializable {
 
@@ -12,7 +12,7 @@ public class Utente implements Serializable {
     private String username;
     private String bio;
     private String foto;
-    private List<Competenza> competenze = new ArrayList<>();
+    private List<Tag> tagList = new ArrayList<>();
     private Boolean isPrimoAccesso = true;
 
     @SuppressWarnings("unused")
@@ -43,8 +43,8 @@ public class Utente implements Serializable {
         return isPrimoAccesso;
     }
 
-    public List<Competenza> getCompetenze(){
-        return competenze;
+    public List<Tag> getTag(){
+        return tagList;
     }
 
     /** Setter */
@@ -68,15 +68,15 @@ public class Utente implements Serializable {
         this.foto = foto;
     }
 
-    public void setCompetenza(Competenza oggettoCompetenza){
-        this.competenze.add(oggettoCompetenza);
+    public void setTag(Tag oggettoTag){
+        this.tagList.add(oggettoTag);
     }
     /**
      * Sostituisce la lista delle competenze dell'utente.
      * @param nuovaLista la lista aggiornata
      */
-    public void replaceCompetenze(List<Competenza> nuovaLista){
-        this.competenze = new ArrayList<>(nuovaLista);
+    public void replaceTag(List<Tag> nuovaLista){
+        this.tagList = new ArrayList<>(nuovaLista);
     }
     
     public void setPrimoAccesso(Boolean primoAccesso){

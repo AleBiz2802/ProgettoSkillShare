@@ -5,7 +5,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import java.util.List;
-import it.unibo.skill.Competenza;
+import it.unibo.skill.Tag;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -172,20 +172,20 @@ public class UserAuthRepositoryTest {
     @Test
     void aggiornaDatiProfilo_modificaCompetenze_successo() {
 
-        trovato.setCompetenza(
-            new Competenza("Java", "Programmazione")
+        trovato.setTag(
+            new Tag("Java")
         );
 
-        trovato.setCompetenza(
-            new Competenza("Python", "Analisi dati")
+        trovato.setTag(
+            new Tag("Python")
         );
 
         Utente updatedUser = new Utente();
         updatedUser.setEmail(email);
 
-        updatedUser.replaceCompetenze(List.of(
-            new Competenza("Java", "Backend"),
-            new Competenza("SQL", "Database")
+        updatedUser.replaceTag(List.of(
+            new Tag("Java"),
+            new Tag("SQL")
         ));
 
         boolean result = authRepo.aggiornaDatiProfilo(
@@ -194,14 +194,13 @@ public class UserAuthRepositoryTest {
 
         assertTrue(result);
 
-        List<Competenza> resultCompetenze =
+        List<Tag> resultCompetenze =
             authRepo.trovaPerEmail(email)
-                .getProfile().getCompetenze();
+                .getProfile().getTag();
 
         assertEquals(2, resultCompetenze.size());
 
         assertEquals("Java", resultCompetenze.get(0).getNome());
-        assertEquals("Backend", resultCompetenze.get(0).getDescrizione());
 
         assertEquals("SQL", resultCompetenze.get(1).getNome());
     }
@@ -209,14 +208,14 @@ public class UserAuthRepositoryTest {
     @Test
     void aggiornaDatiProfilo_eliminaTutteCompetenze_successo() {
 
-        trovato.setCompetenza(
-            new Competenza("Java", "Programmazione")
+        trovato.setTag(
+            new Tag("Java")
         );
 
         Utente updatedUser = new Utente();
         updatedUser.setEmail(email);
 
-        updatedUser.replaceCompetenze(List.of());
+        updatedUser.replaceTag(List.of());
 
         boolean result = authRepo.aggiornaDatiProfilo(
             email, updatedUser
@@ -226,7 +225,7 @@ public class UserAuthRepositoryTest {
 
         assertTrue(
             authRepo.trovaPerEmail(email)
-                .getProfile().getCompetenze().isEmpty()
+                .getProfile().getTag().isEmpty()
         );
     }
 
