@@ -17,6 +17,7 @@ public class UserAuthRepository extends Repository implements AuthenticationInte
     /**Restituisce la collezione degli utenti, indicizzata per email normalizzata.
      * <p> Il DB viene richiesto a {@link DatabaseCore} a ogni chiamata. </p>
      * @return la collezione degli utenti
+     * @implSpec L'accesso diretto alla collezione non è consentito fuori dal package. Vi si accede con metodi pubblici dedicati
      */
     protected ConcurrentMap<String, StoredUser> users() {
         return DatabaseCore.getDB()

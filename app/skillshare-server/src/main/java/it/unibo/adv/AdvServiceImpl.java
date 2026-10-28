@@ -1,9 +1,9 @@
-package it.unibo.profile;
+package it.unibo.adv;
 
 
 import com.google.gwt.user.server.rpc.jakarta.RemoteServiceServlet;
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpSession;
+import it.unibo.profile.AuthException;
+import it.unibo.profile.RegistrationManager;
 
 /**
  * Implementazione server del servizio di inserimento annunci.
@@ -13,25 +13,23 @@ import jakarta.servlet.http.HttpSession;
  * </p>
  */
 
-public class advServiceImpl extends RemoteServiceServlet implements advService {
-    private static final String SESSION_USER_KEY = "user";
-    private final advAdderManager manager;
+public class AdvServiceImpl extends RemoteServiceServlet implements AdvService {
+    private final AdvAdderManager manager;
 
     /**Costruttore usato dal server.
      * <p>
-     *     Crea il {@link advAdderManager} con il repository usato per salvare gli annunci
-     *
+     *     Crea il {@link AdvAdderManager} con il repository usato per salvare gli annunci
      * </p>
      */
-    public advServiceImpl() {
-       this.manager=new advAdderManager(new advAdderExecutor());
+    public AdvServiceImpl() {
+       this.manager=new AdvAdderManager(new AdvAdderExecutor());
 
     }
 
     /**Costruttore usato nei test.
      * <p> Permette di iniettare un AuthenticationManager e un RegistrationManager mockati. </p>
      */
-    advServiceImpl(advAdderManager manager){
+    AdvServiceImpl(AdvAdderManager manager){
         this.manager=manager;
     }
 
@@ -39,7 +37,7 @@ public class advServiceImpl extends RemoteServiceServlet implements advService {
      * @implNote delega direttamente a {@link RegistrationManager#registra(String, String)} la logica di registrazione.
      */
     @Override
-    public Annuncio addNewAdv(
+    public Advert addNewAdv(
             String titolo,
             String descrizione,
             String dispOraria,
