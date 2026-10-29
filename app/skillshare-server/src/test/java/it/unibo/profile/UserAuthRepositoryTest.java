@@ -200,9 +200,9 @@ public class UserAuthRepositoryTest {
 
         assertEquals(2, resultCompetenze.size());
 
-        assertEquals("Java", resultCompetenze.get(0).getNome());
+        assertEquals("Java", resultCompetenze.get(0).getName());
 
-        assertEquals("SQL", resultCompetenze.get(1).getNome());
+        assertEquals("SQL", resultCompetenze.get(1).getName());
     }
 
     @Test
@@ -297,7 +297,5 @@ public class UserAuthRepositoryTest {
             authRepo.usernameEsistente("usernameNuovo")
         );
     }
-
-
 
 }

@@ -28,12 +28,12 @@ public class PersonalizationManager {
 
         for (Tag c : competenze) {
 
-            if (c == null || c.getNome() == null ||
-                c.getNome().trim().isEmpty()) {
+            if (c == null || c.getName() == null ||
+                c.getName().trim().isEmpty()) {
                 return false;
             }
 
-            String nome = c.getNome().trim()
+            String nome = c.getName().trim()
                 .toLowerCase(Locale.ROOT);
 
             if (!nomi.add(nome)) {

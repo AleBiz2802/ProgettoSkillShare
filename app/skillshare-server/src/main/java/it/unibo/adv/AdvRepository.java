@@ -1,6 +1,7 @@
-package it.unibo.profile;
+package it.unibo.adv;
 
 import it.unibo.DatabaseCore;
+import it.unibo.profile.Repository;
 import org.mapdb.Serializer;
 
 import java.util.List;
@@ -14,20 +15,20 @@ import java.util.concurrent.ConcurrentMap;
  * a ogni email utente la lista dei suoi annunci. Fornisce le operazioni di
  * lettura e la normalizzazione delle email usate come chiave.
  */
-public class advRepository extends Repository implements advInterface {
+public class AdvRepository extends Repository implements AdvInterface {
 
     /**
      * Restituisce la mappa persistente degli annunci, creandola se non esiste.
      * <p>
      * La chiave è l'email (normalizzata) dell'utente, il valore è la lista dei
      * suoi annunci. I valori sono serializzati con la serializzazione Java,
-     * quindi {@link Annuncio} deve essere {@code Serializable}, e per
+     * quindi {@link Advert} deve essere {@code Serializable}, e per
      * modificare una lista già salvata occorre rimetterla nella mappa con
      * {@code put}.
      *
      * @return mappa email utente, lista annunci
      */
-    protected ConcurrentMap<String, List<Annuncio>> advs() {
+    protected ConcurrentMap<String, List<Advert>> advs() {
         return DatabaseCore.getDB()
                 .hashMap("Annunci", Serializer.STRING, Serializer.JAVA)
                 .createOrOpen();
@@ -56,18 +57,18 @@ public class advRepository extends Repository implements advInterface {
      * @return l'annuncio trovato oppure <br><b>null</b> se l'email o il titolo sono nulli
      *         (o l'email è vuota), l'utente non ha annunci o nessun annuncio ha quel titolo
      */
-    public Annuncio findByEmail(String email, String titolo) {
+    public Advert findByEmail(String email, String titolo) {
         String emailNormalizzata = normalizzaEmail(email);
 
         if (emailNormalizzata == null || emailNormalizzata.isEmpty() || titolo == null) {
             return null;
         }
 
-        List<Annuncio> annunci = advs().get(emailNormalizzata);
+        List<Advert> annunci = advs().get(emailNormalizzata);
         if (annunci == null) {
             return null;
         }
-        for (Annuncio a : annunci) {
+        for (Advert a : annunci) {
             if (titolo.equals(a.getTitolo())) {
                 return a;
             }

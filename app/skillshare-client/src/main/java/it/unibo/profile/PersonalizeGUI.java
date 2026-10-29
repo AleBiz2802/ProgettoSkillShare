@@ -17,7 +17,7 @@ import it.unibo.skill.Tag;
      * La classe si occupa della creazione del form, dell'aggiornamento dei campi al lato client
      * e dell'invio della richiesta di aggiornamento al server tramite PersonalizationService
      * </p>
-     * @Implnotes Foto viene spedito al server con {@link PhotoUploadServlet} mentre la bio e le competenze attraverso il {@link PersonalizationService}.
+     * @Implnotes Foto viene spedito al server con {@code PhotoUploadServlet} mentre la bio e le competenze attraverso il {@link PersonalizationService}.
      * This decision is made because the service cannot transfer a file to the server
      */
 public class PersonalizeGUI {
@@ -56,8 +56,8 @@ public class PersonalizeGUI {
     /** Verifica che non ci sono due competenze con lo stesso nome */
     public boolean TagEsistente(String nome,List<Tag> competenze) {
         for (Tag c : competenze) {
-            if (c.getNome() != null &&
-                c.getNome().trim().equalsIgnoreCase(nome.trim())) {
+            if (c.getName() != null &&
+                c.getName().trim().equalsIgnoreCase(nome.trim())) {
                 return true;
             }
         }

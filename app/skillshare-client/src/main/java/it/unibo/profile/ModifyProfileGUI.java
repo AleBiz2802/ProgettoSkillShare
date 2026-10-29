@@ -11,13 +11,12 @@ import it.unibo.App;
 
 import it.unibo.skill.Tag;
 
-
 /** Gestisce la schermata di aggiungere i campi personalizzati
      * <p>
      * La classe si occupa della creazione del form, dell'aggiornamento dei campi al lato client
      * e dell'invio della richiesta di aggiornamento al server tramite authService
      * </p>
-     * @Implnotes Foto viene spedito al server con {@link PhotoUploadServlet} mentre la bio e le competenze attraverso il {@link authService}.
+     * @Implnotes Foto viene spedito al server con {@code PhotoUploadServlet} mentre la bio e le competenze attraverso il {@link authService}.
      * This decision is made because the service cannot transfer a file to the server
      */
 public class ModifyProfileGUI {
@@ -71,13 +70,13 @@ public class ModifyProfileGUI {
             row.setSpacing(10);
 
             TextBox nomeField = new TextBox();
-            nomeField.setText(competenza.getNome());
+            nomeField.setText(competenza.getName());
 
             Button eliminaButton = new Button("Elimina");
 
             // Modifica il nome
             nomeField.addValueChangeHandler(event -> {
-                competenza.setNome(event.getValue().trim());
+                competenza.setName(event.getValue().trim());
             });
 
             // Elimina la competenza dalla lista temporanea
@@ -96,8 +95,8 @@ public class ModifyProfileGUI {
     /** Verifica che non ci sono due competenze con lo stesso nome */
     private boolean competenzaEsistente(String nome,List<Tag> competenze) {
         for (Tag c : competenze) {
-            if (c.getNome() != null &&
-                c.getNome().trim().equalsIgnoreCase(nome.trim())) {
+            if (c.getName() != null &&
+                c.getName().trim().equalsIgnoreCase(nome.trim())) {
                 return true;
             }
         }
@@ -156,7 +155,7 @@ public class ModifyProfileGUI {
                 competenzeModificate.clear();
                 if (user.getTag() != null) {
                     for (Tag c : user.getTag()) {
-                        competenzeModificate.add(new Tag(c.getNome()));
+                        competenzeModificate.add(new Tag(c.getName()));
                     }
                 }
                 mostraCompetenze(existingCompetenzePanel);

@@ -179,12 +179,12 @@ class PersonalizationServiceImplTest {
 
         assertEquals(
             "Python",
-            sessionUser.getTag().get(0).getNome()
+            sessionUser.getTag().get(0).getName()
         );
 
         assertEquals(
             "SQL",
-            sessionUser.getTag().get(1).getNome()
+            sessionUser.getTag().get(1).getName()
         );
 
         verify(personalizationManager).aggiornaDatiProfilo(
@@ -251,7 +251,7 @@ class PersonalizationServiceImplTest {
 
         assertEquals(
             "Java",
-            sessionUser.getTag().get(0).getNome()
+            sessionUser.getTag().get(0).getName()
         );
 
         verify(personalizationManager).aggiornaDatiProfilo(

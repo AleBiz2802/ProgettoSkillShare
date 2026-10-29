@@ -1,13 +1,15 @@
 package it.unibo.skill;
 
-/**Motivi per cui il server rifiuta l'insermineto del tag.
+import static it.unibo.skill.TagValidator.MIN_LETTERS;
+
+/**Motivi per cui il server rifiuta l'inserimento del tag.
  *
  * <p>Ogni valore porta il messaggio da mostrare all'utente</p>
  */
 public enum TagError {
 
-    TOO_SHORT("Il tag deve contenere almeno 3 caratteri"),
-    INVALID_CHARACTERS("Il nome contiene dei caratteri non permessi.");
+    TOO_SHORT("Il tag deve contenere almeno "+ MIN_LETTERS +" lettere"),
+    INVALID_CHARACTERS("Il nome contiene dei caratteri non permessi");
 
     private final String message;
 
@@ -15,6 +17,10 @@ public enum TagError {
         this.message = message;
     }
 
+    /** Restituisce il messaggio proposto associato all'errore
+     *
+     * @return il messaggio hardcoded
+     */
     public String getMessage() {
         return message;
     }

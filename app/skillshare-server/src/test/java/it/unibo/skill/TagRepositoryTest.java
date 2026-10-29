@@ -21,7 +21,6 @@ class TagRepositoryTest {
     void setUp() {
         DatabaseCore.enableTestMode();
         repository = new TagRepository();
-        validator = new TagValidator();
     }
 
     @AfterEach
@@ -35,7 +34,7 @@ class TagRepositoryTest {
         Tag tag = repository.findOrCreate("Java");
 
         assertNotNull(tag);
-        assertEquals("Java", tag.getNome());
+        assertEquals("Java", tag.getName());
     }
 
     @Test
@@ -44,7 +43,7 @@ class TagRepositoryTest {
 
         Tag secondo = repository.findOrCreate("JAVA");
 
-        assertEquals("Java", secondo.getNome());
+        assertEquals("Java", secondo.getName());
         assertEquals(1, repository.tags().size());
     }
 
@@ -54,14 +53,14 @@ class TagRepositoryTest {
 
         Tag secondo = repository.findOrCreate("Citta");
 
-        assertEquals("Città", secondo.getNome());
+        assertEquals("Città", secondo.getName());
         assertEquals(1, repository.tags().size());
     }
 
     @Test
     void findOrCreate_tagTroppoCorto() {
         IllegalArgumentException exception = 
-        assertThrows(IllegalArgumentException.class,() -> repository.findOrCreate("abc"));
+        assertThrows(IllegalArgumentException.class,() -> repository.findOrCreate("ab"));
 
         assertEquals(TagError.TOO_SHORT.getMessage(), exception.getMessage());
 
@@ -95,8 +94,8 @@ class TagRepositoryTest {
 
         assertEquals(2, risultati.size());
 
-        assertEquals("Java", risultati.get(0).getNome());
-        assertEquals("JavaScript", risultati.get(1).getNome());
+        assertEquals("Java", risultati.get(0).getName());
+        assertEquals("JavaScript", risultati.get(1).getName());
     }
 
     @Test
@@ -107,7 +106,7 @@ class TagRepositoryTest {
         List<Tag> risultati = repository.suggest("jav", List.of(java));
 
         assertEquals(1, risultati.size());
-        assertEquals("JavaScript", risultati.get(0).getNome());
+        assertEquals("JavaScript", risultati.get(0).getName());
     }
 
     @Test
@@ -120,7 +119,7 @@ class TagRepositoryTest {
         List<Tag> risultati = repository.suggest("ci", esclusi);
 
         assertEquals(1, risultati.size());
-        assertEquals("Cinema", risultati.get(0).getNome());
+        assertEquals("Cinema", risultati.get(0).getName());
     }
 
     @Test
@@ -160,7 +159,7 @@ class TagRepositoryTest {
         List<String> nomi = new ArrayList<>();
 
         for (Tag tag : risultati) {
-            nomi.add(tag.getNome());
+            nomi.add(tag.getName());
         }
 
         assertEquals(List.of("Java", "Javadoc", "JavaScript"),nomi);
@@ -173,36 +172,20 @@ class TagRepositoryTest {
 
     @Test
     void validate_treLettere() {
-        assertNull(validator.validateTag("Tre"));
-        assertNull(validator.validateTag("Più"));
+        assertNull(validator.validate("Tre"));
+        assertNull(validator.validate("Più"));
     }
 
     @Test
     void validate_dueLettere() {
         assertEquals(TagError.TOO_SHORT,
-                validator.validateTag("ab"));
+                validator.validate("ab"));
     }
 
     @Test
     void validate_vuoto() {
         assertEquals(TagError.TOO_SHORT,
-                validator.validateTag(""));
-    }
-
-    @Test
-    void key_tagEquivalenti() {
-        assertEquals(
-                validator.key("  CITTÀ  "),
-                validator.key("citta")
-        );
-    }
-
-    @Test
-    void key_lettereDiverse() {
-        assertNotEquals(
-                validator.key("Java"),
-                validator.key("Javo")
-        );
+                validator.validate(""));
     }
 
     @Test
@@ -210,8 +193,9 @@ class TagRepositoryTest {
         Tag primo = repository.findOrCreate("Java Script");
         Tag secondo = repository.findOrCreate(" Java   Script ");
 
-        assertEquals(primo.getNome(), secondo.getNome());
+        assertEquals(primo.getName(), secondo.getName());
         assertEquals(1, repository.tags().size());
     }
+
 
 }
