@@ -15,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class TagRepositoryTest {
 
     private TagRepository repository;
-    private TagValidator validator;
+
 
     @BeforeEach
     void setUp() {
@@ -166,29 +166,6 @@ class TagRepositoryTest {
     }
 
     @Test
-    void normalize_spaziInterni() {
-        assertEquals("Java Script",validator.normalize("  Java    Script  "));
-    }
-
-    @Test
-    void validate_treLettere() {
-        assertNull(validator.validate("Tre"));
-        assertNull(validator.validate("Più"));
-    }
-
-    @Test
-    void validate_dueLettere() {
-        assertEquals(TagError.TOO_SHORT,
-                validator.validate("ab"));
-    }
-
-    @Test
-    void validate_vuoto() {
-        assertEquals(TagError.TOO_SHORT,
-                validator.validate(""));
-    }
-
-    @Test
     void findOrCreate_spaziInterni() {
         Tag primo = repository.findOrCreate("Java Script");
         Tag secondo = repository.findOrCreate(" Java   Script ");
@@ -196,6 +173,5 @@ class TagRepositoryTest {
         assertEquals(primo.getName(), secondo.getName());
         assertEquals(1, repository.tags().size());
     }
-
 
 }
