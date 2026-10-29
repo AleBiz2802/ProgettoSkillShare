@@ -9,7 +9,7 @@ import com.google.gwt.user.client.ui.*;
 
 import it.unibo.App;
 
-import it.unibo.skill.Competenza;
+import it.unibo.skill.Tag;
 
 
 /** Gestisce la schermata di aggiungere i campi personalizzati
@@ -17,12 +17,12 @@ import it.unibo.skill.Competenza;
      * La classe si occupa della creazione del form, dell'aggiornamento dei campi al lato client
      * e dell'invio della richiesta di aggiornamento al server tramite PersonalizationService
      * </p>
-     * @Implnotes Foto viene spedito al server con {@link PhotoUploadServlet} mentre la bio e le competenze attraverso il {@link PersonalizationService}.
+     * @Implnotes Foto viene spedito al server con {@code PhotoUploadServlet} mentre la bio e le competenze attraverso il {@link PersonalizationService}.
      * This decision is made because the service cannot transfer a file to the server
      */
 public class PersonalizeGUI {
     private final PersonalizationServiceAsync personalizationService = GWT.create(PersonalizationService.class);
-    private List<Competenza> tempCompetenze = new ArrayList<Competenza>();
+    private List<Tag> tempTag = new ArrayList<Tag>();
 
     private void inviaDatiProfilo(TextBox bioField, Button salvaDati, Label resultMessage) {
     Utente updatedUser = new Utente();
@@ -31,8 +31,8 @@ public class PersonalizeGUI {
     if (!bio.isEmpty()) {
         updatedUser.setBio(bio);
     }
-    for (Competenza competenza : tempCompetenze) {
-        updatedUser.setCompetenza(competenza);
+    for (Tag Tag : tempTag) {
+        updatedUser.setTag(Tag);
     }
     personalizationService.aggiornaUtente(updatedUser, new AsyncCallback<Boolean>() {  
             @Override
@@ -54,10 +54,10 @@ public class PersonalizeGUI {
         });
     }
     /** Verifica che non ci sono due competenze con lo stesso nome */
-    public boolean competenzaEsistente(String nome,List<Competenza> competenze) {
-        for (Competenza c : competenze) {
-            if (c.getNome() != null &&
-                c.getNome().trim().equalsIgnoreCase(nome.trim())) {
+    public boolean TagEsistente(String nome,List<Tag> competenze) {
+        for (Tag c : competenze) {
+            if (c.getName() != null &&
+                c.getName().trim().equalsIgnoreCase(nome.trim())) {
                 return true;
             }
         }
@@ -107,11 +107,10 @@ public class PersonalizeGUI {
         fotoForm.setAction(GWT.getModuleBaseURL() + "upload-photo");
         fotoForm.setWidget(fotoUpload);
 
-        Label competenzeDescription = new Label("Aggiungere una competenza alla volta");
-        TextBox competenzaName = new TextBox();
-        TextBox competenzaDescription = new TextBox();
-        Button addCompetenza = new Button("Aggiungi competenza");
-        Label competenzaError = new Label();
+        Label competenzeDescription = new Label("Aggiungere una Tag alla volta");
+        TextBox TagName = new TextBox();
+        Button addTag = new Button("Aggiungi Tag");
+        Label TagError = new Label();
 
         Button salvaDati = new Button("Salva e torna in home");
         
@@ -140,23 +139,18 @@ public class PersonalizeGUI {
             }
         });
 
-        //Logica del addCompetenza
-        addCompetenza.addClickHandler(event ->{
-            String name = competenzaName.getText().trim();
-            String description = competenzaDescription.getText().trim();
+        //Logica del addTag
+        addTag.addClickHandler(event ->{
+            String name = TagName.getText().trim();
 
-            if(name.isEmpty()||description.isEmpty()){
-                competenzaError.setText("Entrambi campi devono essere riempiti");
-            }
-            else if(competenzaEsistente(name, tempCompetenze)){
-                competenzaError.setText("Hai già aggiunto una competenza con questo nome");
+            if(TagEsistente(name, tempTag)){
+                TagError.setText("Hai già aggiunto una Tag con questo nome");
             }
             else{
-                Competenza competenza = new Competenza(name, description);
-                tempCompetenze.add(competenza);
-                competenzaName.setText("");
-                competenzaDescription.setText("");
-                competenzaError.setText("");
+                Tag Tag = new Tag(name);
+                tempTag.add(Tag);
+                TagName.setText("");
+                TagError.setText("");
             }
         });
 
@@ -176,10 +170,9 @@ public class PersonalizeGUI {
         mainPanel.add(fotoForm);
 
         mainPanel.add(competenzeDescription);
-        mainPanel.add(competenzaName);
-        mainPanel.add(competenzaDescription);
-        mainPanel.add(addCompetenza);
-        mainPanel.add(competenzaError);
+        mainPanel.add(TagName);
+        mainPanel.add(addTag);
+        mainPanel.add(TagError);
 
         mainPanel.add(salvaDati);
         mainPanel.add(resultMessage);

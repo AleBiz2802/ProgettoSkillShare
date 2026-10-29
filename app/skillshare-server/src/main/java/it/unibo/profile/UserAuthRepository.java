@@ -1,7 +1,7 @@
 package it.unibo.profile;
 
 import it.unibo.DatabaseCore;
-import it.unibo.skill.Competenza;
+import it.unibo.skill.Tag;
 
 import org.mapdb.Serializer;
 
@@ -92,11 +92,11 @@ public class UserAuthRepository extends Repository implements AuthenticationInte
             profile.setBio(updatedUser.getBio());
         }
 
-        List<Competenza> competenze = updatedUser.getCompetenze();
+        List<Tag> competenze = updatedUser.getTag();
         if (competenze != null) {
-            for (Competenza competenza : competenze) {
-                if (competenza != null) {
-                    profile.setCompetenza(competenza);
+            for (Tag tag : competenze) {
+                if (tag != null) {
+                    profile.setTag(tag);
                 }
             }
         }
@@ -156,8 +156,8 @@ public class UserAuthRepository extends Repository implements AuthenticationInte
             userRaw.getProfile().setBio(updatedUser.getBio());
         }
 
-         if (updatedUser.getCompetenze() != null) {
-            userRaw.getProfile().replaceCompetenze(updatedUser.getCompetenze());
+         if (updatedUser.getTag() != null) {
+            userRaw.getProfile().replaceTag(updatedUser.getTag());
         }
         if (!vecchiaEmail.equals(nuovaEmail)) {
             users().remove(vecchiaEmail);

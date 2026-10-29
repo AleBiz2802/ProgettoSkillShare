@@ -47,7 +47,7 @@ public class PersonalizationServiceImpl extends RemoteServiceServlet implements 
         if (success) {
             loggedUser.setEmail(user.getEmail());
             loggedUser.setBio(user.getBio());
-            loggedUser.replaceCompetenze(user.getCompetenze());
+            loggedUser.replaceTag(user.getTag());
 
             session.setAttribute(
                 SESSION_USER_KEY, loggedUser

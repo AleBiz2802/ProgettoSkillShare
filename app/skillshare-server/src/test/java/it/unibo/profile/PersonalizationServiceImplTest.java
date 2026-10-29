@@ -17,7 +17,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 import java.util.List;
-import it.unibo.skill.Competenza;
+import it.unibo.skill.Tag;
 
 class PersonalizationServiceImplTest {
     private static final String EMAIL = "prova@email.it";
@@ -141,8 +141,8 @@ class PersonalizationServiceImplTest {
 
         Utente loggedUser = new Utente(EMAIL);
         loggedUser.setBio("Vecchia biografia");
-        loggedUser.setCompetenza(
-            new Competenza("Java", "Programmazione")
+        loggedUser.setTag(
+            new Tag("Java")
         );
 
         currentSession.setAttribute("user", loggedUser);
@@ -151,9 +151,9 @@ class PersonalizationServiceImplTest {
         updatedUser.setEmail("nuova@email.it");
         updatedUser.setBio("Nuova biografia");
 
-        updatedUser.replaceCompetenze(List.of(
-            new Competenza("Python", "Analisi dati"),
-            new Competenza("SQL", "Database")
+        updatedUser.replaceTag(List.of(
+            new Tag("Python"),
+            new Tag("SQL")
         ));
 
         when(personalizationManager.aggiornaDatiProfilo(
@@ -175,16 +175,16 @@ class PersonalizationServiceImplTest {
         assertEquals("nuova@email.it", sessionUser.getEmail());
         assertEquals("Nuova biografia", sessionUser.getBio());
 
-        assertEquals(2, sessionUser.getCompetenze().size());
+        assertEquals(2, sessionUser.getTag().size());
 
         assertEquals(
             "Python",
-            sessionUser.getCompetenze().get(0).getNome()
+            sessionUser.getTag().get(0).getName()
         );
 
         assertEquals(
             "SQL",
-            sessionUser.getCompetenze().get(1).getNome()
+            sessionUser.getTag().get(1).getName()
         );
 
         verify(personalizationManager).aggiornaDatiProfilo(
@@ -209,8 +209,8 @@ class PersonalizationServiceImplTest {
 
         Utente loggedUser = new Utente(EMAIL);
         loggedUser.setBio("Biografia originale");
-        loggedUser.setCompetenza(
-            new Competenza("Java", "Programmazione")
+        loggedUser.setTag(
+            new Tag("Java")
         );
 
         currentSession.setAttribute("user", loggedUser);
@@ -219,8 +219,8 @@ class PersonalizationServiceImplTest {
         updatedUser.setEmail("email.occupata@email.it");
         updatedUser.setBio("Biografia modificata");
 
-        updatedUser.replaceCompetenze(List.of(
-            new Competenza("Python", "Analisi dati")
+        updatedUser.replaceTag(List.of(
+            new Tag("Python")
         ));
 
         when(personalizationManager.aggiornaDatiProfilo(
@@ -247,11 +247,11 @@ class PersonalizationServiceImplTest {
             sessionUser.getBio()
         );
 
-        assertEquals(1, sessionUser.getCompetenze().size());
+        assertEquals(1, sessionUser.getTag().size());
 
         assertEquals(
             "Java",
-            sessionUser.getCompetenze().get(0).getNome()
+            sessionUser.getTag().get(0).getName()
         );
 
         verify(personalizationManager).aggiornaDatiProfilo(

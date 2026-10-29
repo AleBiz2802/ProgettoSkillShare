@@ -34,7 +34,7 @@ public class AdvServiceImpl extends RemoteServiceServlet implements AdvService {
     }
 
     /**Gestisce la richiesta di registrazione ricevuta dal client.
-     * @implNote delega direttamente a {@link RegistrationManager#registra(String, String)} la logica di registrazione.
+     * @implNote delega direttamente a {@link RegistrationManager#registra(String, String, String)} (String, String)} la logica di registrazione.
      */
     @Override
     public Advert addNewAdv(

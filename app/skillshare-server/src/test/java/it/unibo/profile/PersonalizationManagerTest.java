@@ -3,7 +3,7 @@ package it.unibo.profile;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import it.unibo.skill.Competenza;
+import it.unibo.skill.Tag;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -50,9 +50,9 @@ public class PersonalizationManagerTest {
     /** Verifica che non inserisce competenze con lo stesso nome*/
     @Test
     void aggiornaDatiProfilo_competenzeDuplicate_fallisce(){
-        updatedUser.replaceCompetenze(List.of(
-            new Competenza("Java", "Programmazione"),
-            new Competenza("JAVA", "Sviluppo software")
+        updatedUser.replaceTag(List.of(
+            new Tag("Java"),
+            new Tag("JAVA")
         ));
 
         boolean result = personalizationManager.aggiornaDatiProfilo(
@@ -68,9 +68,9 @@ public class PersonalizationManagerTest {
     @Test
     void aggiornaProfiloDati_competenzeDiverse_successo() {
 
-        updatedUser.replaceCompetenze(List.of(
-            new Competenza("Java", "Programmazione"),
-            new Competenza("Python", "Analisi dati")
+        updatedUser.replaceTag(List.of(
+            new Tag("Java"),
+            new Tag("Python")
         ));
 
        when(executor.aggiornaDatiProfilo(eq("prova@email.it"),eq(updatedUser))).thenReturn(true);
@@ -88,7 +88,7 @@ public class PersonalizationManagerTest {
      @Test
     void aggiornaDatiProfilo_competenzeVuote_successo() {
 
-        updatedUser.replaceCompetenze(List.of());
+        updatedUser.replaceTag(List.of());
 
         when(executor.aggiornaDatiProfilo(
             anyString(), eq(updatedUser)

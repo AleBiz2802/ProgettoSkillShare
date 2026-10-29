@@ -9,21 +9,20 @@ import com.google.gwt.user.client.ui.*;
 
 import it.unibo.App;
 
-import it.unibo.skill.Competenza;
-
+import it.unibo.skill.Tag;
 
 /** Gestisce la schermata di aggiungere i campi personalizzati
      * <p>
      * La classe si occupa della creazione del form, dell'aggiornamento dei campi al lato client
      * e dell'invio della richiesta di aggiornamento al server tramite authService
      * </p>
-     * @Implnotes Foto viene spedito al server con {@link PhotoUploadServlet} mentre la bio e le competenze attraverso il {@link authService}.
+     * @Implnotes Foto viene spedito al server con {@code PhotoUploadServlet} mentre la bio e le competenze attraverso il {@link authService}.
      * This decision is made because the service cannot transfer a file to the server
      */
 public class ModifyProfileGUI {
     private final PersonalizationServiceAsync personalizationService =GWT.create(PersonalizationService.class);
     private final AuthServiceAsync authService = GWT.create(AuthService.class);
-    private List<Competenza> competenzeModificate = new ArrayList<>();
+    private List<Tag> competenzeModificate = new ArrayList<>();
 
 
     private void aggiornaDatiProfilo(TextBox bioField, TextBox emailField, Button salvaDati, Label resultMessage) {
@@ -31,7 +30,7 @@ public class ModifyProfileGUI {
 
     updatedUser.setEmail(emailField.getText().trim());
     updatedUser.setBio(bioField.getText().trim());
-    updatedUser.replaceCompetenze(new ArrayList<>(competenzeModificate));
+    updatedUser.replaceTag(new ArrayList<>(competenzeModificate));
 
     personalizationService.aggiornaDatiProfilo(updatedUser,new AsyncCallback<Boolean>(){
         @Override
@@ -65,27 +64,19 @@ public class ModifyProfileGUI {
 
         panel.clear();
 
-        for (Competenza competenza : competenzeModificate) {
+        for (Tag competenza : competenzeModificate) {
 
             HorizontalPanel row = new HorizontalPanel();
             row.setSpacing(10);
 
             TextBox nomeField = new TextBox();
-            nomeField.setText(competenza.getNome());
-
-            TextBox descrizioneField = new TextBox();
-            descrizioneField.setText(competenza.getDescrizione());
+            nomeField.setText(competenza.getName());
 
             Button eliminaButton = new Button("Elimina");
 
             // Modifica il nome
             nomeField.addValueChangeHandler(event -> {
-                competenza.setNome(event.getValue().trim());
-            });
-
-            // Modifica la descrizione
-            descrizioneField.addValueChangeHandler(event -> {
-                competenza.setDescrizione(event.getValue().trim());
+                competenza.setName(event.getValue().trim());
             });
 
             // Elimina la competenza dalla lista temporanea
@@ -95,7 +86,6 @@ public class ModifyProfileGUI {
             });
 
             row.add(nomeField);
-            row.add(descrizioneField);
             row.add(eliminaButton);
 
             panel.add(row);
@@ -103,10 +93,10 @@ public class ModifyProfileGUI {
     }
 
     /** Verifica che non ci sono due competenze con lo stesso nome */
-    private boolean competenzaEsistente(String nome,List<Competenza> competenze) {
-        for (Competenza c : competenze) {
-            if (c.getNome() != null &&
-                c.getNome().trim().equalsIgnoreCase(nome.trim())) {
+    private boolean competenzaEsistente(String nome,List<Tag> competenze) {
+        for (Tag c : competenze) {
+            if (c.getName() != null &&
+                c.getName().trim().equalsIgnoreCase(nome.trim())) {
                 return true;
             }
         }
@@ -163,14 +153,9 @@ public class ModifyProfileGUI {
                 emailField.setText(user.getEmail());
                 bioField.setText( user.getBio() == null ? "" : user.getBio());
                 competenzeModificate.clear();
-                if (user.getCompetenze() != null) {
-                    for (Competenza c : user.getCompetenze()) {
-                        competenzeModificate.add(
-                            new Competenza(
-                                c.getNome(),
-                                c.getDescrizione()
-                            )
-                        );
+                if (user.getTag() != null) {
+                    for (Tag c : user.getTag()) {
+                        competenzeModificate.add(new Tag(c.getName()));
                     }
                 }
                 mostraCompetenze(existingCompetenzePanel);
@@ -222,12 +207,11 @@ public class ModifyProfileGUI {
                     return;
                 }
                 
-                Competenza competenza = new Competenza(name, description);
+                Tag competenza = new Tag(name);
                 competenzeModificate.add(competenza);
                 mostraCompetenze(existingCompetenzePanel);
 
                 competenzaName.setText("");
-                competenzaDescription.setText("");
                 competenzaError.setText("");
             }
         });
@@ -254,7 +238,6 @@ public class ModifyProfileGUI {
 
         mainPanel.add(competenzeDescription);
         mainPanel.add(competenzaName);
-        mainPanel.add(competenzaDescription);
         mainPanel.add(addCompetenza);
         mainPanel.add(competenzaError);
 

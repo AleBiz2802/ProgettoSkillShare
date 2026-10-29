@@ -56,6 +56,18 @@ public class CredentialValidator {
         return password.equals(confirmationPwd);
     }
 
+    /**Verifica che lo username rispetti i requisiti di formato.
+     * <p>
+     * Lo username è valido se:
+     * </p>
+     * <ul>
+     *   <li>ha una lunghezza compresa tra 5 e 30 caratteri;</li>
+     *   <li>contiene solo lettere, numeri, punti, trattini bassi o trattini;</li>
+     * </ul>
+     * @param username username da controllare
+     * @return <b>true</b> se lo username rispetta il formato,
+     * <br> <b>false</b> altrimenti o se è {@code null}
+     */
     public static boolean isValidUsername(String username){
         if(username.length()<5 ||username.length()>30){
             return false;

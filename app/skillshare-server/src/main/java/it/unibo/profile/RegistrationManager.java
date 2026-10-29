@@ -28,7 +28,7 @@ public class RegistrationManager {
      * @throws AuthException con {@link AuthError#EMAIL_ALREADY_USED} se l'email è già registrata
      */
         public Utente registra(String email, String password,String username) throws AuthException {
-        if(!CredentialValidator.isValidEmail(email)) {       // Controllo email presente e con formato valido
+                if(!CredentialValidator.isValidEmail(email)) {       // Controllo email presente e con formato valido
             throw new IllegalArgumentException("Email non valida");
         }
         // Verifica il formato dello username
@@ -36,11 +36,11 @@ public class RegistrationManager {
             throw new IllegalArgumentException("Username non conforme ai requisiti");
         }
         // Verifica che lo username non sia già utilizzato
-        if (executor.usernameEsistente(username)) {
-            throw new AuthException(AuthError.USERNAME_ALREADY_USED);
-        }
         if(!CredentialValidator.isCompliantPassword(password)) { // Controllo password per rispetto dei requisiti minimi
             throw new IllegalArgumentException("Password non valida");
+        }
+        if (executor.usernameEsistente(username)) {
+            throw new AuthException(AuthError.USERNAME_ALREADY_USED);
         }
         String passwordHash = PasswordHasher.hash(password.toCharArray());
         Utente profilo = new Utente(email);

@@ -14,7 +14,7 @@ public class UtenteTest {
     @Test
     void new_User_Has_Empty_Tag_List(){
         Utente utente = new Utente("mario@email.it");
-        assertNotNull(utente.getCompetenze());
-        assertTrue(utente.getCompetenze().isEmpty());
+        assertNotNull(utente.getTag());
+        assertTrue(utente.getTag().isEmpty());
     }
 }

@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
-import it.unibo.skill.Competenza;
+import it.unibo.skill.Tag;
 
 public class PersonalizationManager {
      private final PersonalizationExecutor executor;
@@ -18,7 +18,7 @@ public class PersonalizationManager {
     /**
      * Verifica che non esistano competenze con lo stesso nome.
      */
-    private boolean competenzeValide(List<Competenza> competenze) {
+    private boolean competenzeValide(List<Tag> competenze) {
 
         if (competenze == null) {
             return true;
@@ -26,14 +26,14 @@ public class PersonalizationManager {
 
         Set<String> nomi = new HashSet<>();
 
-        for (Competenza c : competenze) {
+        for (Tag c : competenze) {
 
-            if (c == null || c.getNome() == null ||
-                c.getNome().trim().isEmpty()) {
+            if (c == null || c.getName() == null ||
+                c.getName().trim().isEmpty()) {
                 return false;
             }
 
-            String nome = c.getNome().trim()
+            String nome = c.getName().trim()
                 .toLowerCase(Locale.ROOT);
 
             if (!nomi.add(nome)) {
@@ -61,7 +61,7 @@ public class PersonalizationManager {
             return false;
         }
         // Controlla i nomi delle competenze
-        if (!competenzeValide(updatedUser.getCompetenze())) {
+        if (!competenzeValide(updatedUser.getTag())) {
             return false;
         }
         return executor.aggiornaDatiProfilo( loggedUser.getEmail(),updatedUser);
