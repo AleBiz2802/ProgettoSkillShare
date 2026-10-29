@@ -6,20 +6,20 @@ import java.util.Locale;
 /** Classe utilizzato per fare varie verifiche sulle tag inserite */
 public class TagValidator {
 
-    String normalize(String name){
+    public String normalize(String name){
         return name.trim().replaceAll("\\s+", " ");
     }
 
-    String key(String name){
+    public String key(String name){
         String normalized =  normalize(name).toLowerCase(Locale.ROOT);
         return Normalizer.normalize(normalized, Normalizer.Form.NFD).replaceAll("\\p{M}", "");
     }
     
-    boolean areEquivalent(String nameA, String nameB){
+    public boolean areEquivalent(String nameA, String nameB){
         return nameA.equals(nameB);
     }
 
-    TagError validateTag(String name){
+    public TagError validateTag(String name){
         String nameToCheck = normalize(name);
         if(!nameToCheck.matches("[A-Za-zÀ-ÅÇ-ÖØ-åç-öø-ÿŸ ]*")){
             return TagError.INVALID_CHARACTERS;
