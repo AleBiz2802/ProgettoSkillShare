@@ -1,3 +1,4 @@
+
 package it.unibo.profile;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -35,7 +36,7 @@ public class RegistrationManagerTest {
         when(executor.trovaPerEmail(email))
                 .thenReturn(new StoredUser(new Utente(email), "hashDiTest"));
 
-        Utente risultato = registrationManager.registra(email, password,username);
+        Utente risultato = registrationManager.registra(email, password, username);
 
         assertNotNull(risultato);
         assertEquals(email, risultato.getEmail());
@@ -45,30 +46,48 @@ public class RegistrationManagerTest {
     /** Verifica che una email vuota venga rifiutata, senza toccare il repository. */
     @Test
     void emailVuota() {
-        assertThrows(
-                IllegalArgumentException.class,
-                () -> registrationManager.registra("", password,username)
+        AuthException exception = assertThrows(
+                AuthException.class,
+                () -> registrationManager.registra("", password, username)
         );
+
+        assertEquals(AuthError.INVALID_EMAIL, exception.getError());
         verifyNoInteractions(executor);
     }
 
     /** Verifica che una email con formato non valido venga rifiutata. */
     @Test
     void emailNonValida() {
-        assertThrows(
-                IllegalArgumentException.class,
-                () -> registrationManager.registra("marioemail.it", password,username)
+        AuthException exception = assertThrows(
+                AuthException.class,
+                () -> registrationManager.registra("marioemail.it", password, username)
         );
+
+        assertEquals(AuthError.INVALID_EMAIL, exception.getError());
+        verifyNoInteractions(executor);
+    }
+
+    /** Verifica che uno username non conforme venga rifiutato. */
+    @Test
+    void usernameNonConforme() {
+        AuthException exception = assertThrows(
+                AuthException.class,
+                () -> registrationManager.registra(email, password, "abc")
+        );
+
+        assertEquals(AuthError.INVALID_USERNAME, exception.getError());
         verifyNoInteractions(executor);
     }
 
     /** Verifica che una password non conforme venga rifiutata. */
     @Test
     void passwordNonConforme() {
-        assertThrows(
-                IllegalArgumentException.class,
-                () -> registrationManager.registra(email, "Mario77",username)
+        AuthException exception = assertThrows(
+                AuthException.class,
+                () -> registrationManager.registra(email, "Mario77", username)
         );
+
+        assertEquals(AuthError.INVALID_PASSWORD, exception.getError());
         verifyNoInteractions(executor);
     }
 
@@ -79,7 +98,7 @@ public class RegistrationManagerTest {
 
         assertThrows(
                 AuthException.class,
-                () -> registrationManager.registra(email, password,username)
+                () -> registrationManager.registra(email, password, username)
         );
         verify(executor, never()).trovaPerEmail(anyString());
     }
@@ -94,7 +113,7 @@ public class RegistrationManagerTest {
         when(executor.trovaPerEmail(email))
                 .thenReturn(new StoredUser(new Utente(email), "hashDiTest"));
 
-        registrationManager.registra(email, password,username);
+        registrationManager.registra(email, password, username);
 
         ArgumentCaptor<StoredUser> captor = ArgumentCaptor.forClass(StoredUser.class);
         verify(executor).salva(captor.capture());

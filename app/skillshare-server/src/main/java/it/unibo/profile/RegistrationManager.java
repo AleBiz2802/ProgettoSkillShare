@@ -29,15 +29,15 @@ public class RegistrationManager {
      */
         public Utente registra(String email, String password,String username) throws AuthException {
                 if(!CredentialValidator.isValidEmail(email)) {       // Controllo email presente e con formato valido
-            throw new IllegalArgumentException("Email non valida");
+            throw new AuthException(AuthError.INVALID_EMAIL);
         }
         // Verifica il formato dello username
         if (!CredentialValidator.isValidUsername(username)) {
-            throw new IllegalArgumentException("Username non conforme ai requisiti");
+            throw new AuthException(AuthError.INVALID_USERNAME);
         }
         // Verifica che lo username non sia già utilizzato
         if(!CredentialValidator.isCompliantPassword(password)) { // Controllo password per rispetto dei requisiti minimi
-            throw new IllegalArgumentException("Password non valida");
+            throw new AuthException(AuthError.INVALID_PASSWORD);
         }
         if (executor.usernameEsistente(username)) {
             throw new AuthException(AuthError.USERNAME_ALREADY_USED);

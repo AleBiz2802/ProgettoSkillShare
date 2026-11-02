@@ -95,6 +95,19 @@ class AuthServiceImplTest {
         assertFalse(user.getPrimoAccesso());
     }
 
+    /** Verifica che il primo accesso non possa essere aggiornato senza una sessione attiva. */
+    @Test
+    void aggiornaPrimoAccesso_noSession_throwsAuthException() {
+        AuthException exception = assertThrows(
+                AuthException.class,
+                () -> authService.aggiornaPrimoAccesso()
+        );
+
+        assertEquals(AuthError.NOT_AUTHENTICATED, exception.getError());
+        verifyNoInteractions(authManager);
+    }
+
+
     @Test
     void login_invalidCredentials_throwsAuthExceptionWithNoSession() throws AuthException {
         when(authManager.login(EMAIL, PWD)).thenThrow(new AuthException(AuthError.INVALID_CREDENTIALS));

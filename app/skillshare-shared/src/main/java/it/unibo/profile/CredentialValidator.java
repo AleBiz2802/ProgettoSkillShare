@@ -69,7 +69,7 @@ public class CredentialValidator {
      * <br> <b>false</b> altrimenti o se è {@code null}
      */
     public static boolean isValidUsername(String username){
-        if(username.length()<5 ||username.length()>30){
+        if(username.length()<5 || username.length()>30 || username == null){
             return false;
         }
         else{

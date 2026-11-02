@@ -81,9 +81,14 @@ public class AuthServiceImpl extends RemoteServiceServlet implements AuthService
     public void aggiornaPrimoAccesso() throws AuthException {
         HttpSession session = getThreadLocalRequest().getSession(false);
         if (session == null) {
-        throw new AuthException(null);
+        throw new AuthException(AuthError.NOT_AUTHENTICATED);
         }
         Utente utente = (Utente) session.getAttribute(SESSION_USER_KEY);
+
+        if (utente == null) {
+            throw new AuthException(AuthError.NOT_AUTHENTICATED);
+        }
+
         authManager.aggiornaPrimoAccesso(utente.getEmail());
         utente.setPrimoAccesso(false);
         session.setAttribute(SESSION_USER_KEY, utente);

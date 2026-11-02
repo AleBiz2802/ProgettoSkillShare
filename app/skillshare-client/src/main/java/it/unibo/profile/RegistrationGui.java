@@ -9,8 +9,10 @@ import com.google.gwt.user.client.ui.PasswordTextBox;
 import com.google.gwt.user.client.ui.RootPanel;
 import com.google.gwt.user.client.ui.TextBox;
 import com.google.gwt.user.client.ui.VerticalPanel;
+import it.unibo.App;
 
-/** Gestisce la schermata registrazione dell'utente
+/**
+ * Gestisce la schermata registrazione dell'utente
  * <p>
  * La classe si occupa della creazione del form, e della validazione delle credenziali lato client
  * e dell'invio della richiesta di registrazione al server tramite AuthService
@@ -18,7 +20,9 @@ import com.google.gwt.user.client.ui.VerticalPanel;
  */
 public class RegistrationGui {
 
-    /** Servizio RPC usato per comunicare con il server */
+    /**
+     * Servizio RPC usato per comunicare con il server
+     */
     private final AuthServiceAsync authService = GWT.create(AuthService.class);
 
     public void mostra() {
@@ -128,23 +132,27 @@ public class RegistrationGui {
             registerButton.setEnabled(false);
             resultMessage.setText("Registrazione in corso...");
 
-            authService.register(email, password,username, new AsyncCallback<Utente>() {
-                    /** Metodo eseguito quando la chiamata RPC non va a buon fine
-                     *
-                     * @param caught  errore restituito dalla chiamata asincrona
-                     */
-                    @Override
-                    public void onFailure(Throwable caught) {
-                        registerButton.setEnabled(true);
+            authService.register(email, password, username, new AsyncCallback<Utente>() {
+                        /** Metodo eseguito quando la chiamata RPC non va a buon fine
+                         *
+                         * @param caught  errore restituito dalla chiamata asincrona
+                         */
 
-                        // Solo AuthException porta un messaggio relativo all'utente
-                        if (caught instanceof AuthException) {
-                            AuthError error = ((AuthException) caught).getError();
-                            resultMessage.setText("Registrazione fallita: " + error.getMessage());
-                        } else {
-                            resultMessage.setText("Registrazione fallita: si è verificato un errore, riprova più tardi");
+                        @Override
+                        public void onFailure(Throwable caught) {
+                            if (App.redirectIfSessionExpired(caught)) {
+                                return;
+                            }
+
+                            registerButton.setEnabled(true);
+
+                            if (caught instanceof AuthException authException) {
+                                resultMessage.setText("Registrazione fallita: " + authException.getError().getMessage());
+                            } else {
+                                resultMessage.setText("Registrazione fallita: si è verificato un errore, riprova più tardi");
+                            }
                         }
-                    }
+
 
                         /**
                          * Metodo eseguito quando la chiamata RPC va a buon fine

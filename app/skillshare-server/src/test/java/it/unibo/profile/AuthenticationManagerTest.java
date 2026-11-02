@@ -1,8 +1,8 @@
+
 package it.unibo.profile;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -30,6 +30,7 @@ public class AuthenticationManagerTest {
     /** Email dell'utente di prova. */
     String email = "alessiobizzarri@email.it";
     String EmailNonEsistente = "alessiobizza@ugo.it";
+
     /** Password in chiaro dell'utente di prova. */
     String password = "alessio2802#";
 
@@ -37,7 +38,7 @@ public class AuthenticationManagerTest {
     String hashPassword = PasswordHasher.hash(password.toCharArray());
 
     /** Utente di prova, già registrato nel repository simulato. */
-    StoredUser utente  = new StoredUser(new Utente(email), hashPassword);
+    StoredUser utente = new StoredUser(new Utente(email), hashPassword);
 
     /**
      * Prepara l'ambiente di test prima di ogni caso: crea il mock del
@@ -50,12 +51,11 @@ public class AuthenticationManagerTest {
     }
 
     /**
-     * Verifica che l'autenticazione riesca ({@code true}) quando l'utente
+     * Verifica che l'autenticazione riesca quando l'utente
      * esiste e la password fornita è corretta.
      *
      * @throws AuthException non dovrebbe essere lanciata in questo scenario
      */
-
     @Test
     void successo() throws AuthException {
         when(authRepo.trovaPerEmail(email)).thenReturn(utente);
@@ -66,10 +66,8 @@ public class AuthenticationManagerTest {
     }
 
     /**
-     * Verifica che l'autenticazione restituisca {@code false} quando l'utente
-     * esiste ma la password fornita è errata (pur rispettando i requisiti).
-     *
-     * @throws AuthException non dovrebbe essere lanciata in questo scenario
+     * Verifica che venga lanciata una {@link AuthException} quando l'utente
+     * esiste ma la password fornita è errata.
      */
     @Test
     void credenzialiErrate() {
@@ -82,10 +80,6 @@ public class AuthenticationManagerTest {
     /**
      * Verifica che venga lanciata una {@link AuthException} quando l'email e
      * la password sono valide ma l'utente non esiste nel repository.
-     * <p>
-     * Controlla inoltre che non si tenti di recuperare i dati dell'utente
-     * ({@code trovaPerEmail}) quando questo non esiste.
-     * </p>
      */
     @Test
     void utenteInesistente() {
@@ -94,16 +88,19 @@ public class AuthenticationManagerTest {
         assertThrows(AuthException.class,
                 () -> authManager.login(EmailNonEsistente, password));
     }
+
     /**
      * Verifica che venga lanciata una {@link AuthException} quando sia l'email
      * sia la password sono vuote.
      */
     @Test
     void credenzialiMancanti() {
-        assertThrows(
-                IllegalArgumentException.class,
+        AuthException exception = assertThrows(
+                AuthException.class,
                 () -> authManager.login("", "")
         );
+
+        assertEquals(AuthError.INVALID_CREDENTIALS, exception.getError());
     }
 
     /**
@@ -112,10 +109,12 @@ public class AuthenticationManagerTest {
      */
     @Test
     void passwordMancante() {
-        assertThrows(
-                IllegalArgumentException.class,
+        AuthException exception = assertThrows(
+                AuthException.class,
                 () -> authManager.login(email, "")
         );
+
+        assertEquals(AuthError.INVALID_CREDENTIALS, exception.getError());
     }
 
     /**
@@ -124,9 +123,11 @@ public class AuthenticationManagerTest {
      */
     @Test
     void emailMancante() {
-        assertThrows(
-                IllegalArgumentException.class,
+        AuthException exception = assertThrows(
+                AuthException.class,
                 () -> authManager.login("", password)
         );
+
+        assertEquals(AuthError.INVALID_CREDENTIALS, exception.getError());
     }
 }

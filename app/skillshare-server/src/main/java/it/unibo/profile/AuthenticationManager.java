@@ -36,14 +36,15 @@ public class AuthenticationManager {
      * @param email email dell'utente
      * @param password password in chiaro fornita dall'utente
      * @return profilo pubblico dell'utente autenticato
-     * @throws IllegalArgumentException se email o password sono mancanti
-     * @throws AuthException con {@link AuthError#INVALID_CREDENTIALS} se l'utente non esiste o la password è errata
+     * @throws AuthException con {@link AuthError#INVALID_CREDENTIALS}
+     * se email o password sono mancanti, l'utente non esiste
+     * oppure la password è errata.
      * @implNote Utente inesistente e password errata producono lo stesso errore,
      * per non rivelare quali email sono registrate.
      */
     public Utente login(String email, String password) throws AuthException {
         if (email == null || email.isBlank() || password == null || password.isEmpty())
-            throw new IllegalArgumentException("Email e password sono obbligatorie");
+            throw new AuthException(AuthError.INVALID_CREDENTIALS);
 
         StoredUser user = authRepository.trovaPerEmail(email);
         if(user == null || !PasswordHasher.verify(password.toCharArray(), user.getPasswordHash()))
@@ -56,7 +57,7 @@ public class AuthenticationManager {
      *
      * @param email email da cercare
      */
-    public void aggiornaPrimoAccesso(String email){
+    public void aggiornaPrimoAccesso(String email) throws AuthException{
         authRepository.aggiornaPrimoAccesso(email,false);
     }
 
