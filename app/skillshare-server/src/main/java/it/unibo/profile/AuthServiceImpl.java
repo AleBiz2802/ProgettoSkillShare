@@ -37,8 +37,8 @@ public class AuthServiceImpl extends RemoteServiceServlet implements AuthService
         this.registrationManager = registrationManager;
     }
 
-    /**Gestisce la richiesta di registrazione ricevuta dal client.
-     * @implNote delega direttamente a {@link RegistrationManager#registra(String, String)} la logica di registrazione.
+    /**{@inheritDoc}
+     * @implNote delega direttamente a {@link RegistrationManager#registra(String, String, String)} la logica di registrazione.
      */
     @Override
     public Utente register(String email, String password,String username) throws AuthException {
@@ -46,7 +46,6 @@ public class AuthServiceImpl extends RemoteServiceServlet implements AuthService
     }
 
     /**{@inheritDoc}
-     * @throws IllegalArgumentException {@inheritDoc}
      * @implNote L'utente viene salvato in una nuova sessione: la sessione precedente viene invalidata, se esiste.
      */
     @Override
@@ -60,7 +59,6 @@ public class AuthServiceImpl extends RemoteServiceServlet implements AuthService
         HttpSession newSession = servletRequest.getSession(true);
         newSession.setAttribute(SESSION_USER_KEY, utente);// Salva l'utente autenticato nella nuova sessione
         return utente;
-
     }
 
     /**{@inheritDoc} */

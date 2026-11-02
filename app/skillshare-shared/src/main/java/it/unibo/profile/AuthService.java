@@ -25,11 +25,9 @@ public interface AuthService extends RemoteService {
      * se le credenziali sono mancanti o non corrette.
      */
     Utente login(String email, String password) throws AuthException;
-    // Non è previsto un error per IllegalArgumentException perché sta al client verificare la presenza di entrambe le info
 
      /**Comunica al server che primo accesso e' stato effettuato
-      * 
-      * * <p>Se non è il primo accesso dell'utente, la chiamata non ha effetto. Utente viene riconosciuta dalla sessione corrente</p>
+      * <p>Se non è il primo accesso dell'utente, la chiamata non ha effetto. Utente viene riconosciuta dalla sessione corrente</p>
      * @throws AuthException 
       *  */
     void aggiornaPrimoAccesso() throws AuthException;
