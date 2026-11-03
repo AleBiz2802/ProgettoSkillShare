@@ -18,5 +18,5 @@ public interface AuthenticationInterface {
      * @param email email da cercare
      * @param primoAccesso stato nuovo dell'accesso
      */
-    void aggiornaPrimoAccesso(String email, boolean primoAccesso);
+    void aggiornaPrimoAccesso(String email, boolean primoAccesso) throws AuthException;
 }

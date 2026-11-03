@@ -10,8 +10,7 @@ import it.unibo.profile.*;
 
 public class App implements EntryPoint {
 
-    private final AuthServiceAsync authService =
-        GWT.create(AuthService.class);
+    private static final String LOGIN_PAGE = "login";
 
     @Override
     public void onModuleLoad() {
@@ -30,10 +29,35 @@ public class App implements EntryPoint {
         mostraPagina(pagina);
     }
 
+
+    /**
+     * Verifica se una chiamata RPC è fallita perché
+     * l'utente non è più autenticato.
+     *
+     * @param caught eccezione ricevuta dalla chiamata RPC
+     * @return true se l'utente viene reindirizzato al login,
+     *         false se l'errore non riguarda l'autenticazione
+     */
+    public static boolean redirectIfSessionExpired(Throwable caught) {
+        if (caught instanceof AuthException authException
+                && authException.getError() == AuthError.NOT_AUTHENTICATED) {
+            navigate(LOGIN_PAGE);
+            return true;
+        }
+
+        return false;
+    }
+
+
     private static void mostraPagina(String pagina) {
 
-        AuthServiceAsync auth =
-            GWT.create(AuthService.class);
+
+        if ("login".equals(pagina)) {
+            new LogInGUI().mostra();
+            return;
+        }
+
+        AuthServiceAsync auth = GWT.create(AuthService.class);
 
         auth.currentUser(new AsyncCallback<Utente>() {
 

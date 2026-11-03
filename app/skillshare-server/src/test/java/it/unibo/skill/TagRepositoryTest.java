@@ -1,4 +1,3 @@
-
 package it.unibo.skill;
 
 import it.unibo.DatabaseCore;
@@ -16,7 +15,6 @@ class TagRepositoryTest {
 
     private TagRepository repository;
 
-
     @BeforeEach
     void setUp() {
         DatabaseCore.enableTestMode();
@@ -30,7 +28,7 @@ class TagRepositoryTest {
     }
 
     @Test
-    void findOrCreate_tagValido() {
+    void findOrCreate_tagValido() throws TagException {
         Tag tag = repository.findOrCreate("Java");
 
         assertNotNull(tag);
@@ -38,7 +36,7 @@ class TagRepositoryTest {
     }
 
     @Test
-    void findOrCreate_tagEsistente() {
+    void findOrCreate_tagEsistente() throws TagException {
         repository.findOrCreate("Java");
 
         Tag secondo = repository.findOrCreate("JAVA");
@@ -48,7 +46,7 @@ class TagRepositoryTest {
     }
 
     @Test
-    void findOrCreate_tagConAccento() {
+    void findOrCreate_tagConAccento() throws TagException {
         repository.findOrCreate("Città");
 
         Tag secondo = repository.findOrCreate("Citta");
@@ -59,33 +57,32 @@ class TagRepositoryTest {
 
     @Test
     void findOrCreate_tagTroppoCorto() {
-        IllegalArgumentException exception = 
-        assertThrows(IllegalArgumentException.class,() -> repository.findOrCreate("ab"));
+        TagException exception = assertThrows(TagException.class, () -> repository.findOrCreate("ab"));
 
+        assertEquals(TagError.TOO_SHORT, exception.getError());
         assertEquals(TagError.TOO_SHORT.getMessage(), exception.getMessage());
-
         assertTrue(repository.tags().isEmpty());
     }
 
     @Test
     void findOrCreate_caratteriNonValidi() {
-        IllegalArgumentException exception =
-                assertThrows(IllegalArgumentException.class,() -> repository.findOrCreate("Java123"));
+        TagException exception = assertThrows(TagException.class, () -> repository.findOrCreate("Java123"));
 
-        assertEquals(TagError.INVALID_CHARACTERS.getMessage(),exception.getMessage());
-
+        assertEquals(TagError.INVALID_CHARACTERS, exception.getError());
+        assertEquals(TagError.INVALID_CHARACTERS.getMessage(), exception.getMessage());
         assertTrue(repository.tags().isEmpty());
     }
 
     @Test
     void findOrCreate_null() {
-        assertThrows(IllegalArgumentException.class,() -> repository.findOrCreate(null));
+        TagException exception = assertThrows(TagException.class, () -> repository.findOrCreate(null));
 
+        assertEquals(TagError.TOO_SHORT, exception.getError());
         assertTrue(repository.tags().isEmpty());
     }
 
     @Test
-    void suggest_prefissoValido() {
+    void suggest_prefissoValido() throws TagException {
         repository.findOrCreate("Java");
         repository.findOrCreate("JavaScript");
         repository.findOrCreate("Python");
@@ -93,13 +90,12 @@ class TagRepositoryTest {
         List<Tag> risultati = repository.suggest("jav", List.of());
 
         assertEquals(2, risultati.size());
-
         assertEquals("Java", risultati.get(0).getName());
         assertEquals("JavaScript", risultati.get(1).getName());
     }
 
     @Test
-    void suggest_tagEsclusi() {
+    void suggest_tagEsclusi() throws TagException {
         Tag java = repository.findOrCreate("Java");
         repository.findOrCreate("JavaScript");
 
@@ -110,7 +106,7 @@ class TagRepositoryTest {
     }
 
     @Test
-    void suggest_tagEquivalentiEsclusi() {
+    void suggest_tagEquivalentiEsclusi() throws TagException {
         repository.findOrCreate("Città");
         repository.findOrCreate("Cinema");
 
@@ -123,7 +119,7 @@ class TagRepositoryTest {
     }
 
     @Test
-    void suggest_massimoNove() {
+    void suggest_massimoNove() throws TagException {
         for (int i = 0; i < 12; i++) {
             repository.findOrCreate("Java " + lettere(i));
         }
@@ -138,18 +134,16 @@ class TagRepositoryTest {
     }
 
     @Test
-    void suggest_prefissoVuoto() {
+    void suggest_prefissoVuoto() throws TagException {
         repository.findOrCreate("Java");
 
         assertTrue(repository.suggest("", List.of()).isEmpty());
-
         assertTrue(repository.suggest("   ", List.of()).isEmpty());
-
         assertTrue(repository.suggest(null, List.of()).isEmpty());
     }
 
     @Test
-    void suggest_ordineAlfabetico() {
+    void suggest_ordineAlfabetico() throws TagException {
         repository.findOrCreate("JavaScript");
         repository.findOrCreate("Javadoc");
         repository.findOrCreate("Java");
@@ -162,16 +156,15 @@ class TagRepositoryTest {
             nomi.add(tag.getName());
         }
 
-        assertEquals(List.of("Java", "Javadoc", "JavaScript"),nomi);
+        assertEquals(List.of("Java", "Javadoc", "JavaScript"), nomi);
     }
 
     @Test
-    void findOrCreate_spaziInterni() {
+    void findOrCreate_spaziInterni() throws TagException {
         Tag primo = repository.findOrCreate("Java Script");
         Tag secondo = repository.findOrCreate(" Java   Script ");
 
         assertEquals(primo.getName(), secondo.getName());
         assertEquals(1, repository.tags().size());
     }
-
 }

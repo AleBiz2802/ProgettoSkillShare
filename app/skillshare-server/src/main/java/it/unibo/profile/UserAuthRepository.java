@@ -108,16 +108,16 @@ public class UserAuthRepository extends Repository implements AuthenticationInte
      * @param email email dell'utente
      * @param primoAccesso lo stato dell'accesso   
      */
-    public void aggiornaPrimoAccesso(String email , boolean primoAccesso){
+    public void aggiornaPrimoAccesso(String email , boolean primoAccesso) throws AuthException{
         StoredUser rawUser = trovaPerEmail(email);
 
         if (rawUser == null) {
-        throw new IllegalArgumentException("Utente non trovato");
-    }
-    rawUser.getProfile().setPrimoAccesso(false);
+            throw new AuthException(AuthError.NOT_AUTHENTICATED);
+        }
+        rawUser.getProfile().setPrimoAccesso(primoAccesso);
 
-    users().put(normalizzaEmail(email), rawUser);
-    DatabaseCore.getDB().commit();
+        users().put(normalizzaEmail(email), rawUser);
+        DatabaseCore.getDB().commit();
 
     }
     /** Modifica i dati del profilo
