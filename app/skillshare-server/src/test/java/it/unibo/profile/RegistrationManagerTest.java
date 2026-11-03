@@ -9,7 +9,8 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
 
-/** Test unitari per RegistrationManager.
+/**
+ * Test unitari per RegistrationManager.
  * <p>Verificano i principali criteri di accettazione della registrazione utente.</p>
  */
 public class RegistrationManagerTest {
@@ -21,65 +22,101 @@ public class RegistrationManagerTest {
     private final String password = "Mario77#";
     private final String username = "Franco_";
 
-    /** Crea un executor simulato (mock) e il manager che lo utilizza. */
+    /**
+     * Crea un executor simulato (mock) e il manager che lo utilizza.
+     */
     @BeforeEach
     void setUp() {
         executor = mock(RegistrationExecutor.class);
         registrationManager = new RegistrationManager(executor);
     }
 
-    /** Verifica la corretta registrazione di un nuovo utente. */
+
+    /**
+     * Verifica la corretta registrazione di un nuovo utente.
+     */
     @Test
     void registrazioneRiuscita() throws AuthException {
         when(executor.salva(any(StoredUser.class))).thenReturn(true);
-        when(executor.trovaPerEmail(email))
-                .thenReturn(new StoredUser(new Utente(email), "hashDiTest"));
 
-        Utente risultato = registrationManager.registra(email, password,username);
+        Utente profiloSalvato = new Utente(email);
+        profiloSalvato.setUsername(username);
+
+        when(executor.trovaPerEmail(email))
+                .thenReturn(new StoredUser(profiloSalvato, "hashDiTest"));
+
+        Utente risultato = registrationManager.registra(email, password, username);
 
         assertNotNull(risultato);
         assertEquals(email, risultato.getEmail());
-        verify(executor).salva(any(StoredUser.class));
+        assertEquals(username, risultato.getUsername());
+
+        ArgumentCaptor<StoredUser> captor = ArgumentCaptor.forClass(StoredUser.class);
+        verify(executor).salva(captor.capture());
+
+        assertEquals(username, captor.getValue().getProfile().getUsername());
     }
 
-    /** Verifica che una email vuota venga rifiutata, senza toccare il repository. */
+    /**
+     * Verifica che uno username già utilizzato venga rifiutato.
+     */
+    @Test
+    void usernameGiaUtilizzato() {
+        when(executor.usernameEsistente("franco_")).thenReturn(true);
+
+        AuthException exception = assertThrows(AuthException.class, () -> registrationManager.registra(email, password, "franco_"));
+
+        assertEquals(AuthError.USERNAME_ALREADY_USED, exception.getError());
+        verify(executor, never()).salva(any(StoredUser.class));
+    }
+
+
+    /**
+     * Verifica che una email vuota venga rifiutata, senza toccare il repository.
+     */
     @Test
     void emailVuota() {
         assertThrows(
                 IllegalArgumentException.class,
-                () -> registrationManager.registra("", password,username)
+                () -> registrationManager.registra("", password, username)
         );
         verifyNoInteractions(executor);
     }
 
-    /** Verifica che una email con formato non valido venga rifiutata. */
+    /**
+     * Verifica che una email con formato non valido venga rifiutata.
+     */
     @Test
     void emailNonValida() {
         assertThrows(
                 IllegalArgumentException.class,
-                () -> registrationManager.registra("marioemail.it", password,username)
+                () -> registrationManager.registra("marioemail.it", password, username)
         );
         verifyNoInteractions(executor);
     }
 
-    /** Verifica che una password non conforme venga rifiutata. */
+    /**
+     * Verifica che una password non conforme venga rifiutata.
+     */
     @Test
     void passwordNonConforme() {
         assertThrows(
                 IllegalArgumentException.class,
-                () -> registrationManager.registra(email, "Mario77",username)
+                () -> registrationManager.registra(email, "Mario77", username)
         );
         verifyNoInteractions(executor);
     }
 
-    /** Verifica che non sia possibile registrare una email già utilizzata. */
+    /**
+     * Verifica che non sia possibile registrare una email già utilizzata.
+     */
     @Test
     void emailGiaUtilizzata() {
         when(executor.salva(any(StoredUser.class))).thenReturn(false);
 
         assertThrows(
                 AuthException.class,
-                () -> registrationManager.registra(email, password,username)
+                () -> registrationManager.registra(email, password, username)
         );
         verify(executor, never()).trovaPerEmail(anyString());
     }
@@ -94,7 +131,7 @@ public class RegistrationManagerTest {
         when(executor.trovaPerEmail(email))
                 .thenReturn(new StoredUser(new Utente(email), "hashDiTest"));
 
-        registrationManager.registra(email, password,username);
+        registrationManager.registra(email, password, username);
 
         ArgumentCaptor<StoredUser> captor = ArgumentCaptor.forClass(StoredUser.class);
         verify(executor).salva(captor.capture());

@@ -44,6 +44,7 @@ public class RegistrationManager {
         }
         String passwordHash = PasswordHasher.hash(password.toCharArray());
         Utente profilo = new Utente(email);
+        profilo.setUsername(username);
         StoredUser storedUser = new StoredUser(profilo, passwordHash);
 
         // Il controllo dell'email duplicata è atomico
