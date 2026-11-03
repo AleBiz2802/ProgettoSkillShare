@@ -33,14 +33,23 @@ public class RegistrationManagerTest {
     @Test
     void registrazioneRiuscita() throws AuthException {
         when(executor.salva(any(StoredUser.class))).thenReturn(true);
+
+        Utente profiloSalvato = new Utente(email);
+        profiloSalvato.setUsername(username);
+
         when(executor.trovaPerEmail(email))
-                .thenReturn(new StoredUser(new Utente(email), "hashDiTest"));
+                .thenReturn(new StoredUser(profiloSalvato, "hashDiTest"));
 
         Utente risultato = registrationManager.registra(email, password, username);
 
         assertNotNull(risultato);
         assertEquals(email, risultato.getEmail());
-        verify(executor).salva(any(StoredUser.class));
+        assertEquals(username, risultato.getUsername());
+
+        ArgumentCaptor<StoredUser> captor = ArgumentCaptor.forClass(StoredUser.class);
+        verify(executor).salva(captor.capture());
+
+        assertEquals(username, captor.getValue().getProfile().getUsername());
     }
 
     /** Verifica che una email vuota venga rifiutata, senza toccare il repository. */
@@ -91,15 +100,31 @@ public class RegistrationManagerTest {
         verifyNoInteractions(executor);
     }
 
+    /** Verifica che uno username già utilizzato venga rifiutato. */
+    @Test
+    void usernameGiaUtilizzato() {
+        when(executor.usernameEsistente("franco_")).thenReturn(true);
+
+        AuthException exception = assertThrows(
+                AuthException.class,
+                () -> registrationManager.registra(email, password, "franco_")
+        );
+
+        assertEquals(AuthError.USERNAME_ALREADY_USED, exception.getError());
+        verify(executor, never()).salva(any(StoredUser.class));
+    }
+
     /** Verifica che non sia possibile registrare una email già utilizzata. */
     @Test
     void emailGiaUtilizzata() {
         when(executor.salva(any(StoredUser.class))).thenReturn(false);
 
-        assertThrows(
+        AuthException exception = assertThrows(
                 AuthException.class,
                 () -> registrationManager.registra(email, password, username)
         );
+
+        assertEquals(AuthError.EMAIL_ALREADY_USED, exception.getError());
         verify(executor, never()).trovaPerEmail(anyString());
     }
 
