@@ -48,16 +48,24 @@ public class HomeGUI {
                      *
                      * @param caught  errore restituito dalla chiamata asincrona
                      */
+
                     @Override
                     public void onFailure(Throwable caught) {
-                        // Solo AuthException porta un messaggio relativo all'utente
-                        if (caught instanceof AuthException) {
-                            AuthError error = ((AuthException) caught).getError();
-                            resultMessage.setText("Errore: " + error.getMessage());
+                        if (App.redirectIfSessionExpired(caught)) {
+                            return;
+                        }
+
+                        if (caught instanceof AuthException authException) {
+                            resultMessage.setText(
+                                    "Errore: " + authException.getError().getMessage()
+                            );
                         } else {
-                            resultMessage.setText("SI è verificato un errore riprovare più tardi");
+                            resultMessage.setText(
+                                    "Si è verificato un errore, riprova più tardi"
+                            );
                         }
                     }
+
 
                     /**
                      * Metodo eseguito quando la chiamata RPC va a buon fine
@@ -66,7 +74,11 @@ public class HomeGUI {
                      */
                     @Override
                     public void onSuccess(Utente user) {
-                        title.setHTML("<h1>Benvenuto: </h1>"+user.getEmail());
+                        if (user == null) {
+                            App.navigate("login");
+                            return;
+                        }
+                        title.setHTML("<h1>Benvenuto: </h1>" + user.getEmail());
                         logoutButton.setVisible(true);
                          // Check whether the user has a photo
                         if (user.getFoto() != null && !user.getFoto().trim().isEmpty()) {
@@ -78,10 +90,24 @@ public class HomeGUI {
         );
         logoutButton.addClickHandler(event -> {
             authService.logout(new AsyncCallback<Void>() {
+
                 @Override
                 public void onFailure(Throwable caught) {
+                    if (App.redirectIfSessionExpired(caught)) {
+                        return;
+                    }
 
+                    if (caught instanceof AuthException authException) {
+                        resultMessage.setText(
+                                "Errore durante il logout: " + authException.getError().getMessage()
+                        );
+                    } else {
+                        resultMessage.setText(
+                                "Impossibile effettuare il logout, riprova più tardi"
+                        );
+                    }
                 }
+
 
                 @Override
                 public void onSuccess(Void result) {

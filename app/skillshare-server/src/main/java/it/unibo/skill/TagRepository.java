@@ -33,19 +33,17 @@ public class TagRepository{
      *
      * @param name il nome del tag
      * @return il tag esistente, se presente, oppure il nuovo tag creato
-     * @throws IllegalArgumentException se il nome è null o non supera la validazione
+     * @throws TagException se il nome del tag non rispetta i requisiti di formato
      */
-    public Tag findOrCreate(String name) {
-        if (name == null) {
-            throw new IllegalArgumentException(TagError.TOO_SHORT.getMessage());
+    public Tag findOrCreate(String name) throws TagException {
+
+        TagError errore = TagValidator.validate(name);
+
+        if (errore != null) {
+            throw new TagException(errore);
         }
 
         String nomeNormalizzato = TagValidator.normalize(name);
-        TagError errore = TagValidator.validate(nomeNormalizzato);
-
-        if (errore != null) {
-            throw new IllegalArgumentException(errore.getMessage());
-        }
 
         String key = key(nomeNormalizzato);
 

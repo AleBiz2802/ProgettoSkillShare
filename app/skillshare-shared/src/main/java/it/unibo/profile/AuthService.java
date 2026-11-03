@@ -10,25 +10,24 @@ public interface AuthService extends RemoteService {
      * @param email email del nuovo utente
      * @param password password in chiaro, conforme a {@link CredentialValidator#isCompliantPassword(String)}
      * @return profilo dell'utente registrato
-     * @throws AuthException con {@link AuthError#EMAIL_ALREADY_USED} se l'email è già registrata
-     * @throws IllegalArgumentException se email o password non rispettano il formato di {@link CredentialValidator}
+     * @throws AuthException se l'email, lo username o la password
+     * non rispettano i requisiti, oppure se email o username
+     * sono già utilizzati.
      */
-    Utente register(String email, String password,String username) throws AuthException, IllegalArgumentException;
+    Utente register(String email, String password,String username) throws AuthException;
 
     /**Autentica un utente registrato.
      *
      * @param email email dell'utente
      * @param password password in chiaro
      * @return profilo dell'utente autenticato
-     * @throws AuthException con <br> {@link AuthError#INVALID_CREDENTIALS} <br> se l'utente non esiste o la password è errata
-     * @throws IllegalArgumentException se email o password sono mancanti
+     * @throws AuthException con {@link AuthError#INVALID_CREDENTIALS}
+     * se le credenziali sono mancanti o non corrette.
      */
-    Utente login(String email, String password) throws AuthException, IllegalArgumentException;
-    // Non è previsto un error per IllegalArgumentException perché sta al client verificare la presenza di entrambe le info
+    Utente login(String email, String password) throws AuthException;
 
      /**Comunica al server che primo accesso e' stato effettuato
-      * 
-      * * <p>Se non è il primo accesso dell'utente, la chiamata non ha effetto. Utente viene riconosciuta dalla sessione corrente</p>
+      * <p>Se non è il primo accesso dell'utente, la chiamata non ha effetto. Utente viene riconosciuta dalla sessione corrente</p>
      * @throws AuthException 
       *  */
     void aggiornaPrimoAccesso() throws AuthException;

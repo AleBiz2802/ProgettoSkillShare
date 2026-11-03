@@ -3,6 +3,7 @@ package it.unibo.profile;
 import com.google.gwt.core.client.GWT;
 import com.google.gwt.user.client.rpc.AsyncCallback;
 import com.google.gwt.user.client.ui.*;
+import com.google.gwt.user.client.Window;
 
 import it.unibo.App;
 
@@ -38,9 +39,20 @@ private void redirectUser(Utente user) {
                     App.navigate("personalize");
                 }
 
+
                 @Override
                 public void onFailure(Throwable caught) {
+                    if (App.redirectIfSessionExpired(caught)) {
+                        return;
+                    }
+
+                    if (caught instanceof AuthException authException) {
+                        Window.alert(authException.getError().getMessage());
+                    } else {
+                        Window.alert("Si è verificato un errore durante il primo accesso");
+                    }
                 }
+
             }
         );
 
@@ -122,19 +134,27 @@ private void redirectUser(Utente user) {
                          *
                          * @param caught  errore restituito dalla chiamata asincrona
                          */
+
                         @Override
                         public void onFailure(Throwable caught) {
+                            if (App.redirectIfSessionExpired(caught)) {
+                                return;
+                            }
+
                             loginButton.setEnabled(true);
 
-                            // Solo AuthException porta un messaggio relativo all'utente
-                            if (caught instanceof AuthException) {
+                            if (caught instanceof AuthException authException) {
                                 registrationButton.setVisible(true);
-                                AuthError error = ((AuthException) caught).getError();
-                                resultMessage.setText("Autenticazione fallita: " + error.getMessage());
+                                resultMessage.setText(
+                                        "Autenticazione fallita: " + authException.getError().getMessage()
+                                );
                             } else {
-                                resultMessage.setText("Autenticazione fallita: si è verificato un errore, riprova più tardi");
+                                resultMessage.setText(
+                                        "Autenticazione fallita: si è verificato un errore, riprova più tardi"
+                                );
                             }
                         }
+
 
                         /**
                          * Metodo eseguito quando la chiamata RPC va a buon fine

@@ -19,6 +19,6 @@ public interface AdvService extends RemoteService {
                      String DispOraria,
                      String nomeCompetenza,
                      String mailUtente,
-                     float CostoPrestazione) throws AuthException,IllegalArgumentException;
+                     float CostoPrestazione) throws AuthException;
 
 }
