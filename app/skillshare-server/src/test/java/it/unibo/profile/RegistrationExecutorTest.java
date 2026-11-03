@@ -148,10 +148,8 @@ public class RegistrationExecutorTest {
         // Secondo utente con username duplicato
         // ma email diversa
         Utente secondoProfilo = new Utente(luigi);
-        secondoProfilo.setUsername(COMPLIANT_USERNAME); // Username duplicato
+        secondoProfilo.setUsername(COMPLIANT_USERNAME.toLowerCase(Locale.ROOT)); // Username duplicato
 
-        // Adatta questa chiamata alla firma reale
-        // del tuo metodo di registrazione.
         AuthException exception = assertThrows(
             AuthException.class,
             () -> manager.registra(secondoProfilo.getEmail(), COMPLIANT_PWD, secondoProfilo.getUsername())
