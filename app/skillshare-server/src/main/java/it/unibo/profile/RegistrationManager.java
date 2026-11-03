@@ -7,6 +7,7 @@ package it.unibo.profile;
  * </p>
  */
 public class RegistrationManager {
+
     private final RegistrationExecutor executor;
 
     /**Crea il gestore della registrazione utilizzando il repository indicato.
@@ -43,10 +44,11 @@ public class RegistrationManager {
             throw new AuthException(AuthError.USERNAME_ALREADY_USED);
 
         String passwordHash = PasswordHasher.hash(password.toCharArray());
-        Utente profile = new Utente(email);
-        StoredUser user = new StoredUser(profile, passwordHash);
+        Utente profilo = new Utente(email);
+        profilo.setUsername(username);
+        StoredUser storedUser = new StoredUser(profilo, passwordHash);
 
-        if(!executor.salva(user)) // Il controllo dell'email duplicata è atomico
+        if(!executor.salva(storedUser)) // Il controllo dell'email duplicata è atomico
             throw new AuthException(AuthError.EMAIL_ALREADY_USED);
         return executor.trovaPerEmail(email).getProfile();
     }
