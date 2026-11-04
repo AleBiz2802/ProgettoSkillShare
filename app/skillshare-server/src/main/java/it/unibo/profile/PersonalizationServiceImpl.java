@@ -2,64 +2,45 @@ package it.unibo.profile;
 
 import com.google.gwt.user.server.rpc.jakarta.RemoteServiceServlet;
 import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpSession;
 
 public class PersonalizationServiceImpl extends RemoteServiceServlet implements PersonalizationService{
-    private static final String SESSION_USER_KEY = "user";
     private final PersonalizationManager personalizationManager;
-
-
+    private final UserAuthRepository userRepository;
 
     public PersonalizationServiceImpl() {
-        UserAuthRepository repository = new UserAuthRepository();
-        this.personalizationManager = new PersonalizationManager(new PersonalizationExecutor(repository));
+        this.userRepository = new UserAuthRepository();
+        this.personalizationManager = new PersonalizationManager(new PersonalizationExecutor(userRepository));
     }
 
-    /** The constructor for dependency injection */
-    PersonalizationServiceImpl(PersonalizationManager personalizationManager) {
-    this.personalizationManager = personalizationManager;
-}
+    /** Costruttore per test */
+    PersonalizationServiceImpl(PersonalizationManager personalizationManager, UserAuthRepository userRepository) {
+        this.personalizationManager = personalizationManager;
+        this.userRepository = userRepository;
+    }
 
-     /**{@inheritDoc}
-     */
+     /**{@inheritDoc}*/
     @Override
     public boolean aggiornaUtente(Utente user) {
-        HttpServletRequest servletRequest = getThreadLocalRequest();
-        HttpSession session = servletRequest.getSession(false);
-        if(user==null || session == null) return false; //Se non trova l'utente della sessione attiva non esegue
-        Utente loggedUser = (Utente) session.getAttribute(SESSION_USER_KEY);
-        if (loggedUser == null) { return false; }
+        Utente loggedUser = userRepository.getProfile(UserSession.getEmail(getThreadLocalRequest()));
+        if(user == null || loggedUser == null) return false; // Se non trova l'utente della sessione attiva non esegue
         return personalizationManager.aggiornaUtente(loggedUser,user);
     }
 
     /**{@inheritDoc}
+     * @implNote Se l'operazione riesce, l'email nella sessione viene allineata a quella salvata nel repository.
      */
     @Override
     public boolean aggiornaDatiProfilo(Utente user){
         HttpServletRequest servletRequest = getThreadLocalRequest();
-        HttpSession session = servletRequest.getSession(false);
-        if(user==null || session == null) return false; //Se non trova l'utente della sessione attiva non esegue
-        Utente loggedUser = (Utente) session.getAttribute(SESSION_USER_KEY);
-        if (loggedUser == null) { return false; }
+        Utente loggedUser = userRepository.getProfile(UserSession.getEmail(servletRequest));
+        if(user==null || loggedUser == null) return false; //Se non trova l'utente della sessione attiva non esegue
         boolean success =  personalizationManager.aggiornaDatiProfilo(loggedUser,user);
 
-        // Sincronizza la sessione con le modifiche
+        // L'email può essere cambiata: la sessione deve puntare al nuovo profilo
         if (success) {
-            loggedUser.setEmail(user.getEmail());
-            loggedUser.setBio(user.getBio());
-            loggedUser.replaceTag(user.getTag());
-
-            session.setAttribute(
-                SESSION_USER_KEY, loggedUser
-            );
+            StoredUser updatedUser = userRepository.trovaPerEmail(user.getEmail());
+            UserSession.setEmail(servletRequest.getSession(false), updatedUser.getProfile().getEmail());
         }
-
         return success;
-            
     }
-
-    
-
-
-    
 }

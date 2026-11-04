@@ -1,4 +1,3 @@
-
 package it.unibo.profile;
 
 import java.io.IOException;
@@ -10,35 +9,32 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import jakarta.servlet.http.HttpSession;
 import jakarta.servlet.http.Part;
 
 /** Si occupa di trasformare il file della foto caricato dall'utente e lo spedisce al db attraverso {@link PersonalizationManager} */
 public class PhotoUploadServlet extends HttpServlet {
-
-    private static final String SESSION_USER_KEY = "user";
-    static final String FIELD_NAME = "foto";
-
+    private static final String FIELD_NAME = "foto";
     private final PhotoStorage storage;
     private final PersonalizationManager personalizationManager;
+    private final UserAuthRepository userRepository;
 
-    public PhotoUploadServlet() {
+    public PhotoUploadServlet(){
         this(
             new PhotoStorage(PhotoStorage.defaultDir()),
-            new PersonalizationManager(
-                new PersonalizationExecutor(
-                    new UserAuthRepository()
-                )
-            )
+            new UserAuthRepository()
         );
     }
-
-    PhotoUploadServlet(
-        PhotoStorage storage,
-        PersonalizationManager personalizationManager
-    ) {
+    private PhotoUploadServlet(PhotoStorage storage, UserAuthRepository userRepository){
+        this(
+            storage,
+            new PersonalizationManager(new PersonalizationExecutor(userRepository)),
+            userRepository
+        );
+    }
+    PhotoUploadServlet(PhotoStorage storage, PersonalizationManager personalizationManager, UserAuthRepository userRepository){
         this.storage = storage;
         this.personalizationManager = personalizationManager;
+        this.userRepository = userRepository;
     }
 
     /**
@@ -48,22 +44,16 @@ public class PhotoUploadServlet extends HttpServlet {
      * o il fallimento dell'operazione.
     */
     @Override
-    protected void doPost( HttpServletRequest req, HttpServletResponse resp ) throws IOException, ServletException {
-
+    protected void doPost( HttpServletRequest req, HttpServletResponse resp ) throws IOException {
         resp.setContentType("text/html;charset=UTF-8");
-
-        HttpSession session = req.getSession(false);
-
-        Utente loggedUser = session == null? null: (Utente) session.getAttribute(SESSION_USER_KEY);
+        Utente loggedUser = userRepository.getProfile(UserSession.getEmail(req));
 
         if (loggedUser == null) {
             resp.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
             resp.getWriter().write("ERROR: non autenticato");
             return;
         }
-
         Part part;
-
         try {
             part = req.getPart(FIELD_NAME);
         } catch (IllegalStateException | ServletException e) {
@@ -71,13 +61,11 @@ public class PhotoUploadServlet extends HttpServlet {
             resp.getWriter().write("ERROR: upload non valido");
             return;
         }
-
         if (part == null || part.getSize() == 0) {
             resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
             resp.getWriter().write("ERROR: nessun file");
             return;
         }
-
         String newName;
 
         try (InputStream in = part.getInputStream()) {
@@ -92,12 +80,9 @@ public class PhotoUploadServlet extends HttpServlet {
             resp.getWriter().write("ERROR: impossibile salvare la foto");
             return;
         }
-
         String oldPhoto = loggedUser.getFoto();
-
         Utente update = new Utente();
         update.setFoto(newName);
-
         boolean success;
 
         try {
@@ -108,21 +93,14 @@ public class PhotoUploadServlet extends HttpServlet {
             getServletContext().log( "Errore aggiornamento profilo", e);
             success = false;
         }
-
         if (!success) {
             storage.delete(newName);
-
-            resp.setStatus(
-                HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
             resp.getWriter().write( "ERROR: salvataggio non riuscito");
             return;
         }
-
-        loggedUser.setFoto(newName);
-
-        if (oldPhoto != null && !oldPhoto.equals(newName)) {
+        if (oldPhoto != null && !oldPhoto.equals(newName))
             storage.delete(oldPhoto);
-        }
 
         resp.getWriter().write("UPLOAD_SUCCESS");
     }
@@ -137,24 +115,15 @@ public class PhotoUploadServlet extends HttpServlet {
     protected void doGet(
             HttpServletRequest req,
             HttpServletResponse resp
-    ) throws IOException, ServletException {
+    ) throws IOException {
+        Utente loggedUser = userRepository.getProfile(UserSession.getEmail(req));
 
-        // Recupera la sessione
-        HttpSession session = req.getSession(false);
-
-        Utente loggedUser = session == null
-            ? null
-            : (Utente) session.getAttribute(SESSION_USER_KEY);
-
-        // Verifica autenticazione
-        if (loggedUser == null) {
+        if (loggedUser == null) {   // Verifica autenticazione
             resp.sendError(
                 HttpServletResponse.SC_UNAUTHORIZED
             );
             return;
         }
-
-        // Recupera il nome della foto
         String photoName = loggedUser.getFoto();
 
         if (photoName == null || photoName.trim().isEmpty()) {
@@ -163,8 +132,6 @@ public class PhotoUploadServlet extends HttpServlet {
             );
             return;
         }
-
-        // Trova il file tramite PhotoStorage
         Path photoPath = storage.resolve(photoName);
 
         if (photoPath == null) {
@@ -174,11 +141,9 @@ public class PhotoUploadServlet extends HttpServlet {
             return;
         }
 
-        // Imposta il tipo di immagine
-        resp.setContentType(
+        resp.setContentType(    // Imposta il tipo di immagine
             PhotoStorage.contentTypeOf(photoName)
         );
-
         // Evita di memorizzare in cache foto private
         resp.setHeader("Cache-Control", "no-store");
         resp.setHeader("X-Content-Type-Options", "nosniff");

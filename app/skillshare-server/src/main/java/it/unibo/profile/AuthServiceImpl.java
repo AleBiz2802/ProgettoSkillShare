@@ -5,8 +5,7 @@ import com.google.gwt.user.server.rpc.jakarta.RemoteServiceServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 
-/**
- * Implementazione server del servizio di autenticazione.
+/**Implementazione server del servizio di autenticazione.
  * <p>
  *     Riceve le chiamate RPC dal client e delega la logica applicativa
  *     alle classi dedicate, mantenendo la servlet semplice e funzionale.
@@ -14,9 +13,9 @@ import jakarta.servlet.http.HttpSession;
  */
 
 public class AuthServiceImpl extends RemoteServiceServlet implements AuthService {
-    private static final String SESSION_USER_KEY = "user";
     private final AuthenticationManager authManager;
     private final RegistrationManager registrationManager;
+    private final UserAuthRepository userRepository;
 
     /**Costruttore usato dal server.
      * <p>
@@ -26,15 +25,17 @@ public class AuthServiceImpl extends RemoteServiceServlet implements AuthService
      */
     public AuthServiceImpl() {
         this.registrationManager = new RegistrationManager(new RegistrationExecutor());
-        this.authManager = new AuthenticationManager(new UserAuthRepository());
+        this.userRepository = new UserAuthRepository();
+        this.authManager = new AuthenticationManager(userRepository);
     }
 
     /**Costruttore usato nei test.
-     * <p> Permette di iniettare un AuthenticationManager e un RegistrationManager mockati. </p>
+     * <p> Permette di iniettare un AuthenticationManager, un RegistrationManager e uno UserAuthRepository mockati. </p>
      */
-    AuthServiceImpl(RegistrationManager registrationManager, AuthenticationManager authenticationManager){
+    AuthServiceImpl(RegistrationManager registrationManager, AuthenticationManager authenticationManager, UserAuthRepository userRepository){
         this.authManager = authenticationManager;
         this.registrationManager = registrationManager;
+        this.userRepository = userRepository;
     }
 
     /**{@inheritDoc}
@@ -52,12 +53,10 @@ public class AuthServiceImpl extends RemoteServiceServlet implements AuthService
     public Utente login(String email, String password) throws AuthException {
         Utente utente = authManager.login(email, password);
         HttpServletRequest servletRequest = getThreadLocalRequest();
-
         HttpSession prevSession = servletRequest.getSession(false);
-        if(prevSession != null) prevSession.invalidate(); // Invalida la sessione precedente se esiste
-
-        HttpSession newSession = servletRequest.getSession(true);
-        newSession.setAttribute(SESSION_USER_KEY, utente);// Salva l'utente autenticato nella nuova sessione
+        if(prevSession != null)
+            prevSession.invalidate(); // Invalida la sessione precedente se esiste
+        UserSession.setEmail(servletRequest.getSession(true), utente.getEmail());
         return utente;
     }
 
@@ -70,25 +69,15 @@ public class AuthServiceImpl extends RemoteServiceServlet implements AuthService
     /**{@inheritDoc} */
     @Override
     public Utente currentUser(){
-        HttpSession session = getThreadLocalRequest().getSession(false);
-        return session == null ?
-                null : (Utente) session.getAttribute(SESSION_USER_KEY);
+        return userRepository.getProfile(UserSession.getEmail(getThreadLocalRequest()));
     }
 
     @Override
     public void aggiornaPrimoAccesso() throws AuthException {
-        HttpSession session = getThreadLocalRequest().getSession(false);
-        if (session == null) {
-        throw new AuthException(AuthError.NOT_AUTHENTICATED);
-        }
-        Utente utente = (Utente) session.getAttribute(SESSION_USER_KEY);
-
-        if (utente == null) {
+        String email = UserSession.getEmail(getThreadLocalRequest());
+        if (email == null)
             throw new AuthException(AuthError.NOT_AUTHENTICATED);
-        }
 
-        authManager.aggiornaPrimoAccesso(utente.getEmail());
-        utente.setPrimoAccesso(false);
-        session.setAttribute(SESSION_USER_KEY, utente);
+        authManager.aggiornaPrimoAccesso(email);
     }
 }

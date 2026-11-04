@@ -18,8 +18,10 @@ import static org.mockito.Mockito.*;
 class AuthServiceImplTest {
     private static final String EMAIL = "prova@email.it";
     private static final String PWD = "prova123€";
+    private static final String IMPROPER_EMAIL = "  PROVA@Email.it ";
 
     private AuthenticationManager authManager;
+    private UserAuthRepository userRepository;
     private AuthServiceImpl authService;
     private Utente user;
     private HttpServletRequest request;
@@ -57,6 +59,7 @@ class AuthServiceImplTest {
     @BeforeEach
     void setUp() throws Exception {
         authManager = mock(AuthenticationManager.class);
+        userRepository = mock(UserAuthRepository.class);
         request = mock(HttpServletRequest.class);
         currentSession = null;
         user = new Utente(EMAIL);
@@ -66,33 +69,51 @@ class AuthServiceImplTest {
             if (currentSession == null) currentSession = newSession();
             return currentSession;
         });
-
-        authService = new AuthServiceImpl(mock(RegistrationManager.class), authManager);
+        authService = new AuthServiceImpl(mock(RegistrationManager.class), authManager, userRepository);
         injectRequest(authService, request);
     }
-
     @Test
-    void login_validCredentials_storesUserInSession() throws AuthException {
-        when(authManager.login(EMAIL, PWD)).thenReturn(user);
+    void login_validCredentials_storesNormalizedEmailInSession() throws AuthException {
+        when(authManager.login(IMPROPER_EMAIL, PWD)).thenReturn(user);
 
-        Utente result = authService.login(EMAIL, PWD);
-
-        assertSame(user, result);
-        assertSame(user, authService.currentUser());
+        assertSame(user, authService.login(IMPROPER_EMAIL, PWD));
+        assertEquals(EMAIL, UserSession.getEmail(request));
+        verify(currentSession).setAttribute(anyString(), any());
     }
-
     @Test
-    void completaPrimoAccesso_afterLogin_updatesUser() throws AuthException {
+    void currentUser_afterLogin_returnsProfileFromRepository() throws AuthException {
         when(authManager.login(EMAIL, PWD)).thenReturn(user);
-
+        when(userRepository.getProfile(EMAIL)).thenReturn(user);
         authService.login(EMAIL, PWD);
 
-        assertTrue(user.getPrimoAccesso());
+        assertSame(user, authService.currentUser());
+    }
+    @Test
+    void currentUser_profileModified_returnsUpdatedProfile() throws AuthException {
+        Utente modifiedUser = new Utente(EMAIL);
+        modifiedUser.setBio("Nuova bio");
+        when(authManager.login(EMAIL, PWD)).thenReturn(user);
+        when(userRepository.getProfile(EMAIL)).thenReturn(user, modifiedUser);
+        authService.login(EMAIL, PWD);
 
+        assertSame(user, authService.currentUser());
+        assertSame(modifiedUser, authService.currentUser());
+    }
+    @Test
+    void currentUser_userNoLongerExists_returnsNull() throws AuthException {
+        when(authManager.login(EMAIL, PWD)).thenReturn(user);
+        when(userRepository.getProfile(EMAIL)).thenReturn(null);    // Simula che l'utente non esista più nel repository
+        authService.login(EMAIL, PWD);
+
+        assertNull(authService.currentUser());
+    }
+    @Test
+    void aggiornaPrimoAccesso_afterLogin_callsManagerWithSessionEmail() throws AuthException {
+        when(authManager.login(EMAIL, PWD)).thenReturn(user);
+        authService.login(EMAIL, PWD);
         authService.aggiornaPrimoAccesso();
 
         verify(authManager).aggiornaPrimoAccesso(EMAIL);
-        assertFalse(user.getPrimoAccesso());
     }
 
     /** Verifica che il primo accesso non possa essere aggiornato senza una sessione attiva. */
@@ -106,12 +127,9 @@ class AuthServiceImplTest {
         assertEquals(AuthError.NOT_AUTHENTICATED, exception.getError());
         verifyNoInteractions(authManager);
     }
-
-
     @Test
     void login_invalidCredentials_throwsAuthExceptionWithNoSession() throws AuthException {
         when(authManager.login(EMAIL, PWD)).thenThrow(new AuthException(AuthError.INVALID_CREDENTIALS));
-
         AuthException ae = assertThrows(AuthException.class, () -> authService.login(EMAIL, PWD));
 
         assertEquals(AuthError.INVALID_CREDENTIALS, ae.getError());
@@ -128,7 +146,7 @@ class AuthServiceImplTest {
 
         verify(previousSession).invalidate();
         assertNotSame(previousSession, currentSession);
-        assertSame(user, authService.currentUser());
+        assertEquals(EMAIL, UserSession.getEmail(request));
     }
     @Test
     void currentUser_noSession_returnsNull() {
@@ -137,6 +155,7 @@ class AuthServiceImplTest {
     @Test
     void logout_afterLogin_invalidatesSessionAndForgetsUser() throws AuthException {
         when(authManager.login(EMAIL, PWD)).thenReturn(user);
+        when(userRepository.getProfile(EMAIL)).thenReturn(user);
         authService.login(EMAIL, PWD);
         HttpSession session = currentSession;
 
