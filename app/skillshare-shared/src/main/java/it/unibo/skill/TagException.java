@@ -20,6 +20,4 @@ public class TagException extends Exception {
     public TagError getError() {
         return error;
     }
-
-
 }

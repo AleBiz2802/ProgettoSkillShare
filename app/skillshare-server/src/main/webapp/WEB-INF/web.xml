@@ -42,6 +42,16 @@
       <url-pattern>/app/profile</url-pattern>
   </servlet-mapping>
 
+  <!-- Servlet per il catalogo dei tag -->
+  <servlet>
+    <servlet-name>tagServlet</servlet-name>
+    <servlet-class>it.unibo.skill.TagServiceImpl</servlet-class>
+  </servlet>
+  <servlet-mapping>
+    <servlet-name>tagServlet</servlet-name>
+    <url-pattern>/app/tag</url-pattern>
+  </servlet-mapping>
+
   <!-- Servlet per la gestione degli annunci -->
   <servlet>
     <servlet-name>advertServlet</servlet-name>
