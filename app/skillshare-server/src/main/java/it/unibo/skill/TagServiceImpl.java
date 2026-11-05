@@ -5,6 +5,7 @@ import it.unibo.profile.AuthError;
 import it.unibo.profile.AuthException;
 import it.unibo.profile.UserSession;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**Implementazione server del servizio di gestione tag.
@@ -31,6 +32,6 @@ public class TagServiceImpl extends RemoteServiceServlet implements TagService {
         if (UserSession.getEmail(getThreadLocalRequest()) == null)
             throw new AuthException(AuthError.NOT_AUTHENTICATED);
 
-        return tagRepository.suggest(text, excludedTags);
-    }
+        return new ArrayList<>(tagRepository.suggest(text, excludedTags));
+    }   // GWT-RPC serializza solo alcune liste concrete
 }
