@@ -2,14 +2,18 @@ package it.unibo.adv;
 
 import it.unibo.DatabaseCore;
 import it.unibo.profile.*;
+import it.unibo.skill.Tag;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 public class AdvAdderManagerTest {
     private static final String MAIL = "alessiobizzarri@email.gb";
+    private static final String USERNAME = "alessio.b";
 
     private AdvAdderExecutor executor;
     private AdvAdderManager manager;
@@ -19,7 +23,7 @@ public class AdvAdderManagerTest {
         DatabaseCore.enableTestMode();
         executor = new AdvAdderExecutor();
         manager = new AdvAdderManager(executor);
-        registraUtente(MAIL);
+        registerUser(MAIL, USERNAME, "Matematica", "Fisica");
     }
 
     @AfterEach
@@ -28,83 +32,110 @@ public class AdvAdderManagerTest {
         DatabaseCore.disableTestMode();
     }
 
-    /** Inserisce l'utente nel DB di test, altrimenti addOnDb lancia AuthException. */
-    private void registraUtente(String mail) {
-        new RegistrationExecutor().salva(new StoredUser( new Utente(mail), "pwdHash"));
+    private void registerUser(String mail, String username, String... tagNames) {
+        RegistrationExecutor registration = new RegistrationExecutor();
+        Utente profile = new Utente(mail);
+        profile.setUsername(username);
+        registration.salva(new StoredUser(profile, "pwdHash"));
+
+        Utente withTags = new Utente(mail);
+        for (String tagName : tagNames)
+            withTags.setTag(new Tag(tagName));
+        registration.aggiornaUtente(mail, withTags);
+    }
+
+    private static Advert compliantAdvert() {
+        Advert advert = new Advert();
+        advert.setTitle("Ripetizioni");
+        advert.setDescription("Analisi 1");
+        advert.setTaughtSkills(List.of(new Tag("Matematica")));
+        advert.setRequestedSkills(List.of(new Tag("Cucina")));
+        advert.setAvailability(List.of(new TimeSlot(Weekday.MONDAY, 15 * 60, 18 * 60)));
+        return advert;
     }
 
     @Test
-    void aggiuntaValida() throws Exception {
-        Advert a = manager.addOnDb("Ripetizioni", "Matematica", "Lun 15-18",
-                "Matematica", MAIL, 20f);
+    void addOnDb_compliantAdvert_savesItWithServerFields() throws Exception {
+        Advert saved = manager.addOnDb(compliantAdvert(), MAIL);
 
-        assertEquals("Ripetizioni", a.getTitolo());
-        assertEquals("Matematica", a.getCompetenza());
-        assertEquals(1, executor.advs().get(MAIL).size());   // verifica la persistenza
+        assertFalse(saved.getId().isBlank());
+        assertEquals(USERNAME, saved.getAuthor());
+        assertNotNull(saved.getPublicationDate());
+        assertEquals(1, executor.advs().get(MAIL).size());
+        assertEquals(saved.getId(), executor.advs().get(MAIL).get(0).getId());
     }
 
     @Test
-    void utenteNonRegistrato() {
+    void addOnDb_unknownUser_throwsAuthException() {
         assertThrows(AuthException.class, () ->
-                manager.addOnDb("T", "D", "O", "C", "sconosciuto@email.it", 10f));
+                manager.addOnDb(compliantAdvert(), "sconosciuto@email.it"));
     }
 
     @Test
-    void titoloMancante() {
-        assertThrows(IllegalArgumentException.class, () ->
-                manager.addOnDb(null, "D", "O", "C", MAIL, 10f));
+    void addOnDb_profileWithoutTags_throwsAdvExceptionAndSavesNothing() {
+        registerUser("luca@email.it", "luca.v");
+
+        AdvException thrown = assertThrows(AdvException.class, () ->
+                manager.addOnDb(compliantAdvert(), "luca@email.it"));
+
+        assertEquals(List.of(AdvError.NO_PROFILE_TAGS), thrown.getErrors());
+        assertNull(executor.advs().get("luca@email.it"));
     }
 
     @Test
-    void titoloVuoto() {
-        assertThrows(IllegalArgumentException.class, () ->
-                manager.addOnDb("   ", "D", "O", "C", MAIL, 10f));
+    void addOnDb_nonCompliantAdvert_throwsAdvExceptionWithAllErrorsAndSavesNothing() {
+        Advert advert = compliantAdvert();
+        advert.setTitle("  ");
+        advert.setRequestedSkills(List.of());
+
+        AdvException thrown = assertThrows(AdvException.class, () ->
+                manager.addOnDb(advert, MAIL));
+
+        assertEquals(List.of(AdvError.TITLE_MISSING, AdvError.REQUESTED_SKILLS_MISSING), thrown.getErrors());
+        assertNull(executor.advs().get(MAIL));
     }
 
     @Test
-    void descrizioneMancante() {
-        assertThrows(IllegalArgumentException.class, () ->
-                manager.addOnDb("T", null, "O", "C", MAIL, 10f));
+    void addOnDb_skillNotInProfile_throwsAdvException() {
+        Advert advert = compliantAdvert();
+        advert.setTaughtSkills(List.of(new Tag("Chimica")));
+
+        AdvException thrown = assertThrows(AdvException.class, () ->
+                manager.addOnDb(advert, MAIL));
+
+        assertEquals(List.of(AdvError.SKILL_NOT_IN_PROFILE), thrown.getErrors());
     }
 
     @Test
-    void dispOrariaMancante() {
-        assertThrows(IllegalArgumentException.class, () ->
-                manager.addOnDb("T", "D", null, "C", MAIL, 10f));
+    void addOnDb_emptyDescription_savesTheAdvert() throws Exception {
+        Advert advert = compliantAdvert();
+        advert.setDescription(null);
+
+        Advert saved = manager.addOnDb(advert, MAIL);
+
+        assertEquals("", saved.getDescription());
+        assertEquals(1, executor.advs().get(MAIL).size());
     }
 
     @Test
-    void competenzaMancante() {
-        assertThrows(IllegalArgumentException.class, () ->
-                manager.addOnDb("T", "D", "O", null, MAIL, 10f));
+    void addOnDb_sameTitleTwice_savesBothWithDifferentIds() throws Exception {
+        Advert first = manager.addOnDb(compliantAdvert(), MAIL);
+        Advert second = manager.addOnDb(compliantAdvert(), MAIL);
+
+        assertNotEquals(first.getId(), second.getId());
+        assertEquals(2, executor.advs().get(MAIL).size());
     }
 
     @Test
-    void prezzoZero() {
-        assertThrows(IllegalArgumentException.class, () ->
-                manager.addOnDb("T", "D", "O", "C", MAIL, 0f));
-    }
+    void addOnDb_notNormalizedFields_savesNormalizedAdvert() throws Exception {
+        Advert advert = compliantAdvert();
+        advert.setTitle("  Ripetizioni   di  analisi ");
+        advert.setTaughtSkills(List.of(new Tag("  Matematica ")));
 
-    @Test
-    void prezzoNegativo() {
-        assertThrows(IllegalArgumentException.class, () ->
-                manager.addOnDb("T", "D", "O", "C", MAIL, -5f));
-    }
+        Advert saved = manager.addOnDb(advert, MAIL);
 
-    @Test
-    void annuncioDuplicato() throws Exception {
-        manager.addOnDb("T", "D", "O", "C", MAIL, 10f);
-
-        assertThrows(IllegalArgumentException.class, () ->
-                manager.addOnDb("T", "D2", "O2", "C2", MAIL, 99f));
-    }
-
-    @Test
-    void stessoTitoloUtentiDiversi() throws Exception {
-        registraUtente("luca@email.it");
-        manager.addOnDb("T", "D", "O", "C", MAIL, 10f);
-
-        assertDoesNotThrow(() ->
-                manager.addOnDb("T", "D", "O", "C", "luca@email.it", 10f));
+        assertEquals("Ripetizioni di analisi", saved.getTitle());
+        assertEquals("Matematica", saved.getTaughtSkills().get(0).getName());
+        assertEquals("Ripetizioni di analisi", executor.advs().get(MAIL).get(0).getTitle());
     }
 }

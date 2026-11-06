@@ -8,34 +8,28 @@ import java.util.concurrent.ConcurrentMap;
 
 public class AdvAdderExecutor extends AdvRepository {
     /**
-     * Salva un nuovo annuncio.
-     * Se mail e titolo non sono presenti ritorna falso
-     * Se la mail non è presente come chiave sul db, allora viene inserita con la sua lista di annunci
-     * Se l'aggiunta dell'annuncio va a buon fine, ritorna true.
+     * Salva un nuovo annuncio nella lista degli annunci dell'utente.
+     * Se l'email non è presente come chiave sul db, viene inserita con la sua lista di annunci.
+     * Più annunci dello stesso utente possono avere lo stesso titolo.
      *
+     * @param email email dell'utente autore, usata come chiave
      * @param advert annuncio da salvare
-     * @return <b>true</b> se l'annuncio è stato salvato, <br> <b>false</b> se i dati sono {@code null} o esiste sul db
+     * @return <b>true</b> se l'annuncio è stato salvato, <br> <b>false</b> se i dati sono {@code null}
      *
      */
-    public boolean saveOnDb(Advert advert){
-        if (advert == null || advert.getTitolo() == null || advert.getMailUtente() == null)
+    public boolean saveOnDb(String email, Advert advert){
+        if (advert == null || email == null)
             return false;
 
         ConcurrentMap<String, List<Advert>> advs = advs();
-        String mail = advert.getMailUtente();
 
-        List<Advert> advsUser = advs.get(mail);
+        List<Advert> advsUser = advs.get(email);
         if (advsUser == null) {
             advsUser = new ArrayList<>();
         }
 
-        for (Advert a : advsUser) {
-            if (advert.getTitolo().equals(a.getTitolo()))
-                return false;
-        }
-
         advsUser.add(advert);
-        advs.put(mail, advsUser);
+        advs.put(email, advsUser);
         DatabaseCore.commit();
         return true;
     }

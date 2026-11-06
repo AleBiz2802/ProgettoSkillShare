@@ -7,7 +7,7 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 
-/** Annuncio pubblicato da un insegnante
+/** Modello di Annuncio pubblicato da un insegnante
  * <p> Le competenze insegnate e la controprestazione sono collezioni di {@link Tag};</p>
  * <p> La disponibilità è una collezione di {@link TimeSlot}. </p>
  * <p> Le regole di normalizzazione e di conformità dei campi sono quelle dell'{@link AdvValidator}. </p>

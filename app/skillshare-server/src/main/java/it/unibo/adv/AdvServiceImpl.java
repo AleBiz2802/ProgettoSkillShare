@@ -3,7 +3,6 @@ package it.unibo.adv;
 
 import com.google.gwt.user.server.rpc.jakarta.RemoteServiceServlet;
 import it.unibo.profile.AuthException;
-import it.unibo.profile.RegistrationManager;
 
 /**
  * Implementazione server del servizio di inserimento annunci.
@@ -27,32 +26,18 @@ public class AdvServiceImpl extends RemoteServiceServlet implements AdvService {
     }
 
     /**Costruttore usato nei test.
-     * <p> Permette di iniettare un AuthenticationManager e un RegistrationManager mockati. </p>
+     * <p> Permette di iniettare un {@link AdvAdderManager} mockato. </p>
      */
     AdvServiceImpl(AdvAdderManager manager){
         this.manager=manager;
     }
 
-    /**Gestisce la richiesta di registrazione ricevuta dal client.
-     * @implNote delega direttamente a {@link RegistrationManager#registra(String, String, String)} (String, String)} la logica di registrazione.
+    /**Gestisce la richiesta di pubblicazione di un annuncio ricevuta dal client.
+     * @implNote delega direttamente a {@link AdvAdderManager#addOnDb(Advert, String)} la logica di pubblicazione.
      */
     @Override
-    public Advert addNewAdv(
-            String titolo,
-            String descrizione,
-            String dispOraria,
-            String competenza,
-            String mailUtente,
-            float costoPrestazione
-    ) throws AuthException {
-        return manager.addOnDb(
-                titolo,
-                descrizione,
-                dispOraria,
-                competenza,
-                mailUtente,
-                costoPrestazione
-        );
+    public Advert addNewAdv(Advert advert, String mailUtente) throws AuthException, AdvException {
+        return manager.addOnDb(advert, mailUtente);
     }
 
 

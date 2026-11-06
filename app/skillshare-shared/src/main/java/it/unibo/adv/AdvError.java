@@ -12,7 +12,7 @@ public enum AdvError {
     TITLE_MISSING("Il titolo è obbligatorio"),
     TAUGHT_SKILLS_MISSING("Indica almeno una competenza insegnata"),
     SKILL_NOT_IN_PROFILE("Competenza non presente nel profilo"),
-    REQUESTED_SKILLS_MISSING("Indica la competenze richieste per la controprestazione"),
+    REQUESTED_SKILLS_MISSING("Indica le competenze richieste per la controprestazione"),
     INVALID_REQUESTED_SKILL("Competenza richiesta non valida"),
     AVAILABILITY_MISSING("Indica almeno una fascia di disponibilità oraria"),
     TIME_SLOT_TOO_SHORT("Ogni fascia oraria deve durare almeno " + MIN_SLOT_MINUTES + " minuti"),

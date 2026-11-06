@@ -69,7 +69,7 @@ public class AdvRepository extends Repository implements AdvInterface {
             return null;
         }
         for (Advert a : annunci) {
-            if (titolo.equals(a.getTitolo())) {
+            if (titolo.equals(a.getTitle())) {
                 return a;
             }
         }
