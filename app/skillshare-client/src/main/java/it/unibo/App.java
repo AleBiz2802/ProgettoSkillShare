@@ -1,32 +1,104 @@
-
 package it.unibo;
 
 import com.google.gwt.core.client.EntryPoint;
 import com.google.gwt.core.client.GWT;
 import com.google.gwt.user.client.History;
 import com.google.gwt.user.client.rpc.AsyncCallback;
+import com.google.gwt.user.client.Window;
 
 import it.unibo.profile.*;
 
 public class App implements EntryPoint {
 
     private static final String LOGIN_PAGE = "login";
+    private static HasChanges formListener;
+    private static String currentPage;
+
 
     @Override
     public void onModuleLoad() {
 
-        // Gestisce il cambio di pagina
+        // Gestisce il cambio di pagina tramite History
         History.addValueChangeHandler(event -> {
-            mostraPagina(event.getValue());
+
+            String newPage = event.getValue();
+
+            if (newPage.equals(currentPage)) {
+                return;
+            }
+
+            if (formListener != null && formListener.hasPendingChanges()) {
+
+                boolean confirmed = Window.confirm("Ci sono modifiche non salvate. Vuoi uscire senza salvarle?");
+
+                if (!confirmed) {
+                    History.newItem(currentPage, false);
+                    return;
+                }
+            }
+
+            clearFormListener();
+            currentPage = newPage;
+            mostraPagina(newPage);
         });
 
+
+        // Avvisa l'utente se chiude o aggiorna la pagina con modifiche non salvate
+        Window.addWindowClosingHandler(event -> {
+            if (formListener != null && formListener.hasPendingChanges()) {
+                event.setMessage("Ci sono modifiche non salvate. Vuoi uscire senza salvarle?");
+            }
+        });
+
+
         // Gestisce anche il refresh
-        mostraPagina(History.getToken());
+        currentPage = History.getToken();
+        mostraPagina(currentPage);
     }
 
-    public static void navigate(String pagina) {
-        History.newItem(pagina, false);
-        mostraPagina(pagina);
+    /**
+     * Registra il modulo attualmente aperto
+     *
+     * @param form modulo da controllare
+     */
+    public static void setFormListener(HasChanges form) {
+        formListener = form;
+    }
+
+    /**
+     * Rimuove il riferimento al modulo registrato
+     */
+    public static void clearFormListener() {
+        formListener = null;
+    }
+
+
+    /**
+     * Naviga alla pagina richiesta, chiedendo conferma
+     * se il modulo attivo contiene modifiche non salvate.
+     *
+     * @param page pagina di destinazione
+     */
+    public static void navigate(String page) {
+
+        if (page.equals(currentPage)) {
+            return;
+        }
+
+        if (formListener != null && formListener.hasPendingChanges()) {
+
+            boolean confirmed = Window.confirm("Ci sono modifiche non salvate. Vuoi uscire senza salvarle?");
+
+            if (!confirmed) {
+                return;
+            }
+        }
+
+        clearFormListener();
+        currentPage = page;
+
+        History.newItem(page, false);
+        mostraPagina(page);
     }
 
 
@@ -36,11 +108,10 @@ public class App implements EntryPoint {
      *
      * @param caught eccezione ricevuta dalla chiamata RPC
      * @return true se l'utente viene reindirizzato al login,
-     *         false se l'errore non riguarda l'autenticazione
+     * false se l'errore non riguarda l'autenticazione
      */
     public static boolean redirectIfSessionExpired(Throwable caught) {
-        if (caught instanceof AuthException authException
-                && authException.getError() == AuthError.NOT_AUTHENTICATED) {
+        if (caught instanceof AuthException authException && authException.getError() == AuthError.NOT_AUTHENTICATED) {
             navigate(LOGIN_PAGE);
             return true;
         }
@@ -71,11 +142,9 @@ public class App implements EntryPoint {
 
                 if ("personalize".equals(pagina)) {
                     new PersonalizeGUI().mostra();
-                } 
-                else if ("modify-profile".equals(pagina)) {
+                } else if ("modify-profile".equals(pagina)) {
                     new ModifyProfileGUI().mostra();
-                }
-                else {
+                } else {
                     new HomeGUI().mostra();
                 }
             }
