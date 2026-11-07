@@ -8,7 +8,6 @@ import static it.unibo.adv.AdvValidator.SLOT_STEP_MINUTES;
  * <p>Ogni valore porta il messaggio da mostrare all'utente</p>
  */
 public enum AdvError {
-
     TITLE_MISSING("Il titolo è obbligatorio"),
     TAUGHT_SKILLS_MISSING("Indica almeno una competenza insegnata"),
     SKILL_NOT_IN_PROFILE("Competenza non presente nel profilo"),
