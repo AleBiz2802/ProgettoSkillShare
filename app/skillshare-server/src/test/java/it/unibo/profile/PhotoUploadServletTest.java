@@ -22,6 +22,7 @@ public class PhotoUploadServletTest {
 
     private PhotoStorage storage;
     private PersonalizationManager manager;
+    private UserAuthRepository userRepository;
     private PhotoUploadServlet servlet;
 
     private HttpServletRequest req;
@@ -38,21 +39,20 @@ public class PhotoUploadServletTest {
         // Mock delle dipendenze
         storage = mock(PhotoStorage.class);
         manager = mock(PersonalizationManager.class);
+        userRepository = mock(UserAuthRepository.class);
 
         req = mock(HttpServletRequest.class);
         resp = mock(HttpServletResponse.class);
         session = mock(HttpSession.class);
         part = mock(Part.class);
 
-        // Servlet con dipendenze simulate
-        servlet = new PhotoUploadServlet(storage, manager);
-
-        // Utente autenticato
-        loggedUser = new Utente();
+        servlet = new PhotoUploadServlet(storage, manager, userRepository);
+        loggedUser = new Utente("prova@email.it");
         loggedUser.setFoto("old-photo.jpg");
 
         when(req.getSession(false)).thenReturn(session);
-        when(session.getAttribute("user")).thenReturn(loggedUser);
+        when(session.getAttribute("user")).thenReturn(loggedUser.getEmail());
+        when(userRepository.getProfile(loggedUser.getEmail())).thenReturn(loggedUser);
 
         // Simula il file caricato
         when(req.getPart("foto")).thenReturn(part);
@@ -60,7 +60,6 @@ public class PhotoUploadServletTest {
         when(part.getInputStream()).thenReturn(
             new ByteArrayInputStream(new byte[] {1, 2, 3})
         );
-
         // Simula la risposta HTTP
         responseBody = new StringWriter();
 
@@ -93,7 +92,6 @@ public class PhotoUploadServletTest {
         );
 
         assertEquals(newName, captor.getValue().getFoto());
-        assertEquals(newName, loggedUser.getFoto());
 
         verify(storage).delete("old-photo.jpg");
 

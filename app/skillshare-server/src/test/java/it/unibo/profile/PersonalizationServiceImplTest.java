@@ -13,17 +13,14 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
-
-import java.util.List;
-import it.unibo.skill.Tag;
 
 class PersonalizationServiceImplTest {
     private static final String EMAIL = "prova@email.it";
-    private static final String PWD = "prova123€";
+    private static final String PWD_HASH = "hash";
 
     private PersonalizationManager personalizationManager;
+    private UserAuthRepository userRepository;
     private PersonalizationServiceImpl personalizationService;
     private Utente user;
     private HttpServletRequest request;
@@ -56,212 +53,111 @@ class PersonalizationServiceImplTest {
         field.setAccessible(true);  // Rende il campo accessibile anche se è privato
         field.set(personalizationService, perThreadRequest);
     }
+    private void loginUser(Utente loggedUser) {
+        currentSession = newSession();
+        UserSession.setEmail(currentSession, loggedUser.getEmail());
+        when(userRepository.getProfile(loggedUser.getEmail())).thenReturn(loggedUser);
+    }
 
     @BeforeEach
     void setUp() throws Exception {
         personalizationManager = mock(PersonalizationManager.class);
+        userRepository = mock(UserAuthRepository.class);
         request = mock(HttpServletRequest.class);
         currentSession = null;
         user = new Utente(EMAIL);
 
         when(request.getSession(false)).thenAnswer(inv -> currentSession);
 
-        personalizationService = new PersonalizationServiceImpl(personalizationManager);
+        personalizationService = new PersonalizationServiceImpl(personalizationManager, userRepository);
         injectRequest(personalizationService, request);
     }
-
-    /** Verifica che l'operazione non avviene quando utente da aggiornare e' null*/
     @Test
     void aggiornaUtente_nullUser_returnsFalse() {
         boolean result = personalizationService.aggiornaUtente(null);
         assertFalse(result);
         verifyNoInteractions(personalizationManager);
     }
-
-    /** Verifica che l'operazione non avviene quando la sessione e' null*/
     @Test
     void aggiornaUtente_noSession_returnsFalse() {
         boolean result = personalizationService.aggiornaUtente(user);
         assertFalse(result);
         verifyNoInteractions(personalizationManager);
     }
-
-    /** Verifica che l'operazione non avviene quando il user non sta accedendo al sistema*/
     @Test
-    void aggiornaUtente_noLoggedUser_returnsFalse() {
+    void aggiornaUtente_sessionWithoutEmail_returnsFalse() {
         currentSession = newSession();
         boolean result = personalizationService.aggiornaUtente(user);
         assertFalse(result);
+        verifyNoInteractions(personalizationManager);
     }
-
-    /** Verifica che l'operazione avviene quando il user sta accedendo al sistema e la sessione e' valida*/
     @Test
-    void aggiornaUtente_validSession_callsManager() {
-        currentSession = newSession();
-        currentSession.setAttribute("user", user);
+    void aggiornaUtente_userNoLongerExists_returnsFalse() {
+        UserSession.setEmail(newSession(), EMAIL);
+        when(userRepository.getProfile(EMAIL)).thenReturn(null); // Simula che l'utente non esista più nel repository
+
+        assertFalse(personalizationService.aggiornaUtente(user));
+        verifyNoInteractions(personalizationManager);
+    }
+    @Test
+    void aggiornaUtente_validSession_callsManagerWithRepositoryProfile() {
+        loginUser(user);
         when(personalizationManager.aggiornaUtente(user, user))
             .thenReturn(true);
         boolean result = personalizationService.aggiornaUtente(user);
-        assertTrue(result);   
+        assertTrue(result);
     }
-    /** Verifica che l'operazione non avviene quando la sessione e' null*/
     @Test
     void aggiornaDatiProfilo_noSession_returnsFalse() {
         boolean result = personalizationService.aggiornaDatiProfilo(user);
         assertFalse(result);
         verifyNoInteractions(personalizationManager);
     }
-    /** Verifica che l'operazione non avviene quando il user non sta accedendo al sistema*/
     @Test
-    void aggiornaDatiProfilo_noLoggedUser_returnsFalse() {
+    void aggiornaDatiProfilo_sessionWithoutEmail_returnsFalse() {
         currentSession = newSession();
         boolean result = personalizationService.aggiornaDatiProfilo(user);
         assertFalse(result);
+        verifyNoInteractions(personalizationManager);
     }
+    @Test
+    void aggiornaDatiProfilo_userNoLongerExists_returnsFalse() {
+        UserSession.setEmail(newSession(), EMAIL);
+        when(userRepository.getProfile(EMAIL)).thenReturn(null);
 
-    /** Verifica che l'operazione avviene quando il user sta accedendo al sistema e la sessione e' valida*/
+        assertFalse(personalizationService.aggiornaDatiProfilo(user));
+        verifyNoInteractions(personalizationManager);
+    }
     @Test
     void aggiornaDatiProfilo_validSession_callsManager() {
-        currentSession = newSession();
-        currentSession.setAttribute("user", user);
+        loginUser(user);
         when(personalizationManager.aggiornaDatiProfilo(user, user))
-            .thenReturn(true);
-        boolean result = personalizationService.aggiornaDatiProfilo(user);
-        assertTrue(result);   
-    }
+                .thenReturn(true);
+        when(userRepository.trovaPerEmail(EMAIL))
+                .thenReturn(new StoredUser(user, PWD_HASH));
 
-    /**
-     * Verifica che, dopo una modifica riuscita, i dati dell'utente vengano aggiornati nella sessione.
-     */
+        assertTrue(personalizationService.aggiornaDatiProfilo(user));
+    }
     @Test
-    void aggiornaDatiProfilo_successo_aggiornaSessione() {
+    void aggiornaDatiProfilo_emailChanged_updatesSessionEmail() {
+        loginUser(user);
+        Utente updatedUser = new Utente("  Nuova@Email.it ");
+        when(personalizationManager.aggiornaDatiProfilo(user, updatedUser))
+                .thenReturn(true);
+        when(userRepository.trovaPerEmail("  Nuova@Email.it "))
+                .thenReturn(new StoredUser(new Utente("nuova@email.it"), PWD_HASH));
 
-        // Arrange
-        currentSession = newSession();
-
-        Utente loggedUser = new Utente(EMAIL);
-        loggedUser.setBio("Vecchia biografia");
-        loggedUser.setTag(
-            new Tag("Java")
-        );
-
-        currentSession.setAttribute("user", loggedUser);
-
-        Utente updatedUser = new Utente();
-        updatedUser.setEmail("nuova@email.it");
-        updatedUser.setBio("Nuova biografia");
-
-        updatedUser.replaceTag(List.of(
-            new Tag("Python"),
-            new Tag("SQL")
-        ));
-
-        when(personalizationManager.aggiornaDatiProfilo(
-            loggedUser, updatedUser
-        )).thenReturn(true);
-
-        // Act
-        boolean result =
-            personalizationService.aggiornaDatiProfilo(updatedUser);
-
-        // Assert
-        assertTrue(result);
-
-        Utente sessionUser =
-            (Utente) currentSession.getAttribute("user");
-
-        assertNotNull(sessionUser);
-
-        assertEquals("nuova@email.it", sessionUser.getEmail());
-        assertEquals("Nuova biografia", sessionUser.getBio());
-
-        assertEquals(2, sessionUser.getTag().size());
-
-        assertEquals(
-            "Python",
-            sessionUser.getTag().get(0).getName()
-        );
-
-        assertEquals(
-            "SQL",
-            sessionUser.getTag().get(1).getName()
-        );
-
-        verify(personalizationManager).aggiornaDatiProfilo(
-            loggedUser, updatedUser
-        );
-
-        verify(currentSession, atLeastOnce()).setAttribute(
-            eq("user"), any(Utente.class)
-        );
+        assertTrue(personalizationService.aggiornaDatiProfilo(updatedUser));
+        assertEquals("nuova@email.it", UserSession.getEmail(request));
     }
-    
-
-    /**
-     * Verifica che, se la modifica fallisce,
-     * i dati dell'utente nella sessione rimangano invariati.
-     */
     @Test
-    void aggiornaDatiProfilo_fallimento_nonAggiornaSessione() {
+    void aggiornaDatiProfilo_failure_keepsSessionEmail() {
+        loginUser(user);
+        Utente updatedUser = new Utente("email.occupata@email.it");
+        when(personalizationManager.aggiornaDatiProfilo(user, updatedUser)).thenReturn(false);
 
-        // Arrange
-        currentSession = newSession();
-
-        Utente loggedUser = new Utente(EMAIL);
-        loggedUser.setBio("Biografia originale");
-        loggedUser.setTag(
-            new Tag("Java")
-        );
-
-        currentSession.setAttribute("user", loggedUser);
-
-        Utente updatedUser = new Utente();
-        updatedUser.setEmail("email.occupata@email.it");
-        updatedUser.setBio("Biografia modificata");
-
-        updatedUser.replaceTag(List.of(
-            new Tag("Python")
-        ));
-
-        when(personalizationManager.aggiornaDatiProfilo(
-            loggedUser, updatedUser
-        )).thenReturn(false);
-
-        // Act
-        boolean result =
-            personalizationService.aggiornaDatiProfilo(updatedUser);
-
-        // Assert
-        assertFalse(result);
-
-        Utente sessionUser =
-            (Utente) currentSession.getAttribute("user");
-
-        assertNotNull(sessionUser);
-
-        // I dati originali devono essere preservati
-        assertEquals(EMAIL, sessionUser.getEmail());
-
-        assertEquals(
-            "Biografia originale",
-            sessionUser.getBio()
-        );
-
-        assertEquals(1, sessionUser.getTag().size());
-
-        assertEquals(
-            "Java",
-            sessionUser.getTag().get(0).getName()
-        );
-
-        verify(personalizationManager).aggiornaDatiProfilo(
-            loggedUser, updatedUser
-        );
-
-        // La sessione non deve essere aggiornata nuovamente
-        verify(currentSession, times(1)).setAttribute(
-            eq("user"), any(Utente.class)
-        );
+        assertFalse(personalizationService.aggiornaDatiProfilo(updatedUser));
+        assertEquals(EMAIL, UserSession.getEmail(request));
+        verify(currentSession).setAttribute(anyString(), any());
     }
-
 }
