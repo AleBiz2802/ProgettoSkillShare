@@ -12,52 +12,67 @@ import it.unibo.App;
 import it.unibo.skill.Tag;
 
 
-/** Gestisce la schermata di aggiungere i campi personalizzati
-     * <p>
-     * La classe si occupa della creazione del form, dell'aggiornamento dei campi al lato client
-     * e dell'invio della richiesta di aggiornamento al server tramite PersonalizationService
-     * </p>
-     * @Implnotes Foto viene spedito al server con {@code PhotoUploadServlet} mentre la bio e le competenze attraverso il {@link PersonalizationService}.
-     * This decision is made because the service cannot transfer a file to the server
-     */
+/**
+ * Gestisce la schermata di aggiungere i campi personalizzati
+ * <p>
+ * La classe si occupa della creazione del form, dell'aggiornamento dei campi al lato client
+ * e dell'invio della richiesta di aggiornamento al server tramite PersonalizationService
+ * </p>
+ *
+ * @implNote Foto viene spedito al server con {@code PhotoUploadServlet} mentre la bio e le competenze attraverso il {@link PersonalizationService}.
+ * This decision is made because the service cannot transfer a file to the server
+ */
 public class PersonalizeGUI {
     private final PersonalizationServiceAsync personalizationService = GWT.create(PersonalizationService.class);
     private List<Tag> tempTag = new ArrayList<Tag>();
 
     private void inviaDatiProfilo(TextBox bioField, Button salvaDati, Label resultMessage) {
-    Utente updatedUser = new Utente();
 
-    String bio = bioField.getText().trim();
-    if (!bio.isEmpty()) {
-        updatedUser.setBio(bio);
-    }
-    for (Tag Tag : tempTag) {
-        updatedUser.setTag(Tag);
-    }
-    personalizationService.aggiornaUtente(updatedUser, new AsyncCallback<Boolean>() {  
+        personalizationService.updateProfile(bioField.getText().trim(), new ArrayList<>(tempTag), new AsyncCallback<Utente>() {
+
             @Override
-            public void onSuccess(Boolean success) {
-                if (Boolean.TRUE.equals(success)) {
-                    resultMessage.setText("Modifiche effettuate con successo!");
-                    App.navigate("home");
-                } else {
-                    salvaDati.setEnabled(true);
-                    resultMessage.setText("Si e' verificata un errore, riprova piu' tardi");
-                }
+            public void onSuccess(Utente updatedUser) {
+                resultMessage.setText("Modifiche effettuate con successo!");
+                App.navigate("home");
             }
 
             @Override
             public void onFailure(Throwable caught) {
                 salvaDati.setEnabled(true);
-                resultMessage.setText("Si e' verificata un errore, riprova piu' tardi");
+
+                if (App.redirectIfSessionExpired(caught)) {
+                    return;
+                }
+
+                if (caught instanceof ProfileException profileException) {
+
+                    if (profileException.getError() == ProfileError.BIO_TOO_LONG) {
+                        resultMessage.setText("La biografia supera i 500 caratteri");
+                        return;
+                    }
+
+                    if (profileException.getError() == ProfileError.DUPLICATE_TAGS) {
+                        resultMessage.setText("Sono presenti competenze duplicate");
+                        return;
+                    }
+                }
+
+                if (caught instanceof it.unibo.skill.TagException) {
+                    resultMessage.setText("Una delle competenze inserite non è valida");
+                    return;
+                }
+
+                resultMessage.setText("Si e' verificato un errore, riprova piu' tardi");
             }
         });
     }
-    /** Verifica che non ci sono due competenze con lo stesso nome */
-    public boolean TagEsistente(String nome,List<Tag> competenze) {
+
+    /**
+     * Verifica che non ci sono due competenze con lo stesso nome
+     */
+    public boolean TagEsistente(String nome, List<Tag> competenze) {
         for (Tag c : competenze) {
-            if (c.getName() != null &&
-                c.getName().trim().equalsIgnoreCase(nome.trim())) {
+            if (c.getName() != null && c.getName().trim().equalsIgnoreCase(nome.trim())) {
                 return true;
             }
         }
@@ -65,7 +80,7 @@ public class PersonalizeGUI {
         return false;
     }
 
-    public void mostra(){
+    public void mostra() {
         RootPanel.get().clear();
 
         HTML title = new HTML("<h1>Benvenuto</h1>");
@@ -93,12 +108,12 @@ public class PersonalizeGUI {
                 resultMessage.setText("La bozza del bio non e' salvata");
             }
         });
-            
+
         Label fotoDescription = new Label("Clicchi per scegliere una foto");
         FileUpload fotoUpload = new FileUpload();
         fotoUpload.setName("foto");
-        fotoUpload.getElement().setAttribute( "accept", "image/png,image/jpeg,image/gif,image/webp");
-        
+        fotoUpload.getElement().setAttribute("accept", "image/png,image/jpeg,image/gif,image/webp");
+
 
         // Il FileUpload va dentro un FormPanel per essere inviato come multipart/form-data
         FormPanel fotoForm = new FormPanel();
@@ -108,12 +123,12 @@ public class PersonalizeGUI {
         fotoForm.setWidget(fotoUpload);
 
         Label competenzeDescription = new Label("Aggiungere una Tag alla volta");
-        TextBox TagName = new TextBox();
+        TextBox tagName = new TextBox();
         Button addTag = new Button("Aggiungi Tag");
-        Label TagError = new Label();
+        Label tagError = new Label();
 
         Button salvaDati = new Button("Salva e torna in home");
-        
+
 
         // Dopo l'upload (se la foto c'è) il form notifica l'esito: solo allora si invia il resto
         fotoForm.addSubmitCompleteHandler(event -> {
@@ -140,17 +155,16 @@ public class PersonalizeGUI {
         });
 
         //Logica del addTag
-        addTag.addClickHandler(event ->{
-            String name = TagName.getText().trim();
+        addTag.addClickHandler(event -> {
+            String name = tagName.getText().trim();
 
-            if(TagEsistente(name, tempTag)){
-                TagError.setText("Hai già aggiunto una Tag con questo nome");
-            }
-            else{
+            if (TagEsistente(name, tempTag)) {
+                tagError.setText("Hai già aggiunto una Tag con questo nome");
+            } else {
                 Tag Tag = new Tag(name);
                 tempTag.add(Tag);
-                TagName.setText("");
-                TagError.setText("");
+                tagName.setText("");
+                tagError.setText("");
             }
         });
 
@@ -170,15 +184,15 @@ public class PersonalizeGUI {
         mainPanel.add(fotoForm);
 
         mainPanel.add(competenzeDescription);
-        mainPanel.add(TagName);
+        mainPanel.add(tagName);
         mainPanel.add(addTag);
-        mainPanel.add(TagError);
+        mainPanel.add(tagError);
 
         mainPanel.add(salvaDati);
         mainPanel.add(resultMessage);
 
         RootPanel.get().add(mainPanel);
-        
+
     }
 }
 

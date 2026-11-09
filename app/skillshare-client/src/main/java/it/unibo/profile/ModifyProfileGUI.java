@@ -8,54 +8,68 @@ import com.google.gwt.user.client.rpc.AsyncCallback;
 import com.google.gwt.user.client.ui.*;
 
 import it.unibo.App;
+import it.unibo.skill.TagException;
 
 import it.unibo.skill.Tag;
 
-/** Gestisce la schermata di aggiungere i campi personalizzati
-     * <p>
-     * La classe si occupa della creazione del form, dell'aggiornamento dei campi al lato client
-     * e dell'invio della richiesta di aggiornamento al server tramite authService
-     * </p>
-     * @Implnotes Foto viene spedito al server con {@code PhotoUploadServlet} mentre la bio e le competenze attraverso il {@link authService}.
-     * This decision is made because the service cannot transfer a file to the server
-     */
+/**
+ * Gestisce la schermata di aggiungere i campi personalizzati
+ * <p>
+ * La classe si occupa della creazione del form, dell'aggiornamento dei campi al lato client
+ * e dell'invio della richiesta di aggiornamento al server tramite authService
+ * </p>
+ *
+ * @implNote Foto viene spedito al server con {@code PhotoUploadServlet} mentre la bio e le competenze attraverso il {@link AuthService}.
+ * This decision is made because the service cannot transfer a file to the server
+ */
 public class ModifyProfileGUI {
-    private final PersonalizationServiceAsync personalizationService =GWT.create(PersonalizationService.class);
+    private final PersonalizationServiceAsync personalizationService = GWT.create(PersonalizationService.class);
     private final AuthServiceAsync authService = GWT.create(AuthService.class);
     private List<Tag> competenzeModificate = new ArrayList<>();
 
 
-    private void aggiornaDatiProfilo(TextBox bioField, TextBox emailField, Button salvaDati, Label resultMessage) {
-    Utente updatedUser = new Utente();
+    private void aggiornaDatiProfilo(TextBox bioField, Button salvaDati, Label resultMessage) {
 
-    updatedUser.setEmail(emailField.getText().trim());
-    updatedUser.setBio(bioField.getText().trim());
-    updatedUser.replaceTag(new ArrayList<>(competenzeModificate));
-
-    personalizationService.aggiornaDatiProfilo(updatedUser,new AsyncCallback<Boolean>(){
-        @Override
-        public void onSuccess(Boolean success){
-            if (Boolean.TRUE.equals(success)) {
+        personalizationService.updateProfile(bioField.getText().trim(), new ArrayList<>(competenzeModificate), new AsyncCallback<Utente>() {
+            @Override
+            public void onSuccess(Utente updateUser) {
                 resultMessage.setText("Profilo modificato con successo!");
                 App.navigate("home");
             }
-            else{
-                salvaDati.setEnabled(true);
-                resultMessage.setText("Errore durante la modifica del profilo");
-            }
-            }
-             @Override
+
+            @Override
             public void onFailure(Throwable caught) {
+
                 salvaDati.setEnabled(true);
-                resultMessage.setText(
-                    "Errore di comunicazione con il server"
-                );
+
+                if (App.redirectIfSessionExpired(caught)) {
+                    return;
+                }
+
+                if (caught instanceof ProfileException profileException) {
+                    if (profileException.getError() == ProfileError.BIO_TOO_LONG) {
+                        resultMessage.setText("La biografia supera i 500 caratteri");
+                        return;
+                    }
+
+                    if (profileException.getError() == ProfileError.DUPLICATE_TAGS) {
+                        resultMessage.setText("Sono presenti competenze duplicate");
+                        return;
+                    }
+                }
+
+                if (caught instanceof TagException) {
+                    resultMessage.setText("Una delle competenze inserite non è valida");
+                    return;
+                }
+
+                resultMessage.setText("Errore di comunicazione con il server");
             }
-    });
-    
+        });
+
     }
 
-    
+
     /**
      * Mostra le competenze dell'utente e permette
      * di modificarle o eliminarle.
@@ -75,8 +89,8 @@ public class ModifyProfileGUI {
             Button eliminaButton = new Button("Elimina");
 
             // Modifica il nome
-            nomeField.addValueChangeHandler(event -> {
-                competenza.setName(event.getValue().trim());
+            nomeField.addKeyUpHandler(event -> {
+                competenza.setName(nomeField.getText().trim());
             });
 
             // Elimina la competenza dalla lista temporanea
@@ -92,11 +106,12 @@ public class ModifyProfileGUI {
         }
     }
 
-    /** Verifica che non ci sono due competenze con lo stesso nome */
-    private boolean competenzaEsistente(String nome,List<Tag> competenze) {
+    /**
+     * Verifica che non ci sono due competenze con lo stesso nome
+     */
+    private boolean competenzaEsistente(String nome, List<Tag> competenze) {
         for (Tag c : competenze) {
-            if (c.getName() != null &&
-                c.getName().trim().equalsIgnoreCase(nome.trim())) {
+            if (c.getName() != null && c.getName().trim().equalsIgnoreCase(nome.trim())) {
                 return true;
             }
         }
@@ -105,7 +120,7 @@ public class ModifyProfileGUI {
     }
 
 
-    public void mostra(){
+    public void mostra() {
         RootPanel.get().clear();
 
         HTML title = new HTML("<h1>Pagina delle Modifiche</h1>");
@@ -116,6 +131,7 @@ public class ModifyProfileGUI {
         // Campi del form
         Label emailDescription = new Label("E mail:");
         TextBox emailField = new TextBox();
+        emailField.setReadOnly(true);
 
         Label bioDescription = new Label("La biografia");
         TextBox bioField = new TextBox();
@@ -123,7 +139,7 @@ public class ModifyProfileGUI {
         Label fotoDescription = new Label("Clicchi per scegliere / modificare una foto");
         FileUpload fotoUpload = new FileUpload();
         fotoUpload.setName("foto");
-        fotoUpload.getElement().setAttribute( "accept", "image/png,image/jpeg,image/gif,image/webp");
+        fotoUpload.getElement().setAttribute("accept", "image/png,image/jpeg,image/gif,image/webp");
 
         // Il FileUpload va dentro un FormPanel per essere inviato come multipart/form-data
         FormPanel fotoForm = new FormPanel();
@@ -139,19 +155,18 @@ public class ModifyProfileGUI {
 
         Label competenzeDescription = new Label("Aggiungere una competenza alla volta");
         TextBox competenzaName = new TextBox();
-        TextBox competenzaDescription = new TextBox();
         Button addCompetenza = new Button("Aggiungi competenza");
         Label competenzaError = new Label();
 
         Button salvaDati = new Button("Salva e torna in home");
-        
+
 
         authService.currentUser(new AsyncCallback<Utente>() {
 
             @Override
             public void onSuccess(Utente user) {
                 emailField.setText(user.getEmail());
-                bioField.setText( user.getBio() == null ? "" : user.getBio());
+                bioField.setText(user.getBio() == null ? "" : user.getBio());
                 competenzeModificate.clear();
                 if (user.getTag() != null) {
                     for (Tag c : user.getTag()) {
@@ -167,12 +182,12 @@ public class ModifyProfileGUI {
                 resultMessage.setText("Errore nel caricamento del profilo, riprova piu' tardi");
             }
         });
-            
+
         // Dopo l'upload (se la foto c'è) il form notifica l'esito: solo allora si invia il resto
         fotoForm.addSubmitCompleteHandler(event -> {
             String results = event.getResults();
             if (results != null && results.contains("UPLOAD_SUCCESS")) {
-                aggiornaDatiProfilo(bioField, emailField,salvaDati, resultMessage);
+                aggiornaDatiProfilo(bioField, salvaDati, resultMessage);
             } else {
                 salvaDati.setEnabled(true);
                 resultMessage.setText("Errore durante il caricamento della foto: " + (results == null ? "Risposta vuota" : results));
@@ -188,25 +203,23 @@ public class ModifyProfileGUI {
             if (filename != null && !filename.trim().isEmpty()) {
                 fotoForm.submit();
             } else {
-                aggiornaDatiProfilo(bioField, emailField,salvaDati, resultMessage); // nessuna foto scelta
+                aggiornaDatiProfilo(bioField, salvaDati, resultMessage); // nessuna foto scelta
             }
         });
 
         //Logica del addCompetenza
-        addCompetenza.addClickHandler(event ->{
+        addCompetenza.addClickHandler(event -> {
             String name = competenzaName.getText().trim();
-            String description = competenzaDescription.getText().trim();
 
-            if(name.isEmpty()||description.isEmpty()){
+            if (name.isEmpty()) {
                 competenzaError.setText("Entrambi campi devono essere riempiti");
-            }
-            else{
+            } else {
                 //Controllo per duplicati
-                if(competenzaEsistente(name,competenzeModificate)){
-                    competenzaError.setText("Hai già una competenza con questo nome" );
+                if (competenzaEsistente(name, competenzeModificate)) {
+                    competenzaError.setText("Hai già una competenza con questo nome");
                     return;
                 }
-                
+
                 Tag competenza = new Tag(name);
                 competenzeModificate.add(competenza);
                 mostraCompetenze(existingCompetenzePanel);
@@ -245,7 +258,7 @@ public class ModifyProfileGUI {
         mainPanel.add(resultMessage);
 
         RootPanel.get().add(mainPanel);
-        
+
     }
 }
 
