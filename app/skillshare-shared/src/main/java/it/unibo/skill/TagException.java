@@ -6,7 +6,6 @@ package it.unibo.skill;
  */
 
 public class TagException extends Exception {
-
     private TagError error;
 
     @SuppressWarnings("unsued")

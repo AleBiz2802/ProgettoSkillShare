@@ -1,0 +1,173 @@
+package it.unibo.adv;
+
+import it.unibo.DatabaseCore;
+import it.unibo.profile.AuthError;
+import it.unibo.profile.AuthException;
+import it.unibo.profile.RegistrationExecutor;
+import it.unibo.profile.StoredUser;
+import it.unibo.profile.Utente;
+import it.unibo.skill.Tag;
+import it.unibo.skill.TagRepository;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.util.Date;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class AdvManagerTest {
+    private static final String MAIL = "a@b.it";
+    private static final String USERNAME = "username";
+
+    private AdvRepository adverts;
+    private TagRepository catalog;
+    private AdvManager manager;
+
+    @BeforeEach
+    void setUp() {
+        DatabaseCore.enableTestMode();
+        adverts = new AdvRepository();
+        catalog = new TagRepository();
+        RegistrationExecutor users = new RegistrationExecutor();
+        manager = new AdvManager(adverts, users, catalog);
+        registerUser(users, MAIL, USERNAME, "Matematica", "Fisica");
+    }
+    @AfterEach
+    void clear() {
+        DatabaseCore.close();
+        DatabaseCore.disableTestMode();
+    }
+
+    private static void registerUser(RegistrationExecutor users, String mail, String username, String... tagNames) {
+        Utente profile = new Utente(mail);
+        profile.setUsername(username);
+        users.salva(new StoredUser(profile, "pwdHash"));
+
+        Utente withTags = new Utente(mail);
+        for (String tagName : tagNames)
+            withTags.setTag(new Tag(tagName));
+        users.aggiornaUtente(mail, withTags);
+    }
+    private static Advert compliantAdvert() {
+        Advert advert = new Advert();
+        advert.setTitle("Ripetizioni");
+        advert.setDescription("Analisi 1");
+        advert.setTaughtSkills(List.of(new Tag("Matematica")));
+        advert.setRequestedSkills(List.of(new Tag("Cucina")));
+        advert.setAvailability(List.of(new TimeSlot(Weekday.MONDAY, 15 * 60, 18 * 60)));
+        return advert;
+    }
+    /**Restituisce i nomi dei tag del catalogo che iniziano con il prefisso specificato.
+     * @param prefix prefisso da cercare
+     * @return i nomi dei tag del catalogo che iniziano con il prefisso specificato
+     */
+    private List<String> catalogNames(String prefix) {
+        return catalog.suggest(prefix, List.of()).stream().map(Tag::getName).toList();
+    }
+
+    @Test
+    void publish_idAuthorAndDateSetByClient_savesServerAssignedValues() throws Exception {
+        Advert advert = compliantAdvert();
+        advert.setId("client-id");
+        advert.setAuthor("autore");
+        advert.setPublicationDate(new Date(0));
+        Date beforePublishing = new Date();
+        Advert saved = manager.publish(advert, MAIL);
+
+        assertNotEquals("client-id", saved.getId());  // L'annuncio salvato non ha questo id
+        assertNull(adverts.searchAdvertById("client-id"));      // e l'id non è associato ad alcun annuncio salvato
+
+        Advert stored = adverts.searchAdvertById(saved.getId());
+        assertEquals(USERNAME, stored.getAuthor());
+        assertFalse(stored.getPublicationDate().before(beforePublishing));
+    }
+    @Test
+    void publish_compliantAdvert_doesNotAffectTheReceivedOne() throws Exception {
+        Advert advert = compliantAdvert();
+        manager.publish(advert, MAIL);
+
+        assertNull(advert.getId());
+        assertNull(advert.getAuthor());
+        assertNull(advert.getPublicationDate());
+    }
+    @Test
+    void publish_unknownAuthor_throwsNotAuthenticatedAndSavesNothing() {
+        AuthException thrown = assertThrows(AuthException.class, () ->
+                manager.publish(compliantAdvert(), "sconosciuto@email.it"));
+
+        assertEquals(AuthError.NOT_AUTHENTICATED, thrown.getError());
+        assertTrue(adverts.advs().isEmpty());           // Nessun annuncio salvato
+        assertTrue(catalogNames("Cuc").isEmpty());
+    }
+    @Test
+    void publish_nullEmail_throwsNotAuthenticated() {
+        AuthException thrown = assertThrows(AuthException.class, () ->
+                manager.publish(compliantAdvert(), null));
+
+        assertEquals(AuthError.NOT_AUTHENTICATED, thrown.getError());
+    }
+    @Test
+    void publish_profileWithoutTags_throwsAdvExceptionAndSavesNothing() {
+        registerUser(new RegistrationExecutor(), "luca@email.it", "luca.v");
+        AdvException thrown = assertThrows(AdvException.class, () ->
+                manager.publish(compliantAdvert(), "luca@email.it"));
+
+        assertEquals(List.of(AdvError.NO_PROFILE_TAGS), thrown.getErrors());
+        assertTrue(adverts.advs().isEmpty());       // Nessun annuncio salvato
+        assertTrue(catalogNames("Cuc").isEmpty());
+    }
+    @Test
+    void publish_missingRequiredFields_throwsAdvExceptionWithAllErrorsAndSavesNothing() {
+        Advert advert = new Advert();
+        advert.setDescription("Solo la descrizione");
+        AdvException thrown = assertThrows(AdvException.class, () -> manager.publish(advert, MAIL));
+
+        assertEquals(
+                List.of(AdvError.TITLE_MISSING,
+                        AdvError.TAUGHT_SKILLS_MISSING,
+                        AdvError.REQUESTED_SKILLS_MISSING,
+                        AdvError.AVAILABILITY_MISSING),
+                thrown.getErrors()
+        );
+        assertTrue(adverts.advs().isEmpty());       // Nessun annuncio salvato
+    }
+    @Test
+    void publish_skillNotInProfile_throwsAdvExceptionAndSavesNothing() {
+        Advert advert = compliantAdvert();
+        advert.setTaughtSkills(List.of(new Tag("Competenza assente")));
+        AdvException thrown = assertThrows(AdvException.class, () -> manager.publish(advert, MAIL));
+
+        assertEquals(List.of(AdvError.SKILL_NOT_IN_PROFILE), thrown.getErrors());
+        assertTrue(adverts.advs().isEmpty());
+    }
+    @Test
+    void publish_rejectedAdvert_createsNoTagInCatalog() {
+        Advert advert = compliantAdvert();
+        advert.setTitle("  ");  // titolo non conforme
+        advert.setRequestedSkills(List.of(new Tag("Cucina"), new Tag("Chitarra")));
+
+        assertThrows(AdvException.class, () -> manager.publish(advert, MAIL));
+        assertTrue(catalogNames("c").isEmpty());
+    }
+    @Test
+    void publish_sameTitleTwice_savesBothWithDifferentIds() throws Exception {
+        Advert first = manager.publish(compliantAdvert(), MAIL);
+        Advert second = manager.publish(compliantAdvert(), MAIL);
+
+        assertNotEquals(first.getId(), second.getId());
+        assertEquals(2, adverts.getAdvertsByAuthor(USERNAME).size());
+    }
+    @Test
+    void publish_notNormalizedFields_savesNormalizedAdvert() throws Exception {
+        Advert advert = compliantAdvert();
+        advert.setTitle("  Ripetizioni   di  analisi ");
+        advert.setTaughtSkills(List.of(new Tag("  Matematica ")));
+        Advert saved = manager.publish(advert, MAIL);
+        Advert stored = adverts.searchAdvertById(saved.getId());
+
+        assertEquals("Ripetizioni di analisi", stored.getTitle());
+        assertEquals("Matematica", stored.getTaughtSkills().get(0).getName());
+    }
+}

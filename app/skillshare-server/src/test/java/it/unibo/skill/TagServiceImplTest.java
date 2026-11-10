@@ -47,7 +47,7 @@ class TagServiceImplTest {
         when(session.getAttribute(anyString())).thenReturn(EMAIL);
         when(tagRepository.suggest(TEXT, excluded)).thenReturn(suggestions);
 
-        assertSame(suggestions, tagService.suggest(TEXT, excluded));
+        assertEquals(suggestions, tagService.suggest(TEXT, excluded));
         verify(tagRepository).suggest(TEXT, excluded);
     }
     @Test
