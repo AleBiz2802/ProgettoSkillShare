@@ -3,10 +3,11 @@ package it.unibo.adv;
 
 import com.google.gwt.user.server.rpc.jakarta.RemoteServiceServlet;
 import it.unibo.profile.AuthException;
-import it.unibo.profile.RegistrationManager;
+import it.unibo.profile.UserAuthRepository;
+import it.unibo.skill.TagRepository;
 
 /**
- * Implementazione server del servizio di inserimento annunci.
+ * Implementazione server del servizio di accesso agli annunci.
  * <p>
  *     Riceve le chiamate RPC dal client e delega la logica applicativa
  *     alle classi dedicate, mantenendo la servlet semplice e funzionale.
@@ -14,46 +15,29 @@ import it.unibo.profile.RegistrationManager;
  */
 
 public class AdvServiceImpl extends RemoteServiceServlet implements AdvService {
-    private final AdvAdderManager manager;
+    private final AdvManager manager;
 
     /**Costruttore usato dal server.
      * <p>
-     *     Crea il {@link AdvAdderManager} con il repository usato per salvare gli annunci
+     *     Crea l'{@link AdvManager} con i repository di annunci, utenti e tag
      * </p>
      */
     public AdvServiceImpl() {
-       this.manager=new AdvAdderManager(new AdvAdderExecutor());
-
+       this.manager = new AdvManager(new AdvRepository(), new UserAuthRepository(), new TagRepository());
     }
 
     /**Costruttore usato nei test.
-     * <p> Permette di iniettare un AuthenticationManager e un RegistrationManager mockati. </p>
+     * <p> Permette di iniettare un {@link AdvManager} mockato. </p>
      */
-    AdvServiceImpl(AdvAdderManager manager){
+    AdvServiceImpl(AdvManager manager){
         this.manager=manager;
     }
 
-    /**Gestisce la richiesta di registrazione ricevuta dal client.
-     * @implNote delega direttamente a {@link RegistrationManager#registra(String, String, String)} (String, String)} la logica di registrazione.
+    /**{@inheritDoc}
+     * @implNote delega direttamente a {@link AdvManager#publish(Advert, String)} la logica di pubblicazione.
      */
     @Override
-    public Advert addNewAdv(
-            String titolo,
-            String descrizione,
-            String dispOraria,
-            String competenza,
-            String mailUtente,
-            float costoPrestazione
-    ) throws AuthException {
-        return manager.addOnDb(
-                titolo,
-                descrizione,
-                dispOraria,
-                competenza,
-                mailUtente,
-                costoPrestazione
-        );
+    public Advert publish(Advert advert, String mailUtente) throws AuthException, AdvException {
+        return manager.publish(advert, mailUtente);
     }
-
-
 }

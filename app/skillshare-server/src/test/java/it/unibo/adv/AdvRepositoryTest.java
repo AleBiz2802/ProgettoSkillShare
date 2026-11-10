@@ -1,0 +1,97 @@
+package it.unibo.adv;
+
+import it.unibo.DatabaseCore;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.util.Date;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class AdvRepositoryTest {
+    private AdvRepository repository;
+    private static final String AUTHOR = "autore";
+
+    @BeforeEach
+    void setUp() {
+        DatabaseCore.enableTestMode();
+        repository = new AdvRepository();
+    }
+    @AfterEach
+    void clear() {
+        DatabaseCore.close();
+        DatabaseCore.disableTestMode();
+    }
+
+    private static Advert advert(String id, String author, long publicationMillis) {
+        Advert advert = new Advert();
+        advert.setId(id);
+        advert.setAuthor(author);
+        advert.setTitle("Ripetizioni");
+        advert.setPublicationDate(new Date(publicationMillis));
+        return advert;
+    }
+    private static List<String> getAllId(List<Advert> adverts) {
+        return adverts.stream().map(Advert::getId).toList();
+    }
+
+    @Test
+    void saveAdvert_twoAdverts_eachIsFoundByItsOwnId() {
+        repository.saveAdvert(advert("id-1", AUTHOR, 1000));
+        repository.saveAdvert(advert("id-2", AUTHOR, 2000));
+
+        assertEquals(new Date(1000), repository.searchAdvertById("id-1").getPublicationDate());
+        assertEquals(new Date(2000), repository.searchAdvertById("id-2").getPublicationDate());
+    }
+    @Test
+    void saveAdvert_sameTitleAndAuthor_keepsBoth() {
+        repository.saveAdvert(advert("id-1", AUTHOR, 1000));
+        repository.saveAdvert(advert("id-2", AUTHOR, 2000));
+
+        assertEquals(2, repository.getAdvertsByAuthor(AUTHOR).size());
+    }
+    @Test
+    void saveAdvert_nullAdvert_throwsIAE() {
+        assertThrows(IllegalArgumentException.class, () -> repository.saveAdvert(null));
+    }
+    @Test
+    void saveAdvert_missingId_throwsIAEAndSavesNothing() {                              // qui
+        assertThrows(IllegalArgumentException.class, () -> repository.saveAdvert(advert(null, AUTHOR, 1000)));
+        assertThrows(IllegalArgumentException.class, () -> repository.saveAdvert(advert("  ", AUTHOR, 1000)));
+        assertTrue(repository.advs().isEmpty());
+    }
+    @Test
+    void searchAdvertById_unknownId_returnsNull() {
+        repository.saveAdvert(advert("id-1", AUTHOR, 1000));
+
+        assertNull(repository.searchAdvertById("id-diverso"));
+    }
+    @Test
+    void searchAdvertById_nullId_returnsNull() {
+        assertNull(repository.searchAdvertById(null));
+    }
+    @Test
+    void getAdvertsByAuthor_severalAdverts_returnsMostRecentFirst() {
+        repository.saveAdvert(advert("old", AUTHOR, 1000));
+        repository.saveAdvert(advert("newest", AUTHOR, 3000));
+        repository.saveAdvert(advert("middle", AUTHOR, 2000));
+        assertEquals(
+                List.of("newest", "middle", "old"),
+                getAllId(repository.getAdvertsByAuthor(AUTHOR))
+        );
+    }
+    @Test
+    void getAdvertsByAuthor_authorWithoutAdverts_returnsEmptyList() {
+        repository.saveAdvert(advert("id-1", AUTHOR, 1000));
+
+        assertTrue(repository.getAdvertsByAuthor("autore senza annunci").isEmpty());
+    }
+    @Test
+    void getAdvertsByAuthor_nullUsername_returnsEmptyList() {
+        repository.saveAdvert(advert("id-1", AUTHOR, 1000));
+
+        assertTrue(repository.getAdvertsByAuthor(null).isEmpty());
+    }
+}

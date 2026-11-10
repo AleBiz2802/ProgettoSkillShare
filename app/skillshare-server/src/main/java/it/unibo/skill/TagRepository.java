@@ -11,8 +11,7 @@ import static it.unibo.skill.TagValidator.key;
 
 /**
  * Repository dei tag su MapDB.
- * Gestisce un catalogo persistente di tag, indicizzati per nome normalizzato.
- * Permette di creare nuovi tag e ottenere suggerimenti senza duplicati.
+ * <p> I tag sono indicizzati per nome normalizzato. </p>
  */
 public class TagRepository{
     private static final int TAG_LIST_SIZE = 9;
@@ -35,17 +34,17 @@ public class TagRepository{
      * @throws TagException se il nome del tag non rispetta i requisiti di formato
      */
     public Tag findOrCreate(String name) throws TagException{
-        TagError errore = TagValidator.validate(name);
-        if (errore != null) throw new TagException(errore);
+        TagError error = TagValidator.validate(name);
+        if (error != null) throw new TagException(error);
 
-        String nomeNormalizzato = TagValidator.normalize(name);
-        String key = key(nomeNormalizzato);
-        Tag nuovoTag = new Tag(nomeNormalizzato);
-        Tag tagEsistente = tags().putIfAbsent(key, nuovoTag);
+        String normalizedTag = TagValidator.normalize(name);
+        String tagKey = key(normalizedTag);
+        Tag newTag = new Tag(normalizedTag);
+        Tag existentTag = tags().putIfAbsent(tagKey, newTag);
 
-        if (tagEsistente != null) return tagEsistente;
-        DatabaseCore.getDB().commit();
-        return nuovoTag;
+        if (existentTag != null) return existentTag;
+        DatabaseCore.commit();
+        return newTag;
     }
 
     /**

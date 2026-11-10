@@ -6,19 +6,14 @@ import it.unibo.profile.AuthException;
 
 @RemoteServiceRelativePath("adv")
 public interface AdvService extends RemoteService {
-    /**Registra un nuovo utente.
-     *@param Titolo
-     *@param Descrizione
-     *@param DispOraria
-     *@param nomeCompetenza;
-     *@param mailUtente;
-     *@param CostoPrestazione;
-     */
-    Advert addNewAdv(String Titolo,
-                     String Descrizione,
-                     String DispOraria,
-                     String nomeCompetenza,
-                     String mailUtente,
-                     float CostoPrestazione) throws AuthException;
 
+    /**Pubblica un nuovo annuncio.
+     * <p>Il server normalizza e valida l'annuncio, ne compila identificativo, autore e data di pubblicazione e lo salva.</p>
+     *@param advert l'annuncio compilato dall'utente
+     *@param mailUtente email dell'utente autore dell'annuncio
+     *@return l'annuncio salvato
+     *@throws AuthException se l'utente non è registrato
+     *@throws AdvException se l'annuncio non è conforme o il profilo non ha tag
+     */
+    Advert publish(Advert advert, String mailUtente) throws AuthException, AdvException;
 }
