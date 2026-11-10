@@ -34,6 +34,7 @@ class AdvManagerTest {
         manager = new AdvManager(adverts, users, catalog);
         registerUser(users, MAIL, USERNAME, "Matematica", "Fisica");
     }
+
     @AfterEach
     void clear() {
         DatabaseCore.close();
@@ -41,15 +42,21 @@ class AdvManagerTest {
     }
 
     private static void registerUser(RegistrationExecutor users, String mail, String username, String... tagNames) {
+
         Utente profile = new Utente(mail);
         profile.setUsername(username);
+
         users.salva(new StoredUser(profile, "pwdHash"));
 
-        Utente withTags = new Utente(mail);
-        for (String tagName : tagNames)
-            withTags.setTag(new Tag(tagName));
-        users.aggiornaUtente(mail, withTags);
+        List<Tag> tags = new java.util.ArrayList<>();
+
+        for (String tagName : tagNames) {
+            tags.add(new Tag(tagName));
+        }
+
+        users.updateProfile(mail, "", tags);
     }
+
     private static Advert compliantAdvert() {
         Advert advert = new Advert();
         advert.setTitle("Ripetizioni");
@@ -59,7 +66,10 @@ class AdvManagerTest {
         advert.setAvailability(List.of(new TimeSlot(Weekday.MONDAY, 15 * 60, 18 * 60)));
         return advert;
     }
-    /**Restituisce i nomi dei tag del catalogo che iniziano con il prefisso specificato.
+
+    /**
+     * Restituisce i nomi dei tag del catalogo che iniziano con il prefisso specificato.
+     *
      * @param prefix prefisso da cercare
      * @return i nomi dei tag del catalogo che iniziano con il prefisso specificato
      */
@@ -83,6 +93,7 @@ class AdvManagerTest {
         assertEquals(USERNAME, stored.getAuthor());
         assertFalse(stored.getPublicationDate().before(beforePublishing));
     }
+
     @Test
     void publish_compliantAdvert_doesNotAffectTheReceivedOne() throws Exception {
         Advert advert = compliantAdvert();
@@ -92,47 +103,43 @@ class AdvManagerTest {
         assertNull(advert.getAuthor());
         assertNull(advert.getPublicationDate());
     }
+
     @Test
     void publish_unknownAuthor_throwsNotAuthenticatedAndSavesNothing() {
-        AuthException thrown = assertThrows(AuthException.class, () ->
-                manager.publish(compliantAdvert(), "sconosciuto@email.it"));
+        AuthException thrown = assertThrows(AuthException.class, () -> manager.publish(compliantAdvert(), "sconosciuto@email.it"));
 
         assertEquals(AuthError.NOT_AUTHENTICATED, thrown.getError());
         assertTrue(adverts.advs().isEmpty());           // Nessun annuncio salvato
         assertTrue(catalogNames("Cuc").isEmpty());
     }
+
     @Test
     void publish_nullEmail_throwsNotAuthenticated() {
-        AuthException thrown = assertThrows(AuthException.class, () ->
-                manager.publish(compliantAdvert(), null));
+        AuthException thrown = assertThrows(AuthException.class, () -> manager.publish(compliantAdvert(), null));
 
         assertEquals(AuthError.NOT_AUTHENTICATED, thrown.getError());
     }
+
     @Test
     void publish_profileWithoutTags_throwsAdvExceptionAndSavesNothing() {
         registerUser(new RegistrationExecutor(), "luca@email.it", "luca.v");
-        AdvException thrown = assertThrows(AdvException.class, () ->
-                manager.publish(compliantAdvert(), "luca@email.it"));
+        AdvException thrown = assertThrows(AdvException.class, () -> manager.publish(compliantAdvert(), "luca@email.it"));
 
         assertEquals(List.of(AdvError.NO_PROFILE_TAGS), thrown.getErrors());
         assertTrue(adverts.advs().isEmpty());       // Nessun annuncio salvato
         assertTrue(catalogNames("Cuc").isEmpty());
     }
+
     @Test
     void publish_missingRequiredFields_throwsAdvExceptionWithAllErrorsAndSavesNothing() {
         Advert advert = new Advert();
         advert.setDescription("Solo la descrizione");
         AdvException thrown = assertThrows(AdvException.class, () -> manager.publish(advert, MAIL));
 
-        assertEquals(
-                List.of(AdvError.TITLE_MISSING,
-                        AdvError.TAUGHT_SKILLS_MISSING,
-                        AdvError.REQUESTED_SKILLS_MISSING,
-                        AdvError.AVAILABILITY_MISSING),
-                thrown.getErrors()
-        );
+        assertEquals(List.of(AdvError.TITLE_MISSING, AdvError.TAUGHT_SKILLS_MISSING, AdvError.REQUESTED_SKILLS_MISSING, AdvError.AVAILABILITY_MISSING), thrown.getErrors());
         assertTrue(adverts.advs().isEmpty());       // Nessun annuncio salvato
     }
+
     @Test
     void publish_skillNotInProfile_throwsAdvExceptionAndSavesNothing() {
         Advert advert = compliantAdvert();
@@ -142,6 +149,7 @@ class AdvManagerTest {
         assertEquals(List.of(AdvError.SKILL_NOT_IN_PROFILE), thrown.getErrors());
         assertTrue(adverts.advs().isEmpty());
     }
+
     @Test
     void publish_rejectedAdvert_createsNoTagInCatalog() {
         Advert advert = compliantAdvert();
@@ -151,6 +159,7 @@ class AdvManagerTest {
         assertThrows(AdvException.class, () -> manager.publish(advert, MAIL));
         assertTrue(catalogNames("c").isEmpty());
     }
+
     @Test
     void publish_sameTitleTwice_savesBothWithDifferentIds() throws Exception {
         Advert first = manager.publish(compliantAdvert(), MAIL);
@@ -159,6 +168,7 @@ class AdvManagerTest {
         assertNotEquals(first.getId(), second.getId());
         assertEquals(2, adverts.getAdvertsByAuthor(USERNAME).size());
     }
+
     @Test
     void publish_notNormalizedFields_savesNormalizedAdvert() throws Exception {
         Advert advert = compliantAdvert();

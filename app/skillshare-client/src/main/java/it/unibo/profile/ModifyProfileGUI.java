@@ -1,3 +1,4 @@
+
 package it.unibo.profile;
 
 import java.util.ArrayList;
@@ -6,11 +7,11 @@ import java.util.List;
 import com.google.gwt.core.client.GWT;
 import com.google.gwt.user.client.rpc.AsyncCallback;
 import com.google.gwt.user.client.ui.*;
-import it.unibo.HasChanges;
 
 import it.unibo.App;
-
+import it.unibo.HasChanges;
 import it.unibo.skill.Tag;
+import it.unibo.skill.TagException;
 
 /**
  * Gestisce la schermata di modifica del profilo.
@@ -24,13 +25,18 @@ import it.unibo.skill.Tag;
  * attraverso il servizio di personalizzazione.
  */
 public class ModifyProfileGUI implements HasChanges {
-    private final PersonalizationServiceAsync personalizationService = GWT.create(PersonalizationService.class);
-    private final AuthServiceAsync authService = GWT.create(AuthService.class);
+
+    private final PersonalizationServiceAsync personalizationService =
+            GWT.create(PersonalizationService.class);
+
+    private final AuthServiceAsync authService =
+            GWT.create(AuthService.class);
+
     private List<Tag> competenzeModificate = new ArrayList<>();
+
     private TextBox bioField;
     private String initialBio = "";
     private List<String> initialTagNames = new ArrayList<>();
-
 
     /**
      * Verifica se la biografia o i tag sono stati modificati
@@ -40,6 +46,7 @@ public class ModifyProfileGUI implements HasChanges {
      */
     @Override
     public boolean hasPendingChanges() {
+
         if (bioField == null) {
             return false;
         }
@@ -53,9 +60,12 @@ public class ModifyProfileGUI implements HasChanges {
         }
 
         for (int i = 0; i < competenzeModificate.size(); i++) {
+
             String currentTagName = competenzeModificate.get(i).getName();
 
-            if (!currentTagName.equals(initialTagNames.get(i))) {
+            if (!java.util.Objects.equals(
+                    currentTagName,
+                    initialTagNames.get(i))) {
                 return true;
             }
         }
@@ -63,36 +73,70 @@ public class ModifyProfileGUI implements HasChanges {
         return false;
     }
 
+    /**
+     * Aggiorna la biografia e le competenze dell'utente.
+     */
+    private void aggiornaDatiProfilo(
+            TextBox bioField,
+            Button salvaDati,
+            Label resultMessage) {
 
-    private void aggiornaDatiProfilo(TextBox bioField, TextBox emailField, Button salvaDati, Label resultMessage) {
-        Utente updatedUser = new Utente();
+        personalizationService.updateProfile(
+                bioField.getText().trim(),
+                new ArrayList<>(competenzeModificate),
+                new AsyncCallback<Utente>() {
 
-        updatedUser.setEmail(emailField.getText().trim());
-        updatedUser.setBio(bioField.getText().trim());
-        updatedUser.replaceTag(new ArrayList<>(competenzeModificate));
+                    @Override
+                    public void onSuccess(Utente updatedUser) {
 
-        personalizationService.aggiornaDatiProfilo(updatedUser, new AsyncCallback<Boolean>() {
-            @Override
-            public void onSuccess(Boolean success) {
-                if (Boolean.TRUE.equals(success)) {
-                    resultMessage.setText("Profilo modificato con successo!");
-                    App.clearFormListener();
-                    App.navigate("home");
-                } else {
-                    salvaDati.setEnabled(true);
-                    resultMessage.setText("Errore durante la modifica del profilo");
+                        resultMessage.setText(
+                                "Profilo modificato con successo!"
+                        );
+
+                        App.clearFormListener();
+                        App.navigate("home");
+                    }
+
+                    @Override
+                    public void onFailure(Throwable caught) {
+
+                        salvaDati.setEnabled(true);
+
+                        if (App.redirectIfSessionExpired(caught)) {
+                            return;
+                        }
+
+                        if (caught instanceof ProfileException profileException) {
+
+                            if (profileException.getError() == ProfileError.BIO_TOO_LONG) {
+                                resultMessage.setText(
+                                        "La biografia supera i 500 caratteri"
+                                );
+                                return;
+                            }
+
+                            if (profileException.getError() == ProfileError.DUPLICATE_TAGS) {
+                                resultMessage.setText(
+                                        "Sono presenti competenze duplicate"
+                                );
+                                return;
+                            }
+                        }
+
+                        if (caught instanceof TagException) {
+                            resultMessage.setText(
+                                    "Una delle competenze inserite non è valida"
+                            );
+                            return;
+                        }
+
+                        resultMessage.setText(
+                                "Errore di comunicazione con il server"
+                        );
+                    }
                 }
-            }
-
-            @Override
-            public void onFailure(Throwable caught) {
-                salvaDati.setEnabled(true);
-                resultMessage.setText("Errore di comunicazione con il server");
-            }
-        });
-
+        );
     }
-
 
     /**
      * Mostra le competenze dell'utente e permette
@@ -131,11 +175,16 @@ public class ModifyProfileGUI implements HasChanges {
     }
 
     /**
-     * Verifica che non ci sono due competenze con lo stesso nome
+     * Verifica che non ci siano due competenze con lo stesso nome.
      */
-    private boolean competenzaEsistente(String nome, List<Tag> competenze) {
+    private boolean competenzaEsistente(
+            String nome,
+            List<Tag> competenze) {
+
         for (Tag c : competenze) {
-            if (c.getName() != null && c.getName().trim().equalsIgnoreCase(nome.trim())) {
+
+            if (c.getName() != null &&
+                    c.getName().trim().equalsIgnoreCase(nome.trim())) {
                 return true;
             }
         }
@@ -143,26 +192,37 @@ public class ModifyProfileGUI implements HasChanges {
         return false;
     }
 
-
     public void mostra() {
+
         RootPanel.get().clear();
 
         HTML title = new HTML("<h1>Pagina delle Modifiche</h1>");
-        HTML subtitle = new HTML("<h3>Per modificare il profilo, per favore riempire / scrivere i campi che vuoi cambiare.</h3>");
+
+        HTML subtitle = new HTML(
+                "<h3>Per modificare il profilo, per favore riempire / scrivere i campi che vuoi cambiare.</h3>"
+        );
 
         Label resultMessage = new Label();
 
         // Campi del form
         Label emailDescription = new Label("E mail:");
+
         TextBox emailField = new TextBox();
+        emailField.setReadOnly(true);
 
         Label bioDescription = new Label("La biografia");
         bioField = new TextBox();
 
-        Label fotoDescription = new Label("Clicchi per scegliere / modificare una foto");
+        Label fotoDescription = new Label(
+                "Clicchi per scegliere / modificare una foto"
+        );
+
         FileUpload fotoUpload = new FileUpload();
         fotoUpload.setName("foto");
-        fotoUpload.getElement().setAttribute("accept", "image/png,image/jpeg,image/gif,image/webp");
+        fotoUpload.getElement().setAttribute(
+                "accept",
+                "image/png,image/jpeg,image/gif,image/webp"
+        );
 
         // Il FileUpload va dentro un FormPanel per essere inviato come multipart/form-data
         FormPanel fotoForm = new FormPanel();
@@ -171,25 +231,30 @@ public class ModifyProfileGUI implements HasChanges {
         fotoForm.setAction(GWT.getModuleBaseURL() + "upload-photo");
         fotoForm.setWidget(fotoUpload);
 
-        Label existingCompetenzaDescription = new Label("Le tue competenze:");
+        Label existingCompetenzaDescription =
+                new Label("Le tue competenze:");
+
         VerticalPanel existingCompetenzePanel = new VerticalPanel();
         existingCompetenzePanel.setSpacing(10);
 
+        Label competenzeDescription =
+                new Label("Aggiungere una competenza alla volta");
 
-        Label competenzeDescription = new Label("Aggiungere una competenza alla volta");
         TextBox competenzaName = new TextBox();
-        TextBox competenzaDescription = new TextBox();
-        Button addCompetenza = new Button("Aggiungi competenza");
+
+        Button addCompetenza =
+                new Button("Aggiungi competenza");
+
         Label competenzaError = new Label();
 
-        Button salvaDati = new Button("Salva e torna in home");
-
+        Button salvaDati =
+                new Button("Salva e torna in home");
 
         authService.currentUser(new AsyncCallback<Utente>() {
 
-
             @Override
             public void onSuccess(Utente user) {
+
                 emailField.setText(user.getEmail());
 
                 initialBio = user.getBio() == null ? "" : user.getBio();
@@ -199,9 +264,16 @@ public class ModifyProfileGUI implements HasChanges {
                 initialTagNames.clear();
 
                 if (user.getTag() != null) {
+
                     for (Tag tag : user.getTag()) {
-                        competenzeModificate.add(new Tag(tag.getName()));
-                        initialTagNames.add(tag.getName());
+
+                        competenzeModificate.add(
+                                new Tag(tag.getName())
+                        );
+
+                        initialTagNames.add(
+                                tag.getName()
+                        );
                     }
                 }
 
@@ -210,62 +282,96 @@ public class ModifyProfileGUI implements HasChanges {
                 App.setFormListener(ModifyProfileGUI.this);
             }
 
-
             @Override
             public void onFailure(Throwable caught) {
-                resultMessage.setText("Errore nel caricamento del profilo, riprova piu' tardi");
+
+                resultMessage.setText(
+                        "Errore nel caricamento del profilo, riprova piu' tardi"
+                );
             }
         });
 
-        // Dopo l'upload (se la foto c'è) il form notifica l'esito: solo allora si invia il resto
+        // Dopo l'upload della foto si inviano la biografia e le competenze
         fotoForm.addSubmitCompleteHandler(event -> {
+
             String results = event.getResults();
+
             if (results != null && results.contains("UPLOAD_SUCCESS")) {
-                aggiornaDatiProfilo(bioField, emailField, salvaDati, resultMessage);
+
+                aggiornaDatiProfilo(
+                        bioField,
+                        salvaDati,
+                        resultMessage
+                );
+
             } else {
+
                 salvaDati.setEnabled(true);
-                resultMessage.setText("Errore durante il caricamento della foto: " + (results == null ? "Risposta vuota" : results));
+
+                resultMessage.setText(
+                        "Errore durante il caricamento della foto: " +
+                                (results == null ? "Risposta vuota" : results)
+                );
             }
         });
 
-        //Logica di salvaDati
+        // Logica di salvaDati
         salvaDati.addClickHandler(event -> {
+
             salvaDati.setEnabled(false);
+
             resultMessage.setText("Modifiche in corso..");
 
             String filename = fotoUpload.getFilename();
+
             if (filename != null && !filename.trim().isEmpty()) {
+
                 fotoForm.submit();
+
             } else {
-                aggiornaDatiProfilo(bioField, emailField, salvaDati, resultMessage); // nessuna foto scelta
+
+                // Nessuna foto scelta
+                aggiornaDatiProfilo(
+                        bioField,
+                        salvaDati,
+                        resultMessage
+                );
             }
         });
 
-        //Logica del addCompetenza
+        // Logica del addCompetenza
         addCompetenza.addClickHandler(event -> {
+
             String name = competenzaName.getText().trim();
-            String description = competenzaDescription.getText().trim();
 
-            if (name.isEmpty() || description.isEmpty()) {
-                competenzaError.setText("Entrambi campi devono essere riempiti");
-            } else {
-                //Controllo per duplicati
-                if (competenzaEsistente(name, competenzeModificate)) {
-                    competenzaError.setText("Hai già una competenza con questo nome");
-                    return;
-                }
+            if (name.isEmpty()) {
 
-                Tag competenza = new Tag(name);
-                competenzeModificate.add(competenza);
-                mostraCompetenze(existingCompetenzePanel);
-
-                competenzaName.setText("");
-                competenzaError.setText("");
+                competenzaError.setText(
+                        "Inserisci il nome della competenza"
+                );
+                return;
             }
+
+            // Controllo per duplicati
+            if (competenzaEsistente(name, competenzeModificate)) {
+
+                competenzaError.setText(
+                        "Hai già una competenza con questo nome"
+                );
+                return;
+            }
+
+            Tag competenza = new Tag(name);
+
+            competenzeModificate.add(competenza);
+
+            mostraCompetenze(existingCompetenzePanel);
+
+            competenzaName.setText("");
+            competenzaError.setText("");
         });
 
-
-        //Pannello principale della pagina
+        // Pannello principale della pagina
         VerticalPanel mainPanel = new VerticalPanel();
         mainPanel.setSpacing(10);
 
@@ -293,8 +399,5 @@ public class ModifyProfileGUI implements HasChanges {
         mainPanel.add(resultMessage);
 
         RootPanel.get().add(mainPanel);
-
     }
 }
-
-

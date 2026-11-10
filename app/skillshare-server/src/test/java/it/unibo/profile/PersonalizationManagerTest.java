@@ -1,113 +1,179 @@
 package it.unibo.profile;
 
+import it.unibo.skill.Tag;
+import it.unibo.skill.TagException;
+import it.unibo.skill.TagRepository;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import it.unibo.skill.Tag;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.*;
-
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
 public class PersonalizationManagerTest {
-    private PersonalizationManager personalizationManager;
+
     private static final String EMAIL = "prova@email.it";
-    private Utente user;
-    private Utente updatedUser;
-    private PersonalizationExecutor executor; 
+
+    private PersonalizationManager personalizationManager;
+    private UserAuthRepository userRepository;
+    private TagRepository tagRepository;
 
     @BeforeEach
     void setUp() {
-        executor = mock(PersonalizationExecutor.class);
-        personalizationManager = new PersonalizationManager(executor);
-        user = new Utente(EMAIL);
-        updatedUser = new Utente();
-        updatedUser.setEmail("prova@email.it");
+        userRepository = mock(UserAuthRepository.class);
+        tagRepository = mock(TagRepository.class);
+
+        personalizationManager = new PersonalizationManager(userRepository, tagRepository);
     }
 
-    /** Verifica che quando manca l'oggetto da modificare l'operazione non viene fatta */
+    /**
+     * Verifica che un utente inesistente provochi
+     * un errore di autenticazione.
+     */
     @Test
-    void aggiornaUtente_nullUser_returnsFalse() {
-       boolean result =  personalizationManager.aggiornaUtente(user,null);
-       assertFalse(result);
-       verifyNoInteractions(executor);
+    void updateProfile_utenteNonEsistente_lanciaAuthException() {
 
-        
+        when(userRepository.getProfile(EMAIL)).thenReturn(null);
 
+        AuthException exception = assertThrows(AuthException.class, () -> personalizationManager.updateProfile(EMAIL, "Bio valida", List.of()));
+
+        assertEquals(AuthError.NOT_AUTHENTICATED, exception.getError());
+
+        verify(userRepository).getProfile(EMAIL);
+        verifyNoInteractions(tagRepository);
     }
-    /** Verifica che in condizioni giuste, l'operazione viene eseguita */
+
+    /**
+     * Verifica che una biografia lunga esattamente
+     * 500 caratteri venga accettata.
+     */
     @Test
-    void aggiornaUtente_validUsers_callsExecutor(){
-        when(executor.aggiornaUtente(EMAIL, user)).thenReturn(true);
-        boolean result = personalizationManager.aggiornaUtente(user,user);
-        assertTrue(result);
-        verify(executor).aggiornaUtente(EMAIL, user);
+    void updateProfile_bio500Caratteri_successo() throws Exception {
+
+        Utente user = new Utente(EMAIL);
+        String bio = "a".repeat(500);
+
+        when(userRepository.getProfile(EMAIL)).thenReturn(user);
+
+        when(userRepository.updateProfile(EMAIL, bio, List.of())).thenReturn(user);
+
+        Utente result = personalizationManager.updateProfile(EMAIL, bio, List.of());
+
+        assertSame(user, result);
+
+        verify(userRepository).updateProfile(EMAIL, bio, List.of());
     }
-    /** Verifica che non inserisce competenze con lo stesso nome*/
+
+    /**
+     * Verifica che una biografia di 501 caratteri
+     * venga rifiutata senza modificare il profilo.
+     */
     @Test
-    void aggiornaDatiProfilo_competenzeDuplicate_fallisce(){
-        updatedUser.replaceTag(List.of(
-            new Tag("Java"),
-            new Tag("JAVA")
-        ));
+    void updateProfile_bio501Caratteri_lanciaProfileException() {
 
-        boolean result = personalizationManager.aggiornaDatiProfilo(
-            user, updatedUser
-        );
+        Utente user = new Utente(EMAIL);
+        String bio = "a".repeat(501);
 
-        assertFalse(result);
+        when(userRepository.getProfile(EMAIL)).thenReturn(user);
 
-        // Non deve modificare il database
-        verifyNoInteractions(executor);
+        ProfileException exception = assertThrows(ProfileException.class, () -> personalizationManager.updateProfile(EMAIL, bio, List.of()));
+
+        assertEquals(ProfileError.BIO_TOO_LONG, exception.getError());
+
+        verify(userRepository, never()).updateProfile(anyString(), anyString(), anyList());
+
+        verifyNoInteractions(tagRepository);
     }
 
+    /**
+     * Verifica che una biografia vuota venga accettata.
+     */
     @Test
-    void aggiornaProfiloDati_competenzeDiverse_successo() {
+    void updateProfile_bioVuota_successo() throws Exception {
 
-        updatedUser.replaceTag(List.of(
-            new Tag("Java"),
-            new Tag("Python")
-        ));
+        Utente user = new Utente(EMAIL);
 
-       when(executor.aggiornaDatiProfilo(eq("prova@email.it"),eq(updatedUser))).thenReturn(true);
+        when(userRepository.getProfile(EMAIL)).thenReturn(user);
 
-        boolean result = personalizationManager.aggiornaDatiProfilo(
-            user, updatedUser
-        );
+        when(userRepository.updateProfile(EMAIL, "", List.of())).thenReturn(user);
 
-        assertTrue(result);
+        Utente result = personalizationManager.updateProfile(EMAIL, "", List.of());
 
-        verify(executor).aggiornaDatiProfilo(
-            "prova@email.it", updatedUser
-        );
-    }
-     @Test
-    void aggiornaDatiProfilo_competenzeVuote_successo() {
+        assertSame(user, result);
 
-        updatedUser.replaceTag(List.of());
-
-        when(executor.aggiornaDatiProfilo(
-            anyString(), eq(updatedUser)
-        )).thenReturn(true);
-
-        boolean result = personalizationManager.aggiornaDatiProfilo(
-            user, updatedUser
-        );
-
-        assertTrue(result);
+        verify(userRepository).updateProfile(EMAIL, "", List.of());
     }
 
+    /**
+     * Verifica che i nuovi tag vengano salvati
+     * e sostituiscano quelli precedenti.
+     */
     @Test
-    void aggiornaDatiProfilo_utenteNonAutenticato_fallisce() {
+    void updateProfile_nuoviTag_successo() throws Exception {
 
-        boolean result = personalizationManager.aggiornaDatiProfilo(null, updatedUser );
+        Utente user = new Utente(EMAIL);
 
-        assertFalse(result);
-        verifyNoInteractions(executor);
+        Tag javaInput = new Tag("Java");
+        Tag pythonInput = new Tag("Python");
+
+        Tag javaSaved = new Tag("Java");
+        Tag pythonSaved = new Tag("Python");
+
+        when(userRepository.getProfile(EMAIL)).thenReturn(user);
+
+        when(tagRepository.findOrCreate("Java")).thenReturn(javaSaved);
+
+        when(tagRepository.findOrCreate("Python")).thenReturn(pythonSaved);
+
+        when(userRepository.updateProfile(EMAIL, "Bio", List.of(javaSaved, pythonSaved))).thenReturn(user);
+
+        Utente result = personalizationManager.updateProfile(EMAIL, "Bio", List.of(javaInput, pythonInput));
+
+        assertSame(user, result);
+
+        verify(tagRepository).findOrCreate("Java");
+        verify(tagRepository).findOrCreate("Python");
+
+        verify(userRepository).updateProfile(EMAIL, "Bio", List.of(javaSaved, pythonSaved));
     }
-    
+
+    /**
+     * Verifica che un tag non valido provochi
+     * TagException senza creare tag e senza modificare il profilo.
+     */
+    @Test
+    void updateProfile_tagNonValido_lanciaTagException() {
+
+        Utente user = new Utente(EMAIL);
+
+        when(userRepository.getProfile(EMAIL)).thenReturn(user);
+
+        assertThrows(TagException.class, () -> personalizationManager.updateProfile(EMAIL, "Bio", List.of(new Tag("ab"))));
+
+        verifyNoInteractions(tagRepository);
+
+        verify(userRepository, never()).updateProfile(anyString(), anyString(), anyList());
+    }
+
+    /**
+     * Verifica che due tag equivalenti vengano rifiutati
+     * senza creare tag e senza modificare il profilo.
+     */
+    @Test
+    void updateProfile_tagEquivalenti_lanciaProfileException() {
+
+        Utente user = new Utente(EMAIL);
+
+        when(userRepository.getProfile(EMAIL)).thenReturn(user);
+
+        ProfileException exception = assertThrows(ProfileException.class, () -> personalizationManager.updateProfile(EMAIL, "Bio", List.of(new Tag("Java"), new Tag("JAVA"))));
+
+        assertEquals(ProfileError.DUPLICATE_TAGS, exception.getError());
+
+        verifyNoInteractions(tagRepository);
+
+        verify(userRepository, never()).updateProfile(anyString(), anyString(), anyList());
+    }
 }

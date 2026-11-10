@@ -1,233 +1,239 @@
 package it.unibo.profile;
 
 import it.unibo.DatabaseCore;
+import it.unibo.skill.Tag;
+
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+
 import java.util.List;
-import it.unibo.skill.Tag;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 public class UserAuthRepositoryTest {
+
     private UserAuthRepository authRepo;
     private RegistrationExecutor regExecutor;
 
     private final String email = "alessio@email.it";
     private final String password = "alessio2802#";
     private final String USERNAME = "Alessio";
+
     private StoredUser user;
     private Utente trovato;
 
     @BeforeEach
     void setUp() {
+
         DatabaseCore.enableTestMode();
+
         authRepo = new UserAuthRepository();
         regExecutor = new RegistrationExecutor();
+
         Utente profile = new Utente(email);
         profile.setUsername(USERNAME);
 
         user = new StoredUser(profile, PasswordHasher.hash(password.toCharArray()));
+
         trovato = user.getProfile();
+
         regExecutor.salva(user);
     }
+
     @AfterEach
     void tearDown() {
         DatabaseCore.close();
         DatabaseCore.disableTestMode();
     }
+
     @Test
     void trovaUtenteEsistente() {
+
         StoredUser userFound = authRepo.trovaPerEmail(email);
 
-        assertNotNull(trovato);
-        assertEquals(user.getProfile(), trovato);
+        assertNotNull(userFound);
+
+        assertEquals(email, userFound.getProfile().getEmail());
+
+        assertEquals(USERNAME, userFound.getProfile().getUsername());
+
         assertEquals(user.getPasswordHash(), userFound.getPasswordHash());
     }
+
     @Test
     void emailNormalizzata() {
+
         assertNotNull(authRepo.trovaPerEmail("  ALESSIO@Email.it  "));
     }
+
     @Test
     void utenteInesistente() {
+
         assertNull(authRepo.trovaPerEmail("non.esiste@email.it"));
     }
+
     @Test
     void emailNullOVuota() {
+
         assertNull(authRepo.trovaPerEmail(null));
+
         assertNull(authRepo.trovaPerEmail(""));
+
         assertNull(authRepo.trovaPerEmail("   "));
     }
+
     @Test
     void getProfile_unknownOrNullEmail_returnsNull() {
+
         assertNull(authRepo.getProfile("non.esiste@email.it"));
+
         assertNull(authRepo.getProfile(null));
     }
+
     @Test
-    void aggiornaPersonalizzazione_validUser_updatesProfile(){
-        Utente updatedUser = new Utente(email);
-        updatedUser.setFoto("https://example.com/foto.jpg");
-        updatedUser.setBio("Nuova biografia");
-        assertTrue(authRepo.aggiornaUtente(email,updatedUser));
+    void updateProfile_modificaBio_successo() {
 
-        StoredUser storedUser = authRepo.trovaPerEmail(email);
-        Utente profile = storedUser.getProfile();
+        Utente result = authRepo.updateProfile(email, "Biografia modificata", List.of());
 
-        assertEquals("https://example.com/foto.jpg", profile.getFoto());
-        assertEquals("Nuova biografia", profile.getBio());
+        assertNotNull(result);
+
+        assertEquals("Biografia modificata", authRepo.getProfile(email).getBio());
     }
+
     @Test
-    void aggiornaPersonalizzazione_unknownEmail_returnsFalse(){
-        assertFalse(authRepo.aggiornaUtente("non.esiste@email.it",trovato));
-        
+    void updateProfile_eliminaBio_successo() {
+
+        authRepo.updateProfile(email, "Biografia precedente", List.of());
+
+        Utente result = authRepo.updateProfile(email, "", List.of());
+
+        assertNotNull(result);
+
+        assertEquals("", authRepo.getProfile(email).getBio());
     }
+
     @Test
-    void aggiornaPersonalizzazione_nullUser_returnsFalse(){
-        assertFalse(authRepo.aggiornaUtente(email,null));
-        
+    void updateProfile_sostituisceCompetenze_successo() {
+
+        authRepo.updateProfile(email, "", List.of(new Tag("Java"), new Tag("Python")));
+
+        Utente result = authRepo.updateProfile(email, "", List.of(new Tag("Java"), new Tag("SQL")));
+
+        assertNotNull(result);
+
+        List<Tag> tags = authRepo.getProfile(email).getTag();
+
+        assertEquals(2, tags.size());
+
+        assertEquals("Java", tags.get(0).getName());
+
+        assertEquals("SQL", tags.get(1).getName());
     }
+
     @Test
-    void aggiornaDatiProfilo_modificaEmail_successo() {
+    void updateProfile_eliminaTutteCompetenze_successo() {
 
-        String nuovaEmail = "alessio.nuovo@email.it";
+        authRepo.updateProfile(email, "", List.of(new Tag("Java")));
 
-        Utente updatedUser = new Utente();
-        updatedUser.setEmail(nuovaEmail);
+        Utente result = authRepo.updateProfile(email, "", List.of());
 
-        boolean result = authRepo.aggiornaDatiProfilo(
-            email, updatedUser
-        );
+        assertNotNull(result);
 
-        assertTrue(result);
-
-        // La vecchia email non deve più esistere
-        assertNull(authRepo.trovaPerEmail(email));
-
-        // La nuova email deve esistere
-        StoredUser updatedStoredUser =
-            authRepo.trovaPerEmail(nuovaEmail);
-
-        assertNotNull(updatedStoredUser);
-
-        assertEquals(
-            nuovaEmail,
-            updatedStoredUser.getProfile().getEmail()
-        );
-
-        // La password deve rimanere invariata
-        assertEquals(
-            user.getPasswordHash(),
-            updatedStoredUser.getPasswordHash()
-        );
+        assertTrue(authRepo.getProfile(email).getTag().isEmpty());
     }
+
     @Test
-    void aggiornaDatiProfilo_modificaBio_successo() {
-        Utente updatedUser = new Utente();
-        updatedUser.setEmail(email);
-        updatedUser.setBio("Biografia modificata");
+    void updateProfile_utenteInesistente_returnsNull() {
 
-        boolean result = authRepo.aggiornaDatiProfilo(email, updatedUser);
-        assertTrue(result);
-        StoredUser storedUser = authRepo.trovaPerEmail(email);
-        assertEquals(
-            "Biografia modificata",
-            storedUser.getProfile().getBio()
-        );
+        Utente result = authRepo.updateProfile("non.esiste@email.it", "Bio", List.of());
+
+        assertNull(result);
     }
+
     @Test
-    void aggiornaDatiProfilo_eliminaBio_successo() {
-        trovato.setBio("Biografia precedente");
-        Utente updatedUser = new Utente();
-        updatedUser.setEmail(email);
-        updatedUser.setBio("");
+    void updateProfile_nonModificaEmail() {
 
-        boolean result = authRepo.aggiornaDatiProfilo(email, updatedUser);
-        assertTrue(result);
-        assertEquals(
-            "",
-            authRepo.trovaPerEmail(email)
-                .getProfile().getBio()
-        );
+        String originalEmail = authRepo.getProfile(email).getEmail();
+
+        authRepo.updateProfile(email, "Nuova bio", List.of());
+
+        assertEquals(originalEmail, authRepo.getProfile(email).getEmail());
     }
+
     @Test
-    void aggiornaDatiProfilo_modificaCompetenze_successo() {
-        trovato.setTag(new Tag("Java"));
-        trovato.setTag(new Tag("Python"));
-        Utente updatedUser = new Utente();
-        updatedUser.setEmail(email);
-        updatedUser.replaceTag(List.of(
-            new Tag("Java"),
-            new Tag("SQL")
-        ));
-        boolean result = authRepo.aggiornaDatiProfilo(email, updatedUser);
-        assertTrue(result);
-        List<Tag> resultCompetenze = authRepo.trovaPerEmail(email).getProfile().getTag();
+    void setPhoto_successo() {
 
-        assertEquals(2, resultCompetenze.size());
-        assertEquals("Java", resultCompetenze.get(0).getName());
-        assertEquals("SQL", resultCompetenze.get(1).getName());
+        String oldPhoto = authRepo.setPhoto(email, "nuova-foto.jpg");
+
+        assertNull(oldPhoto);
+
+        assertEquals("nuova-foto.jpg", authRepo.getProfile(email).getFoto());
     }
+
     @Test
-    void aggiornaDatiProfilo_eliminaTutteCompetenze_successo() {
-        trovato.setTag(new Tag("Java"));
-        Utente updatedUser = new Utente();
-        updatedUser.setEmail(email);
-        updatedUser.replaceTag(List.of());
-        boolean result = authRepo.aggiornaDatiProfilo(email, updatedUser);
+    void setPhoto_restituisceFotoPrecedente() {
 
-        assertTrue(result);
-        assertTrue(
-            authRepo.trovaPerEmail(email)
-                .getProfile().getTag().isEmpty()
-        );
+        authRepo.setPhoto(email, "vecchia-foto.jpg");
+
+        String oldPhoto = authRepo.setPhoto(email, "nuova-foto.jpg");
+
+        assertEquals("vecchia-foto.jpg", oldPhoto);
+
+        assertEquals("nuova-foto.jpg", authRepo.getProfile(email).getFoto());
     }
+
     @Test
-    void aggiornaDatiProfilo_emailDuplicata_fallisce() {
-        String secondaEmail = "maria@email.it";
-        StoredUser secondoUtente = new StoredUser(
-            new Utente(secondaEmail),
-            PasswordHasher.hash("maria123#".toCharArray())
-        );
-        regExecutor.salva(secondoUtente);
-        Utente updatedUser = new Utente();
-        updatedUser.setEmail(secondaEmail);
+    void setPhoto_utenteInesistente_returnsNull() {
 
-        boolean result = authRepo.aggiornaDatiProfilo(
-            email, updatedUser
-        );
-        assertFalse(result);
-        // Entrambi gli utenti devono rimanere presenti
-        assertNotNull(authRepo.trovaPerEmail(email));
-        assertNotNull(authRepo.trovaPerEmail(secondaEmail));
-        assertEquals(   // L'email originale non deve essere cambiata
-            email,
-            authRepo.trovaPerEmail(email)
-                .getProfile().getEmail()
-        );
+        String result = authRepo.setPhoto("non.esiste@email.it", "foto.jpg");
+
+        assertNull(result);
     }
+
     @Test
-    void aggiornaDatiProfilo_emailNonValida_fallisce() {
-        Utente updatedUser = new Utente();
-        updatedUser.setEmail("email-non-valida");
+    void removePhoto_successo() {
 
-        boolean result = authRepo.aggiornaDatiProfilo(email, updatedUser);
-        assertFalse(result);
-        assertNotNull(authRepo.trovaPerEmail(email));
+        authRepo.setPhoto(email, "foto.jpg");
+
+        String oldPhoto = authRepo.removePhoto(email);
+
+        assertEquals("foto.jpg", oldPhoto);
+
+        assertNull(authRepo.getProfile(email).getFoto());
     }
+
+    @Test
+    void removePhoto_senzaFoto_returnsNull() {
+
+        String oldPhoto = authRepo.removePhoto(email);
+
+        assertNull(oldPhoto);
+
+        assertNull(authRepo.getProfile(email).getFoto());
+    }
+
+    @Test
+    void removePhoto_utenteInesistente_returnsNull() {
+
+        String result = authRepo.removePhoto("non.esiste@email.it");
+
+        assertNull(result);
+    }
+
     @Test
     void usernameEsistente_returnsTrue() {
+
         Utente profile = authRepo.trovaPerEmail(email).getProfile();
+
         profile.setUsername("Alessio");
 
-        assertTrue(
-            authRepo.usernameEsistente("alessio")
-        );
-    }
-    @Test
-    void usernameNonEsistente_returnsFalse() {
-        assertFalse(
-            authRepo.usernameEsistente("usernameNuovo")
-        );
+        assertTrue(authRepo.usernameEsistente("alessio"));
     }
 
+    @Test
+    void usernameNonEsistente_returnsFalse() {
+
+        assertFalse(authRepo.usernameEsistente("usernameNuovo"));
+    }
 }
