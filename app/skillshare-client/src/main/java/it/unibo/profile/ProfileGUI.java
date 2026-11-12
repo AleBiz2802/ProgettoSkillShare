@@ -25,6 +25,12 @@ public class ProfileGUI{
             App.navigate("modify-profile");
         });
 
+        Button homeButton = new Button("Ritorna ad Home");
+
+        editButton.addClickHandler(event -> {
+            App.navigate("home");
+        });
+
         panel.add(profileView);
         panel.add(editButton);
         RootPanel.get().add(panel);
