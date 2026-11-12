@@ -20,7 +20,7 @@ import jakarta.servlet.http.Part;
 public class PhotoUploadServlet extends HttpServlet {
 
     private static final String FIELD_NAME = "foto";
-    private static final long MAX_BYTES = 10L * 1024 * 1024;
+    private static final long MAX_BYTES = PhotoStorage.MAX_BYTES;
 
     private final PhotoStorage storage;
     private final PersonalizationManager personalizationManager;
