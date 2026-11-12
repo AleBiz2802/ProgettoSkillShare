@@ -15,5 +15,5 @@ public interface AdvService extends RemoteService {
      *@throws AuthException se l'utente non è registrato
      *@throws AdvException se l'annuncio non è conforme o il profilo non ha tag
      */
-    Advert addNewAdv(Advert advert, String mailUtente) throws AuthException, AdvException;
+    Advert publish(Advert advert, String mailUtente) throws AuthException, AdvException;
 }

@@ -10,42 +10,43 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 class AdvServiceImplTest {
+    private static final String MAIL = "a@b.it";
 
     @Test
-    void addNewAdv_validRequest_delegatesToManager() throws Exception {
-        AdvAdderManager manager = mock(AdvAdderManager.class);
+    void publish_validRequest_delegatesToManager() throws Exception {
+        AdvManager manager = mock(AdvManager.class);
         Advert toPublish = new Advert();
         Advert saved = new Advert();
-        when(manager.addOnDb(toPublish, "a@b.it")).thenReturn(saved);
+        when(manager.publish(toPublish, MAIL)).thenReturn(saved);
 
         AdvServiceImpl service = new AdvServiceImpl(manager);
 
-        assertSame(saved, service.addNewAdv(toPublish, "a@b.it"));
-        verify(manager).addOnDb(toPublish, "a@b.it");
+        assertSame(saved, service.publish(toPublish, MAIL));
+        verify(manager).publish(toPublish, MAIL);
     }
 
     @Test
-    void addNewAdv_unknownUser_propagatesAuthException() throws Exception {
-        AdvAdderManager manager = mock(AdvAdderManager.class);
-        when(manager.addOnDb(any(), any()))
-                .thenThrow(new AuthException(AuthError.INVALID_CREDENTIALS));
+    void publish_unknownUser_propagatesAuthException() throws Exception {
+        AdvManager manager = mock(AdvManager.class);
+        when(manager.publish(any(), any()))
+                .thenThrow(new AuthException(AuthError.NOT_AUTHENTICATED));
 
         AdvServiceImpl service = new AdvServiceImpl(manager);
 
         assertThrows(AuthException.class, () ->
-                service.addNewAdv(new Advert(), "m"));
+                service.publish(new Advert(), "m"));
     }
 
     @Test
-    void addNewAdv_nonCompliantAdvert_propagatesAdvException() throws Exception {
-        AdvAdderManager manager = mock(AdvAdderManager.class);
-        when(manager.addOnDb(any(), any()))
+    void publish_nonCompliantAdvert_propagatesAdvException() throws Exception {
+        AdvManager manager = mock(AdvManager.class);
+        when(manager.publish(any(), any()))
                 .thenThrow(new AdvException(List.of(AdvError.TITLE_MISSING)));
 
         AdvServiceImpl service = new AdvServiceImpl(manager);
 
         AdvException thrown = assertThrows(AdvException.class, () ->
-                service.addNewAdv(new Advert(), "m"));
+                service.publish(new Advert(), MAIL));
         assertEquals(List.of(AdvError.TITLE_MISSING), thrown.getErrors());
     }
 }

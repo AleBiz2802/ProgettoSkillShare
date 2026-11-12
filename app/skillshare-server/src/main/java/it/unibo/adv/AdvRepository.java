@@ -1,79 +1,54 @@
 package it.unibo.adv;
 
 import it.unibo.DatabaseCore;
-import it.unibo.profile.Repository;
 import org.mapdb.Serializer;
 
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
-import java.util.Locale;
 import java.util.concurrent.ConcurrentMap;
+import java.util.stream.Collectors;
 
-/**
- * Repository per l'accesso agli annunci salvati sul database.
- * <p>
- * Gli annunci sono memorizzati in una mappa persistente (MapDB) che associa
- * a ogni email utente la lista dei suoi annunci. Fornisce le operazioni di
- * lettura e la normalizzazione delle email usate come chiave.
+/**Repository degli annunci su MapDB.
+ * @see AdvInterface
  */
-public class AdvRepository extends Repository implements AdvInterface {
+public class AdvRepository implements AdvInterface {
 
-    /**
-     * Restituisce la mappa persistente degli annunci, creandola se non esiste.
-     * <p>
-     * La chiave è l'email (normalizzata) dell'utente, il valore è la lista dei
-     * suoi annunci. I valori sono serializzati con la serializzazione Java,
-     * quindi {@link Advert} deve essere {@code Serializable}, e per
-     * modificare una lista già salvata occorre rimetterla nella mappa con
-     * {@code put}.
-     *
-     * @return mappa email utente, lista annunci
+    /**Restituisce la collezione degli annunci, indicizzata per identificativo.
+     * @return la collezione degli annunci
+     * @implNote L'accesso diretto alla collezione non è consentito fuori dal package. Vi si accede con i metodi pubblici
      */
-    protected ConcurrentMap<String, List<Advert>> advs() {
+    protected ConcurrentMap<String, Advert> advs() {
         return DatabaseCore.getDB()
-                .hashMap("Annunci", Serializer.STRING, Serializer.JAVA)
+                .hashMap("adverts", Serializer.STRING, Serializer.JAVA)
                 .createOrOpen();
     }
 
-    /**
-     * Normalizza un'email rimuovendo spazi e convertendo in minuscolo.
-     *
-     * @param email email da normalizzare
-     * @return <b>email</b> normalizzata oppure <br><b>null</b> se l'input è null
-     */
+    /** {@inheritDoc} */
     @Override
-    protected String normalizzaEmail(String email) {
-        if (email == null) return null;
-        return email.trim().toLowerCase(Locale.ROOT);
+    public void saveAdvert(Advert adv) {
+        if (adv == null || adv.getId() == null || adv.getId().isBlank())
+            throw new IllegalArgumentException("L'annuncio e il suo identificativo sono obbligatori");
+            // Eccezione non gestita: non dovrebbe mai accadere (AdvManager costruisce l'annuncio)
+        advs().put(adv.getId(), adv);
+        DatabaseCore.commit();
     }
 
-    /**
-     * Cerca un annuncio di un utente a partire dal titolo.
-     * <p>
-     * L'email viene normalizzata prima della ricerca. Il confronto del titolo
-     * è sensibile alle maiuscole. Gli annunci senza titolo vengono ignorati.
-     *
-     * @param email  email dell'utente autore dell'annuncio
-     * @param titolo titolo dell'annuncio da cercare
-     * @return l'annuncio trovato oppure <br><b>null</b> se l'email o il titolo sono nulli
-     *         (o l'email è vuota), l'utente non ha annunci o nessun annuncio ha quel titolo
-     */
-    public Advert findByEmail(String email, String titolo) {
-        String emailNormalizzata = normalizzaEmail(email);
+    /**{@inheritDoc}*/
+    @Override
+    public Advert searchAdvertById(String id) {
+        if (id == null) return null;
+        return advs().get(id);
+    }
 
-        if (emailNormalizzata == null || emailNormalizzata.isEmpty() || titolo == null) {
-            return null;
-        }
+    /** {@inheritDoc} */
+    @Override
+    public List<Advert> getAdvertsByAuthor(String username) {
+        if (username == null) return new ArrayList<>();
 
-        List<Advert> annunci = advs().get(emailNormalizzata);
-        if (annunci == null) {
-            return null;
-        }
-        for (Advert a : annunci) {
-            if (titolo.equals(a.getTitle())) {
-                return a;
-            }
-        }
-
-        return null;
+        return advs().values().stream()
+                .filter(adv -> username.equals(adv.getAuthor()))
+                .sorted(Comparator.comparing(Advert::getPublicationDate, Comparator.nullsLast(Comparator.reverseOrder())))
+                .collect(Collectors.toCollection(ArrayList::new)); // .toCollection(() -> new ArrayList<>())
     }
 }

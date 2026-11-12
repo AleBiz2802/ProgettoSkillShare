@@ -23,8 +23,8 @@
       <servlet-class>it.unibo.profile.PhotoUploadServlet</servlet-class>
 
       <multipart-config>
-          <max-file-size>2097152</max-file-size>
-          <max-request-size>2200000</max-request-size>
+          <max-file-size>20971520</max-file-size>
+          <max-request-size>22020096</max-request-size>
       </multipart-config>
   </servlet>
   <servlet-mapping>

@@ -14,7 +14,7 @@ import java.util.regex.Pattern;
  * <p> Invece di guardare il nome o l'estensione che sono modificabili, guarda ai primi byte e crea un UUID che non e' modificabile</p>
  */
 public class PhotoStorage {
-    public static final int MAX_BYTES = 2 * 1024 * 1024;
+    public static final int MAX_BYTES = 10 * 1024 * 1024;
 
     private static final Pattern VALID_NAME = Pattern.compile(
         "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.(png|jpg|gif|webp)$");
@@ -35,9 +35,9 @@ public class PhotoStorage {
     public String save(InputStream in) throws IOException {
         byte[] data = in.readNBytes(MAX_BYTES + 1);
         if (data.length == 0)          throw new IllegalArgumentException("File vuoto");
-        if (data.length > MAX_BYTES)   throw new IllegalArgumentException("File troppo grande");
+        if (data.length > MAX_BYTES)   throw new IllegalArgumentException(ProfileError.IMAGE_TOO_LARGE.name());
         String ext = detectExtension(data);
-        if (ext == null)               throw new IllegalArgumentException("Formato non supportato");
+        if (ext == null)               throw new IllegalArgumentException(ProfileError.IMAGE_FORMAT.name());
 
         Files.createDirectories(dir);
         String name = UUID.randomUUID() + "." + ext;
