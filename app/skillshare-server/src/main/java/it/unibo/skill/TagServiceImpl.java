@@ -13,7 +13,7 @@ import java.util.List;
  *     Verifica l'utente autenticato e delega la logica al {@link TagRepository}.
  * </p>
  */
-public class TagServiceImpl extends RemoteServiceServlet {
+public class TagServiceImpl extends RemoteServiceServlet implements TagService {
     private final TagRepository tagRepository;
 
     public TagServiceImpl() {
