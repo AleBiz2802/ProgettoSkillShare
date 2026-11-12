@@ -22,5 +22,14 @@ public interface PersonalizationService extends RemoteService {
      */
     Utente updateProfile(String bio, List<Tag> tags) throws AuthException, ProfileException, it.unibo.skill.TagException;
 
+    /**
+     * Rimuove la foto profilo dell'utente autenticato.
+     *
+     * @return il profilo aggiornato senza foto
+     * @throws AuthException    se l'utente non è autenticato
+     * @throws ProfileException se si verifica un errore del profilo
+     * @throws TagException     se si verifica un errore relativo ai tag
+     */
+    Utente removePhoto() throws AuthException, ProfileException, TagException;
 
 }
