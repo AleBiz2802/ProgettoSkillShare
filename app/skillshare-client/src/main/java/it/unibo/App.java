@@ -130,30 +130,29 @@ public class App implements EntryPoint {
 
         AuthServiceAsync auth = GWT.create(AuthService.class);
 
-        auth.currentUser(new AsyncCallback<Utente>() {
+        auth.currentUser(new AsyncCallback<>(){
 
             @Override
-            public void onSuccess(Utente user) {
+            public void onSuccess(Utente user){
 
-                if (user == null) {
+                if (user == null){
                     new LogInGUI().mostra();
                     return;
                 }
 
-                if ("personalize".equals(pagina)) {
+                if ("personalize".equals(pagina)){
                     new PersonalizeGUI().mostra();
-                } else if ("modify-profile".equals(pagina)) {
+                } else if ("modify-profile".equals(pagina)){
                     new ModifyProfileGUI().mostra();
-                } else if("view-profile".equals(pagina)){
+                } else if ("view-profile".equals(pagina)){
                     new ProfileGUI(user).mostra();
-                }
-                 else {
+                } else{
                     new HomeGUI().mostra();
                 }
             }
 
             @Override
-            public void onFailure(Throwable caught) {
+            public void onFailure(Throwable caught){
                 new LogInGUI().mostra();
             }
         });

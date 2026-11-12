@@ -21,20 +21,16 @@ public class ProfileGUI{
 
         Button editButton = new Button("Modifica profilo");
 
-        editButton.addClickHandler(event -> {
-            App.navigate("modify-profile");
-        });
+        editButton.addClickHandler(event -> App.navigate("modify-profile"));
 
         Button homeButton = new Button("Ritorna ad Home");
 
-        homeButton.addClickHandler(event -> {
-            App.navigate("home");
-        });
+        homeButton.addClickHandler(event -> App.navigate("home"));
 
         panel.add(profileView);
         panel.add(editButton);
         panel.add(homeButton);
 
         RootPanel.get().add(panel);
-    }  
+    }
 }
