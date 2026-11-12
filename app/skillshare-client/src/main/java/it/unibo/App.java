@@ -144,7 +144,10 @@ public class App implements EntryPoint {
                     new PersonalizeGUI().mostra();
                 } else if ("modify-profile".equals(pagina)) {
                     new ModifyProfileGUI().mostra();
-                } else {
+                } else if("view-profile".equals(pagina)){
+                    new ProfileGUI(user).mostra();
+                }
+                 else {
                     new HomeGUI().mostra();
                 }
             }

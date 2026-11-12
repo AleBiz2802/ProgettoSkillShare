@@ -31,7 +31,7 @@ public class HomeGUI {
 
         // Redirect to the modification page
         profileFoto.addClickHandler(event -> {
-            App.navigate("modify-profile");
+            App.navigate("view-profile");
         });
 
         
