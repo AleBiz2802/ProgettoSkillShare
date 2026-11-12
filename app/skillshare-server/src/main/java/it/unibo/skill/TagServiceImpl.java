@@ -13,7 +13,7 @@ import java.util.List;
  *     Verifica l'utente autenticato e delega la logica al {@link TagRepository}.
  * </p>
  */
-public class TagServiceImpl extends RemoteServiceServlet implements TagService {
+public class TagServiceImpl extends RemoteServiceServlet {
     private final TagRepository tagRepository;
 
     public TagServiceImpl() {
@@ -27,7 +27,6 @@ public class TagServiceImpl extends RemoteServiceServlet implements TagService {
     /**{@inheritDoc}
      * @implNote delega a {@link TagRepository#suggest(String, List)}
      */
-    @Override
     public List<Tag> suggest(String text, List<Tag> excludedTags) throws AuthException {
         if (UserSession.getEmail(getThreadLocalRequest()) == null)
             throw new AuthException(AuthError.NOT_AUTHENTICATED);
