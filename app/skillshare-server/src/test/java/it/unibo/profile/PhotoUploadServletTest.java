@@ -136,16 +136,22 @@ public class PhotoUploadServletTest {
     }
 
     @Test
+    
     void upload_invalidFile_returns400() throws Exception {
 
-        when(storage.save(any())).thenThrow(new IllegalArgumentException("Formato non supportato"));
+        when(storage.save(any())).thenThrow(new IllegalArgumentException(ProfileError.IMAGE_FORMAT.name() ));
 
         servlet.doPost(req, resp);
 
         verify(resp).setStatus(HttpServletResponse.SC_BAD_REQUEST);
 
+        assertTrue(responseBody.toString().contains("IMAGE_FORMAT"));
+
         verifyNoInteractions(manager);
+
+        verify(storage, never()).delete("old-photo.jpg");
     }
+
 
     @Test
     void upload_databaseFailure_deletesNewPhoto() throws Exception {
@@ -182,4 +188,53 @@ public class PhotoUploadServletTest {
 
         verify(storage, never()).delete("old-photo.jpg");
     }
+
+
+    @Test
+    void upload_imageTooLarge_returns413() throws Exception {
+
+        when(part.getSize()).thenReturn(10L * 1024 * 1024 + 1);
+
+        servlet.doPost(req, resp);
+
+        verify(resp).setStatus(
+            HttpServletResponse.SC_REQUEST_ENTITY_TOO_LARGE
+        );
+
+        assertTrue(
+            responseBody.toString().contains("IMAGE_TOO_LARGE")
+        );
+
+        verify(storage, never()).save(any());
+
+        verifyNoInteractions(manager);
+
+        verify(storage, never()).delete("old-photo.jpg");
+    }
+
+
+    @Test
+    void upload_storageTooLarge_returns413() throws Exception {
+
+        when(storage.save(any())).thenThrow(
+            new IllegalArgumentException(
+                ProfileError.IMAGE_TOO_LARGE.name()
+            )
+        );
+
+        servlet.doPost(req, resp);
+
+        verify(resp).setStatus(
+            HttpServletResponse.SC_REQUEST_ENTITY_TOO_LARGE
+        );
+
+        assertTrue(
+            responseBody.toString().contains("IMAGE_TOO_LARGE")
+        );
+
+        verifyNoInteractions(manager);
+
+        verify(storage, never()).delete("old-photo.jpg");
+    }
+
 }

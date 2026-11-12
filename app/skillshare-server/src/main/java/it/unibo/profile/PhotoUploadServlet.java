@@ -20,10 +20,21 @@ import jakarta.servlet.http.Part;
 public class PhotoUploadServlet extends HttpServlet {
 
     private static final String FIELD_NAME = "foto";
+    private static final long MAX_BYTES = PhotoStorage.MAX_BYTES;
 
     private final PhotoStorage storage;
     private final PersonalizationManager personalizationManager;
     private final UserAuthRepository userRepository;
+
+    private void sendProfileError( HttpServletResponse resp,ProfileError error,int status) throws IOException {
+        resp.setStatus(status);
+        resp.getWriter().write(error.name());
+    }
+
+    private void sendAuthError( HttpServletResponse resp,AuthError error,int status) throws IOException {
+        resp.setStatus(status);
+        resp.getWriter().write(error.name());
+    }
 
     public PhotoUploadServlet() {
         this(
@@ -72,8 +83,7 @@ public class PhotoUploadServlet extends HttpServlet {
         Utente loggedUser = userRepository.getProfile(email);
 
         if (loggedUser == null) {
-            resp.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-            resp.getWriter().write("ERROR: non autenticato");
+            sendAuthError(resp, AuthError.NOT_AUTHENTICATED,HttpServletResponse.SC_UNAUTHORIZED);
             return;
         }
 
@@ -93,18 +103,34 @@ public class PhotoUploadServlet extends HttpServlet {
             resp.getWriter().write("ERROR: nessun file");
             return;
         }
+        if (part.getSize() > MAX_BYTES) {
+            sendProfileError(resp,ProfileError.IMAGE_TOO_LARGE, HttpServletResponse.SC_REQUEST_ENTITY_TOO_LARGE );
+            return;
+        }
 
         String newName;
 
         try (InputStream in = part.getInputStream()) {
             newName = storage.save(in);
 
-        } catch (IllegalArgumentException e) {
-            resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-            resp.getWriter().write("ERROR: file non valido");
-            return;
+        }
+        catch (IllegalArgumentException e) {
+            ProfileError error;
 
-        } catch (IOException e) {
+            try {
+                error = ProfileError.valueOf(e.getMessage());
+            } catch (IllegalArgumentException ex) {
+                resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+                resp.getWriter().write("ERROR: file non valido");
+                return;
+            }
+
+            int status = error == ProfileError.IMAGE_TOO_LARGE? HttpServletResponse.SC_REQUEST_ENTITY_TOO_LARGE
+            : HttpServletResponse.SC_BAD_REQUEST;
+            sendProfileError(resp, error, status);
+            return;
+        }
+        catch (IOException e) {
             getServletContext().log("Errore upload foto", e);
 
             resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
@@ -119,9 +145,7 @@ public class PhotoUploadServlet extends HttpServlet {
 
         } catch (AuthException e) {
             storage.delete(newName);
-
-            resp.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-            resp.getWriter().write("ERROR: non autenticato");
+            sendAuthError(resp, AuthError.NOT_AUTHENTICATED,HttpServletResponse.SC_UNAUTHORIZED);
             return;
 
         } catch (RuntimeException e) {
@@ -159,7 +183,7 @@ public class PhotoUploadServlet extends HttpServlet {
         Utente loggedUser = userRepository.getProfile(email);
 
         if (loggedUser == null) {
-            resp.sendError(HttpServletResponse.SC_UNAUTHORIZED);
+            sendAuthError(resp, AuthError.NOT_AUTHENTICATED,HttpServletResponse.SC_UNAUTHORIZED);
             return;
         }
 
