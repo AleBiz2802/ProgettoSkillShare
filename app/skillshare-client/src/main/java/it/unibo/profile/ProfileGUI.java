@@ -27,12 +27,14 @@ public class ProfileGUI{
 
         Button homeButton = new Button("Ritorna ad Home");
 
-        editButton.addClickHandler(event -> {
+        homeButton.addClickHandler(event -> {
             App.navigate("home");
         });
 
         panel.add(profileView);
         panel.add(editButton);
+        panel.add(homeButton);
+
         RootPanel.get().add(panel);
     }  
 }
