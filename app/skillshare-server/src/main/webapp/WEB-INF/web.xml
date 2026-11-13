@@ -61,23 +61,4 @@
     <servlet-name>advertServlet</servlet-name>
     <url-pattern>/app/adv</url-pattern>
   </servlet-mapping>
-
-  <!-- Servlets di esempio -->
-  <servlet>
-    <servlet-name>greetServlet</servlet-name>
-    <servlet-class>it.unibo.example.GreetingServiceImpl</servlet-class>
-  </servlet>
-  <servlet-mapping>
-    <servlet-name>greetServlet</servlet-name>
-    <url-pattern>/app/greet</url-pattern>
-  </servlet-mapping>
-
-  <servlet>
-    <servlet-name>ingredentiServlet</servlet-name>
-    <servlet-class>it.unibo.example.IngredientiServiceImpl</servlet-class>
-  </servlet>
-  <servlet-mapping>
-    <servlet-name>ingredentiServlet</servlet-name>
-    <url-pattern>/app/ingredienti</url-pattern>
-  </servlet-mapping>
 </web-app>
