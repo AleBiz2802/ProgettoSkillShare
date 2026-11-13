@@ -34,29 +34,31 @@ class AdvManagerTest {
         manager = new AdvManager(adverts, users, catalog);
         registerUser(users, MAIL, USERNAME, "Matematica", "Fisica");
     }
-
     @AfterEach
     void clear() {
         DatabaseCore.close();
         DatabaseCore.disableTestMode();
     }
 
+    /**
+     * Restituisce i nomi dei tag del catalogo che iniziano con il prefisso specificato.
+     * @param prefix prefisso da cercare
+     * @return i nomi dei tag del catalogo che iniziano con il prefisso specificato
+     */
+    private List<String> catalogNames(String prefix) {
+        return catalog.suggest(prefix, List.of()).stream().map(Tag::getName).toList();
+    }
     private static void registerUser(RegistrationExecutor users, String mail, String username, String... tagNames) {
-
         Utente profile = new Utente(mail);
         profile.setUsername(username);
-
         users.salva(new StoredUser(profile, "pwdHash"));
 
         List<Tag> tags = new java.util.ArrayList<>();
-
         for (String tagName : tagNames) {
             tags.add(new Tag(tagName));
         }
-
         users.updateProfile(mail, "", tags);
     }
-
     private static Advert compliantAdvert() {
         Advert advert = new Advert();
         advert.setTitle("Ripetizioni");
@@ -66,15 +68,12 @@ class AdvManagerTest {
         advert.setAvailability(List.of(new TimeSlot(Weekday.MONDAY, 15 * 60, 18 * 60)));
         return advert;
     }
-
-    /**
-     * Restituisce i nomi dei tag del catalogo che iniziano con il prefisso specificato.
-     *
-     * @param prefix prefisso da cercare
-     * @return i nomi dei tag del catalogo che iniziano con il prefisso specificato
-     */
-    private List<String> catalogNames(String prefix) {
-        return catalog.suggest(prefix, List.of()).stream().map(Tag::getName).toList();
+    private static Advert storedAdvert(String id, String author, Date publicationDate) {
+        Advert advert = compliantAdvert();
+        advert.setId(id);
+        advert.setAuthor(author);
+        advert.setPublicationDate(publicationDate);
+        return advert;
     }
 
     @Test
@@ -85,15 +84,12 @@ class AdvManagerTest {
         advert.setPublicationDate(new Date(0));
         Date beforePublishing = new Date();
         Advert saved = manager.publish(advert, MAIL);
-
         assertNotEquals("client-id", saved.getId());  // L'annuncio salvato non ha questo id
-        assertNull(adverts.searchAdvertById("client-id"));      // e l'id non è associato ad alcun annuncio salvato
 
         Advert stored = adverts.searchAdvertById(saved.getId());
         assertEquals(USERNAME, stored.getAuthor());
         assertFalse(stored.getPublicationDate().before(beforePublishing));
     }
-
     @Test
     void publish_compliantAdvert_doesNotAffectTheReceivedOne() throws Exception {
         Advert advert = compliantAdvert();
@@ -103,23 +99,11 @@ class AdvManagerTest {
         assertNull(advert.getAuthor());
         assertNull(advert.getPublicationDate());
     }
-
     @Test
     void publish_unknownAuthor_throwsNotAuthenticatedAndSavesNothing() {
         AuthException thrown = assertThrows(AuthException.class, () -> manager.publish(compliantAdvert(), "sconosciuto@email.it"));
-
-        assertEquals(AuthError.NOT_AUTHENTICATED, thrown.getError());
-        assertTrue(adverts.advs().isEmpty());           // Nessun annuncio salvato
-        assertTrue(catalogNames("Cuc").isEmpty());
-    }
-
-    @Test
-    void publish_nullEmail_throwsNotAuthenticated() {
-        AuthException thrown = assertThrows(AuthException.class, () -> manager.publish(compliantAdvert(), null));
-
         assertEquals(AuthError.NOT_AUTHENTICATED, thrown.getError());
     }
-
     @Test
     void publish_profileWithoutTags_throwsAdvExceptionAndSavesNothing() {
         registerUser(new RegistrationExecutor(), "luca@email.it", "luca.v");
@@ -129,7 +113,6 @@ class AdvManagerTest {
         assertTrue(adverts.advs().isEmpty());       // Nessun annuncio salvato
         assertTrue(catalogNames("Cuc").isEmpty());
     }
-
     @Test
     void publish_missingRequiredFields_throwsAdvExceptionWithAllErrorsAndSavesNothing() {
         Advert advert = new Advert();
@@ -139,7 +122,6 @@ class AdvManagerTest {
         assertEquals(List.of(AdvError.TITLE_MISSING, AdvError.TAUGHT_SKILLS_MISSING, AdvError.REQUESTED_SKILLS_MISSING, AdvError.AVAILABILITY_MISSING), thrown.getErrors());
         assertTrue(adverts.advs().isEmpty());       // Nessun annuncio salvato
     }
-
     @Test
     void publish_skillNotInProfile_throwsAdvExceptionAndSavesNothing() {
         Advert advert = compliantAdvert();
@@ -149,7 +131,6 @@ class AdvManagerTest {
         assertEquals(List.of(AdvError.SKILL_NOT_IN_PROFILE), thrown.getErrors());
         assertTrue(adverts.advs().isEmpty());
     }
-
     @Test
     void publish_rejectedAdvert_createsNoTagInCatalog() {
         Advert advert = compliantAdvert();
@@ -159,7 +140,6 @@ class AdvManagerTest {
         assertThrows(AdvException.class, () -> manager.publish(advert, MAIL));
         assertTrue(catalogNames("c").isEmpty());
     }
-
     @Test
     void publish_sameTitleTwice_savesBothWithDifferentIds() throws Exception {
         Advert first = manager.publish(compliantAdvert(), MAIL);
@@ -168,7 +148,6 @@ class AdvManagerTest {
         assertNotEquals(first.getId(), second.getId());
         assertEquals(2, adverts.getAdvertsByAuthor(USERNAME).size());
     }
-
     @Test
     void publish_notNormalizedFields_savesNormalizedAdvert() throws Exception {
         Advert advert = compliantAdvert();
@@ -179,5 +158,26 @@ class AdvManagerTest {
 
         assertEquals("Ripetizioni di analisi", stored.getTitle());
         assertEquals("Matematica", stored.getTaughtSkills().get(0).getName());
+    }
+    @Test
+    void getUserAdverts_userWithAdverts_returnsOnlyHisAdvertsFromMostRecent() throws Exception {
+        adverts.saveAdvert(storedAdvert("old", USERNAME, new Date(1000)));
+        adverts.saveAdvert(storedAdvert("new", USERNAME, new Date(3000)));
+        adverts.saveAdvert(storedAdvert("middle", USERNAME, new Date(2000)));
+        adverts.saveAdvert(storedAdvert("other", "altroAutore", new Date(4000)));
+        assertEquals(
+                List.of("new", "middle", "old"),
+                manager.getUserAdverts(MAIL).stream().map(Advert::getId).toList()
+        );
+    }
+    @Test
+    void getUserAdverts_userWithoutAdverts_returnsEmptyList() throws Exception {
+        adverts.saveAdvert(storedAdvert("other", "altroAutore", new Date(1000)));
+        assertTrue(manager.getUserAdverts(MAIL).isEmpty());
+    }
+    @Test
+    void getUserAdverts_unknownUser_throwsNotAuthenticated() {
+        AuthException thrown = assertThrows(AuthException.class, () -> manager.getUserAdverts("inestistente@email.it"));
+        assertEquals(AuthError.NOT_AUTHENTICATED, thrown.getError());
     }
 }

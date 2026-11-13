@@ -3,7 +3,6 @@ package it.unibo.adv;
 import it.unibo.profile.AuthError;
 import it.unibo.profile.AuthException;
 import it.unibo.profile.AuthenticationInterface;
-import it.unibo.profile.StoredUser;
 import it.unibo.profile.Utente;
 import it.unibo.skill.Tag;
 import it.unibo.skill.TagException;
@@ -15,7 +14,8 @@ import java.util.UUID;
 
 /**Gestisce la pubblicazione degli annunci.
  * <p>
- *     Verifica l'autore, valida l'annuncio con {@link AdvValidator}, crea nel catalogo i tag della controprestazione e salva l'annuncio tramite {@link AdvInterface}.
+ *     Valida l'annuncio con {@link AdvValidator}; <br>
+ *     crea nel catalogo i tag della controprestazione e salva l'annuncio tramite {@link AdvInterface}.
  * </p>
  */
 public class AdvManager {
@@ -45,11 +45,7 @@ public class AdvManager {
      * @implNote Con la pubblicazione rifiutata non viene salvato né l'annuncio né alcun tag.
      */
     public Advert publish(Advert advert, String email) throws AuthException, AdvException {
-        StoredUser user = users.trovaPerEmail(email);
-        if (user == null)                               // verifica di esistenza dell'utente e autenticazione
-            throw new AuthException(AuthError.NOT_AUTHENTICATED);
-
-        Utente author = user.getProfile();
+        Utente author = users.requireProfile(email);    // verifica di esistenza dell'utente e autenticazione
         List<Tag> authorTags = author.getTag();
         if (authorTags == null || authorTags.isEmpty()) // verifica dei tag del profilo autore
             throw new AdvException(List.of(AdvError.NO_PROFILE_TAGS));
@@ -66,6 +62,15 @@ public class AdvManager {
 
         adverts.saveAdvert(compliantAdvert);
         return compliantAdvert;
+    }
+
+    /**Restituisce gli annunci di un utente.
+     * @param email email dell'utente autore
+     * @return gli annunci dell'utente, ordinati dal più recente; <br> lista vuota se non ne ha pubblicati
+     * @throws AuthException con {@link AuthError#NOT_AUTHENTICATED} se l'email è {@code null} o l'utente non esiste
+     */
+    public List<Advert> getUserAdverts(String email) throws AuthException {
+        return adverts.getAdvertsByAuthor(users.requireProfile(email).getUsername());
     }
 
     /**Inserisce i tag della controprestazione nel catalogo dei tag.
