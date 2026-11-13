@@ -2,6 +2,7 @@ package it.unibo;
 
 import com.google.gwt.core.client.EntryPoint;
 import com.google.gwt.core.client.GWT;
+import com.google.gwt.dom.client.StyleInjector;
 import com.google.gwt.user.client.History;
 import com.google.gwt.user.client.rpc.AsyncCallback;
 import com.google.gwt.user.client.Window;
@@ -14,6 +15,8 @@ public class App implements EntryPoint {
 
     @Override
     public void onModuleLoad() {
+        StyleInjector.inject(AppResources.INSTANCE.css().getText(), true);
+
         // Gestisce il cambio di pagina tramite History
         History.addValueChangeHandler(event -> {
             Route newPage = Route.fromToken(event.getValue());

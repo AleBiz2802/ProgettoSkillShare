@@ -1,6 +1,7 @@
 package it.unibo.skill;
 
 import com.google.gwt.core.client.GWT;
+import com.google.gwt.dom.client.StyleInjector;
 import com.google.gwt.event.dom.client.KeyCodes;
 import com.google.gwt.event.logical.shared.ValueChangeEvent;
 import com.google.gwt.event.logical.shared.ValueChangeHandler;
@@ -30,6 +31,10 @@ public class TagSection extends Composite implements HasValue<List<Tag>>{
     private static final String GENERIC_ERROR = "Si è verificato un errore, riprova più tardi";
     private static final String DUPLICATE_ERROR = "Tag già presente";
     private static final String NOT_EXISTING_ERROR = "Scegli uno dei tag esistenti";
+
+    static {
+        StyleInjector.inject(TagResources.INSTANCE.css().getText());
+    }
 
     private final TagServiceAsync tagService = GWT.create(TagService.class);
     private final boolean onlyExistingTags;
