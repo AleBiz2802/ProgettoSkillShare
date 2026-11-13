@@ -1,7 +1,10 @@
 :root {
 	--color-dark-green: #052610;
 	--color-light-green: #ace5ba;
-
+	--color-alert: #b3261e;
+	--color-alert-light: #ffd9d4;
+	--color-grid: #d0d7d2;
+	--color-grid-light: #e8ece9;
 }
 
 
@@ -53,6 +56,226 @@ h1 {
 
 .tag-section-error {
 	color: red;
+}
+
+/*-------- TIMESLOT CALENDAR (tsc): usata anche dall'editor --------*/
+/* Il widget si adatta alla larghezza del contenitore (container queries in fondo alla sezione), non a quella della finestra */
+.tsc {
+	container-type: inline-size;
+	width: 100%;
+}
+
+.tsc-scroll {
+	position: relative;
+	border: 1px solid var(--color-grid);
+}
+
+.tsc-grid {
+	--tsc-axis: 28px;
+	display: grid;
+	grid-template-columns: var(--tsc-axis) repeat(7, minmax(0, 1fr));
+}
+
+/* Intestazione fissa in cima alla vista che scorre */
+.tsc-corner-cell,
+.tsc-dayname {
+	position: sticky;
+	top: 0;
+	z-index: 6;
+	box-sizing: border-box;
+	padding: 4px 0;
+	background: #fff;
+	border-bottom: 1px solid var(--color-grid);
+	font-weight: bold;
+	text-align: center;
+}
+
+.tsc-dayname {
+	border-left: 1px solid var(--color-grid);
+}
+
+.tsc-dayname-short {
+	display: none;
+}
+
+.tsc-hour-label {
+	position: relative;
+	top: -7px;
+	box-sizing: border-box;
+	padding-right: 6px;
+	color: #666;
+	font-size: 11px;
+	line-height: 14px;
+	text-align: right;
+}
+
+.tsc-day {
+	position: relative;
+	border-left: 1px solid var(--color-grid);
+}
+.tsc-lines {
+	pointer-events: none;
+}
+.tsc-hour-cell {
+	box-sizing: border-box;
+	border-top: 1px solid var(--color-grid);
+	background-image: linear-gradient(to bottom, transparent calc(50% - 1px), var(--color-grid-light) calc(50% - 1px), var(--color-grid-light) 50%, transparent 50%);
+}
+
+.tsc-slot {
+	position: absolute;
+	z-index: 1;
+	box-sizing: border-box;
+	min-height: 14px;
+	overflow: hidden;
+	border: 1px solid var(--color-dark-green);
+	border-radius: 4px;
+	background: var(--color-light-green);
+	color: var(--color-dark-green);
+	font-size: 11px;
+	line-height: 12px;
+}
+
+/* Fascia più breve del minimo ammesso */
+.tsc-slot-short {
+	border: 1px dashed var(--color-alert);
+	background: var(--color-alert-light);
+	color: var(--color-alert);
+}
+
+.tsc-slot-body {
+	position: absolute;
+	top: 0;
+	right: 0;
+	bottom: 0;
+	left: 0;
+	padding: 1px 2px 0 3px;
+	overflow: hidden;
+	white-space: normal;
+	-webkit-user-select: none;
+	user-select: none;
+}
+
+/* Adattamento alla larghezza del widget */
+@container (max-width: 520px) {
+	.tsc-grid {
+		--tsc-axis: 24px;
+	}
+
+	.tsc-hour-label {
+		padding-right: 4px;
+		font-size: 10px;
+	}
+
+	.tsc-slot {
+		font-size: 10px;
+		line-height: 11px;
+	}
+}
+
+@container (max-width: 360px) {
+	.tsc-grid {
+		--tsc-axis: 20px;
+	}
+
+	.tsc-hour-label {
+		padding-right: 2px;
+		font-size: 9px;
+	}
+
+	.tsc-dayname-long {
+		display: none;
+	}
+
+	.tsc-dayname-short {
+		display: inline;
+	}
+}
+
+/*-------- TIMESLOT EDITOR (tse): --------*/
+/* tse-edit sta sulla radice del calendario */
+
+.tse-edit .tsc-scroll {
+	max-height: 480px;
+	overflow-y: auto;
+}
+
+.tse-edit .tsc-day {
+	cursor: crosshair;
+}
+
+.tse-edit .tsc-slot-body {
+	cursor: grab;
+}
+
+.tse-slot-dragging {
+	z-index: 4;
+	opacity: 0.85;
+	box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+}
+
+.tse-handle {
+	position: absolute;
+	right: 0;
+	left: 0;
+	z-index: 1;
+	height: 5px;
+	cursor: ns-resize;
+}
+
+.tse-handle-top {
+	top: 0;
+}
+
+.tse-handle-bottom {
+	bottom: 0;
+}
+
+.tse-slot-remove {
+	position: absolute;
+	top: 0;
+	right: 0;
+	z-index: 2;
+	width: 14px;
+	height: 14px;
+	padding: 0;
+	border: 0;
+	background: transparent;
+	color: orangered;
+	font-size: 12px;
+	line-height: 12px;
+	cursor: pointer;
+	opacity: 0;
+}
+.tsc-slot:hover .tse-slot-remove,
+.tse-slot-remove:focus {
+	opacity: 1;
+	font-weight: 1000;
+}
+/* Durante un gesto il cursore resta quello del gesto anche fuori dalla fascia */
+.tse-drag-create,
+.tse-drag-create *,
+.tse-drag-move,
+.tse-drag-move *,
+.tse-drag-resize,
+.tse-drag-resize * {
+	-webkit-user-select: none;
+	user-select: none;
+}
+
+.tse-drag-create,
+.tse-drag-create * {
+	cursor: crosshair !important;
+}
+
+.tse-drag-move,
+.tse-drag-move * {
+	cursor: grabbing !important;
+}
+
+.tse-drag-resize,
+.tse-drag-resize * {
+	cursor: ns-resize !important;
 }
 
 /** Set ids using widget.getElement().setId("idOfElement") */
