@@ -3,8 +3,10 @@ package it.unibo.profile;
 
 import com.google.gwt.user.client.ui.*;
 import it.unibo.App;
+import it.unibo.Page;
+import it.unibo.Route;
 
-public class ProfileGUI{
+public class ProfileGUI implements Page {
 
      private final Utente currentUser;
 
@@ -12,7 +14,8 @@ public class ProfileGUI{
         this.currentUser = currentUser;
     }
 
-    public void mostra(){
+    @Override
+    public void show() {
         RootPanel.get().clear();
 
         VerticalPanel panel = new VerticalPanel();
@@ -21,11 +24,11 @@ public class ProfileGUI{
 
         Button editButton = new Button("Modifica profilo");
 
-        editButton.addClickHandler(event -> App.navigate("modify-profile"));
+        editButton.addClickHandler(event -> App.navigate(Route.MODIFY_PROFILE));
 
         Button homeButton = new Button("Ritorna ad Home");
 
-        homeButton.addClickHandler(event -> App.navigate("home"));
+        homeButton.addClickHandler(event -> App.navigate(Route.HOME));
 
         panel.add(profileView);
         panel.add(editButton);

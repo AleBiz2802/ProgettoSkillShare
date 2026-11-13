@@ -4,12 +4,15 @@ import com.google.gwt.core.client.GWT;
 import com.google.gwt.user.client.rpc.AsyncCallback;
 import com.google.gwt.user.client.ui.*;
 import it.unibo.App;
+import it.unibo.Page;
+import it.unibo.Route;
 
-public class HomeGUI{
+public class HomeGUI implements Page {
     /** Servizio RPC usato per comunicare con il server */
     private final AuthServiceAsync authService = GWT.create(AuthService.class);
 
-    public void mostra(){
+    @Override
+    public void show() {
         // Pulisce il contenuto corrente della pagina
         RootPanel.get().clear();
         HTML title = new HTML("<h1>Benvenuto: </h1>");
@@ -18,9 +21,9 @@ public class HomeGUI{
 
         ProfilePhoto profileFoto = new ProfilePhoto();
         profileFoto.addStyleName("profile-logo");
-        profileFoto.addClickHandler(event -> {
-            App.navigate("view-profile");
-        });
+        profileFoto.addClickHandler(
+                event -> App.navigate(Route.VIEW_PROFILE)
+        );
 
         Label resultMessage = new Label();
         VerticalPanel mainPanel = new VerticalPanel();
@@ -35,7 +38,6 @@ public class HomeGUI{
              * Metodo eseguito quando la chiamata RPC non va a buon fine
              * @param caught errore restituito dalla chiamata asincrona
              */
-
             @Override
             public void onFailure(Throwable caught){
                 if (App.redirectIfSessionExpired(caught)){
@@ -55,7 +57,7 @@ public class HomeGUI{
             @Override
             public void onSuccess(Utente user){
                 if (user == null){
-                    App.navigate("login");
+                    App.navigate(Route.LOGIN);
                     return;
                 }
                 title.setHTML("<h1>Benvenuto: </h1>" + user.getEmail());
@@ -68,9 +70,7 @@ public class HomeGUI{
 
                 @Override
                 public void onFailure(Throwable caught){
-                    if (App.redirectIfSessionExpired(caught)){
-                        return;
-                    }
+                    if (App.redirectIfSessionExpired(caught)) return;
 
                     if (caught instanceof AuthException authException){
                         resultMessage.setText("Errore durante il logout: " + authException.getError().getMessage());
@@ -81,7 +81,7 @@ public class HomeGUI{
 
                 @Override
                 public void onSuccess(Void result){
-                    new LogInGUI().mostra();
+                    App.navigate(Route.LOGIN);
                 }
             });
         });
