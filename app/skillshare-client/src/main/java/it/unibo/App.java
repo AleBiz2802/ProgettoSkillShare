@@ -9,56 +9,39 @@ import com.google.gwt.user.client.Window;
 import it.unibo.profile.*;
 
 public class App implements EntryPoint {
-
-    private static final String LOGIN_PAGE = "login";
     private static HasChanges formListener;
-    private static String currentPage;
-
+    private static Route currentPage;
 
     @Override
     public void onModuleLoad() {
-
         // Gestisce il cambio di pagina tramite History
         History.addValueChangeHandler(event -> {
-
-            String newPage = event.getValue();
-
-            if (newPage.equals(currentPage)) {
+            Route newPage = Route.fromToken(event.getValue());
+            if (newPage == currentPage)
                 return;
-            }
-
             if (formListener != null && formListener.hasPendingChanges()) {
-
                 boolean confirmed = Window.confirm("Ci sono modifiche non salvate. Vuoi uscire senza salvarle?");
-
                 if (!confirmed) {
-                    History.newItem(currentPage, false);
+                    History.newItem(currentPage.token(), false);
                     return;
                 }
             }
-
             clearFormListener();
             currentPage = newPage;
+
             mostraPagina(newPage);
         });
-
-
         // Avvisa l'utente se chiude o aggiorna la pagina con modifiche non salvate
         Window.addWindowClosingHandler(event -> {
-            if (formListener != null && formListener.hasPendingChanges()) {
+            if (formListener != null && formListener.hasPendingChanges())
                 event.setMessage("Ci sono modifiche non salvate. Vuoi uscire senza salvarle?");
-            }
         });
-
-
-        // Gestisce anche il refresh
-        currentPage = History.getToken();
+        currentPage = Route.fromToken(History.getToken());
         mostraPagina(currentPage);
     }
 
     /**
      * Registra il modulo attualmente aperto
-     *
      * @param form modulo da controllare
      */
     public static void setFormListener(HasChanges form) {
@@ -72,35 +55,25 @@ public class App implements EntryPoint {
         formListener = null;
     }
 
-
     /**
      * Naviga alla pagina richiesta, chiedendo conferma
      * se il modulo attivo contiene modifiche non salvate.
      *
      * @param page pagina di destinazione
      */
-    public static void navigate(String page) {
-
-        if (page.equals(currentPage)) {
+    public static void navigate(Route page) {
+        if (page == currentPage)
             return;
-        }
-
         if (formListener != null && formListener.hasPendingChanges()) {
-
             boolean confirmed = Window.confirm("Ci sono modifiche non salvate. Vuoi uscire senza salvarle?");
-
-            if (!confirmed) {
-                return;
-            }
+            if (!confirmed) return;
         }
-
         clearFormListener();
         currentPage = page;
 
-        History.newItem(page, false);
+        History.newItem(page.token(), false);
         mostraPagina(page);
     }
-
 
     /**
      * Verifica se una chiamata RPC è fallita perché
@@ -112,49 +85,41 @@ public class App implements EntryPoint {
      */
     public static boolean redirectIfSessionExpired(Throwable caught) {
         if (caught instanceof AuthException authException && authException.getError() == AuthError.NOT_AUTHENTICATED) {
-            navigate(LOGIN_PAGE);
+            navigate(Route.LOGIN);
             return true;
         }
-
         return false;
     }
 
-
-    private static void mostraPagina(String pagina) {
-
-
-        if ("login".equals(pagina)) {
-            new LogInGUI().mostra();
+    private static void mostraPagina(Route pagina) {
+        if (!pagina.requiresLogin()) {
+            pagina.create(null).show();
             return;
         }
-
         AuthServiceAsync auth = GWT.create(AuthService.class);
-
         auth.currentUser(new AsyncCallback<>(){
-
             @Override
             public void onSuccess(Utente user){
-
-                if (user == null){
-                    new LogInGUI().mostra();
-                    return;
-                }
-
-                if ("personalize".equals(pagina)){
-                    new PersonalizeGUI().mostra();
-                } else if ("modify-profile".equals(pagina)){
-                    new ModifyProfileGUI().mostra();
-                } else if ("view-profile".equals(pagina)){
-                    new ProfileGUI(user).mostra();
-                } else{
-                    new HomeGUI().mostra();
-                }
+                if (user == null)
+                    showLogin();
+                else
+                    pagina.create(user).show();
             }
-
             @Override
             public void onFailure(Throwable caught){
-                new LogInGUI().mostra();
+                showLogin();
             }
         });
+    }
+
+    /**
+     * Mostra il login al posto della pagina richiesta, allineando pagina corrente e token dell'URL:
+     * dopo l'accesso, {@link #navigate(Route)} verso la pagina richiesta non viene scartata
+     * perché già considerata corrente.
+     */
+    private static void showLogin() {
+        currentPage = Route.LOGIN;
+        History.replaceItem(Route.LOGIN.token(), false);
+        Route.LOGIN.create(null).show();
     }
 }

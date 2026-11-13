@@ -8,6 +8,8 @@ import com.google.gwt.user.client.rpc.AsyncCallback;
 import com.google.gwt.user.client.ui.*;
 
 import it.unibo.App;
+import it.unibo.Page;
+import it.unibo.Route;
 
 import it.unibo.skill.Tag;
 
@@ -22,46 +24,36 @@ import it.unibo.skill.Tag;
  * @implNote Foto viene spedito al server con {@code PhotoUploadServlet} mentre la bio e le competenze attraverso il {@link PersonalizationService}.
  * This decision is made because the service cannot transfer a file to the server
  */
-public class PersonalizeGUI {
+public class PersonalizeGUI implements Page {
     private final PersonalizationServiceAsync personalizationService = GWT.create(PersonalizationService.class);
     private List<Tag> tempTag = new ArrayList<Tag>();
 
     private void inviaDatiProfilo(TextBox bioField, Button salvaDati, Label resultMessage) {
-
         personalizationService.updateProfile(bioField.getText().trim(), new ArrayList<>(tempTag), new AsyncCallback<Utente>() {
-
             @Override
             public void onSuccess(Utente updatedUser) {
                 resultMessage.setText("Modifiche effettuate con successo!");
-                App.navigate("home");
+                App.navigate(Route.HOME);
             }
-
             @Override
             public void onFailure(Throwable caught) {
                 salvaDati.setEnabled(true);
-
-                if (App.redirectIfSessionExpired(caught)) {
+                if (App.redirectIfSessionExpired(caught))
                     return;
-                }
-
                 if (caught instanceof ProfileException profileException) {
-
                     if (profileException.getError() == ProfileError.BIO_TOO_LONG) {
                         resultMessage.setText("La biografia supera i 500 caratteri");
                         return;
                     }
-
                     if (profileException.getError() == ProfileError.DUPLICATE_TAGS) {
                         resultMessage.setText("Sono presenti competenze duplicate");
                         return;
                     }
                 }
-
                 if (caught instanceof it.unibo.skill.TagException) {
                     resultMessage.setText("Una delle competenze inserite non è valida");
                     return;
                 }
-
                 resultMessage.setText("Si e' verificato un errore, riprova piu' tardi");
             }
         });
@@ -76,11 +68,11 @@ public class PersonalizeGUI {
                 return true;
             }
         }
-
         return false;
     }
 
-    public void mostra() {
+    @Override
+    public void show() {
         RootPanel.get().clear();
 
         HTML title = new HTML("<h1>Benvenuto</h1>");
@@ -168,7 +160,6 @@ public class PersonalizeGUI {
             }
         });
 
-
         //Pannello principale della pagina
         VerticalPanel mainPanel = new VerticalPanel();
         mainPanel.setSpacing(10);
@@ -192,7 +183,6 @@ public class PersonalizeGUI {
         mainPanel.add(resultMessage);
 
         RootPanel.get().add(mainPanel);
-
     }
 }
 

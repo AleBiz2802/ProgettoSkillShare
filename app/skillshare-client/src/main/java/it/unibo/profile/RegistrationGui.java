@@ -2,14 +2,9 @@ package it.unibo.profile;
 
 import com.google.gwt.core.client.GWT;
 import com.google.gwt.user.client.rpc.AsyncCallback;
-import com.google.gwt.user.client.ui.Button;
-import com.google.gwt.user.client.ui.HTML;
-import com.google.gwt.user.client.ui.Label;
-import com.google.gwt.user.client.ui.PasswordTextBox;
-import com.google.gwt.user.client.ui.RootPanel;
-import com.google.gwt.user.client.ui.TextBox;
-import com.google.gwt.user.client.ui.VerticalPanel;
+import com.google.gwt.user.client.ui.*;
 import it.unibo.App;
+import it.unibo.Page;
 
 /**
  * Gestisce la schermata registrazione dell'utente
@@ -18,15 +13,12 @@ import it.unibo.App;
  * e dell'invio della richiesta di registrazione al server tramite AuthService
  * </p>
  */
-public class RegistrationGui {
-
-    /**
-     * Servizio RPC usato per comunicare con il server
-     */
+public class RegistrationGui implements Page{
+    /** Servizio RPC usato per comunicare con il server */
     private final AuthServiceAsync authService = GWT.create(AuthService.class);
 
-    public void mostra() {
-
+    @Override
+    public void show(){
         // Pulisce il contenuto corrente della pagina
         RootPanel.get().clear();
 
@@ -88,9 +80,7 @@ public class RegistrationGui {
 
         // Gestisce il tentativo di registrazione
         registerButton.addClickHandler(event -> {
-
             boolean valid = true;
-
             // Pulisce eventuali messaggi precedenti
             emailError.setText("");
             usernameError.setText("");
@@ -103,72 +93,55 @@ public class RegistrationGui {
             String password = passwordField.getText();
             String confirmPassword = confirmPasswordField.getText();
 
-            // Vari controlli e validazioni di email, username e password
-            if (!CredentialValidator.isValidEmail(email)) {
+            // Controlli e validazioni di email, username e password
+            if (!CredentialValidator.isValidEmail(email)){
                 emailError.setText("Email non valida");
                 valid = false;
             }
-            if (!CredentialValidator.isValidUsername(username)) {
+            if (!CredentialValidator.isValidUsername(username)){
                 emailError.setText("Username non valida");
                 valid = false;
             }
-
-            if (!CredentialValidator.isCompliantPassword(password)) {
+            if (!CredentialValidator.isCompliantPassword(password)){
                 passwordError.setText("La password deve avere almeno 8 caratteri e un carattere speciale");
                 valid = false;
             }
-
-            if (!CredentialValidator.passwordsMatch(password, confirmPassword)) {
+            if (!CredentialValidator.passwordsMatch(password, confirmPassword)){
                 confirmPasswordError.setText("Le password non coincidono");
                 valid = false;
             }
-
             // Se i dati non sono validi, interrompe la registrazione
-            if (!valid) {
-                return;
-            }
+            if (!valid) return;
 
             // Disabilita il bottone durante la chiamata al server
             registerButton.setEnabled(false);
             resultMessage.setText("Registrazione in corso...");
 
-            authService.register(email, password, username, new AsyncCallback<Utente>() {
-                        /** Metodo eseguito quando la chiamata RPC non va a buon fine
-                         *
-                         * @param caught  errore restituito dalla chiamata asincrona
-                         */
+            authService.register(email, password, username, new AsyncCallback<Utente>(){
+                /** Metodo eseguito quando la chiamata RPC non va a buon fine
+                 * @param caught  errore restituito dalla chiamata asincrona
+                 */
+                @Override
+                public void onFailure(Throwable caught){
+                    if (App.redirectIfSessionExpired(caught)) return;
+                    registerButton.setEnabled(true);
 
-                        @Override
-                        public void onFailure(Throwable caught) {
-                            if (App.redirectIfSessionExpired(caught)) {
-                                return;
-                            }
+                    if (caught instanceof AuthException authException)
+                        resultMessage.setText("Registrazione fallita: " + authException.getError().getMessage());
+                    else resultMessage.setText("Registrazione fallita: si è verificato un errore, riprova più tardi");
+                }
 
-                            registerButton.setEnabled(true);
-
-                            if (caught instanceof AuthException authException) {
-                                resultMessage.setText("Registrazione fallita: " + authException.getError().getMessage());
-                            } else {
-                                resultMessage.setText("Registrazione fallita: si è verificato un errore, riprova più tardi");
-                            }
-                        }
-
-
-                        /**
-                         * Metodo eseguito quando la chiamata RPC va a buon fine
-                         *
-                         * @param user utente restituito dal server
-                         */
-                        @Override
-                        public void onSuccess(Utente user) {
-                            resultMessage.setText("Registrazione riuscita: " + user.getEmail());
-                        }
-                    }
-            );
+                /**
+                 * Metodo eseguito quando la chiamata RPC va a buon fine
+                 * @param user utente restituito dal server
+                 */
+                @Override
+                public void onSuccess(Utente user){
+                    resultMessage.setText("Registrazione riuscita: " + user.getEmail());
+                }
+            });
         });
         // Il collegamento alla schermata di login verrà aggiunto quando sarà disponibile LoginGui
-        loginButton.addClickHandler(event -> {
-            new LogInGUI().mostra();
-        });
+        loginButton.addClickHandler(event -> new LogInGUI().show());
     }
 }
