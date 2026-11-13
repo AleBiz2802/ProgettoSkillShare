@@ -59,9 +59,7 @@ public class App implements EntryPoint {
     }
 
     /**
-     * Naviga alla pagina richiesta, chiedendo conferma
-     * se il modulo attivo contiene modifiche non salvate.
-     *
+     * Naviga alla pagina richiesta, chiedendo conferma se il modulo attivo contiene modifiche non salvate.
      * @param page pagina di destinazione
      */
     public static void navigate(Route page) {
@@ -79,9 +77,7 @@ public class App implements EntryPoint {
     }
 
     /**
-     * Verifica se una chiamata RPC è fallita perché
-     * l'utente non è più autenticato.
-     *
+     * Verifica se una chiamata RPC è fallita perché l'utente non è più autenticato.
      * @param caught eccezione ricevuta dalla chiamata RPC
      * @return true se l'utente viene reindirizzato al login,
      * false se l'errore non riguarda l'autenticazione
