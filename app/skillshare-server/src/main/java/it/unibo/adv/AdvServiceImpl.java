@@ -4,7 +4,11 @@ package it.unibo.adv;
 import com.google.gwt.user.server.rpc.jakarta.RemoteServiceServlet;
 import it.unibo.profile.AuthException;
 import it.unibo.profile.UserAuthRepository;
+import it.unibo.profile.UserSession;
 import it.unibo.skill.TagRepository;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Implementazione server del servizio di accesso agli annunci.
@@ -34,10 +38,18 @@ public class AdvServiceImpl extends RemoteServiceServlet implements AdvService {
     }
 
     /**{@inheritDoc}
-     * @implNote delega direttamente a {@link AdvManager#publish(Advert, String)} la logica di pubblicazione.
+     * @implNote legge l'email dell'utente con {@link UserSession#getEmail} e delega a {@link AdvManager#publish(Advert, String)} la logica di pubblicazione.
      */
     @Override
-    public Advert publish(Advert advert, String mailUtente) throws AuthException, AdvException {
-        return manager.publish(advert, mailUtente);
+    public Advert publish(Advert adv) throws AuthException, AdvException {
+        return manager.publish(adv, UserSession.getEmail(getThreadLocalRequest()));
     }
+
+    /**{@inheritDoc}
+     * @implNote legge l'email dell'utente con {@link UserSession#getEmail} e delega a {@link AdvManager#getUserAdverts(String)}.
+     */
+    @Override
+    public List<Advert> getMyAdvs() throws AuthException {
+        return new ArrayList<>(manager.getUserAdverts(UserSession.getEmail(getThreadLocalRequest())));
+    }   // GWT-RPC serializza solo alcune liste concrete
 }

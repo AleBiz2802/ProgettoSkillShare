@@ -8,6 +8,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Locale;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -21,22 +22,16 @@ public class UserAuthRepositoryTest {
     private final String USERNAME = "Alessio";
 
     private StoredUser user;
-    private Utente trovato;
 
     @BeforeEach
     void setUp() {
-
         DatabaseCore.enableTestMode();
-
         authRepo = new UserAuthRepository();
         regExecutor = new RegistrationExecutor();
 
         Utente profile = new Utente(email);
         profile.setUsername(USERNAME);
-
         user = new StoredUser(profile, PasswordHasher.hash(password.toCharArray()));
-
-        trovato = user.getProfile();
 
         regExecutor.salva(user);
     }
@@ -89,6 +84,28 @@ public class UserAuthRepositoryTest {
         assertNull(authRepo.getProfile("non.esiste@email.it"));
 
         assertNull(authRepo.getProfile(null));
+    }
+
+    @Test
+    void requireProfile_existingUser_returnsProfile() throws AuthException{
+        assertEquals(
+                USERNAME,
+                authRepo.requireProfile("  " + email.toUpperCase(Locale.ROOT) + "  " ).getUsername()
+        );
+    }
+    @Test
+    void requireProfile_unknownUser_throwsNotAuthenticated() {
+        AuthException thrown = assertThrows(AuthException.class, () -> authRepo.requireProfile("non.esiste@email.it"));
+
+        assertEquals(AuthError.NOT_AUTHENTICATED, thrown.getError());
+    }
+    @Test
+    void requireProfile_nullOrBlankEmail_throwsNotAuthenticated() {
+        AuthException nullEmail = assertThrows(AuthException.class, () -> authRepo.requireProfile(null));
+        AuthException blankEmail = assertThrows(AuthException.class, () -> authRepo.requireProfile("   "));
+
+        assertEquals(AuthError.NOT_AUTHENTICATED, nullEmail.getError());
+        assertEquals(AuthError.NOT_AUTHENTICATED, blankEmail.getError());
     }
 
     @Test
