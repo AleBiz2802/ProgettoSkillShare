@@ -3,6 +3,7 @@ package it.unibo.adv.calendar;
 import com.google.gwt.dom.client.Element;
 import com.google.gwt.dom.client.Style;
 import com.google.gwt.dom.client.Style.Unit;
+import com.google.gwt.dom.client.StyleInjector;
 import com.google.gwt.user.client.TakesValue;
 import com.google.gwt.user.client.Window;
 import com.google.gwt.user.client.ui.*;
@@ -36,6 +37,10 @@ public class TimeSlotCalendar extends Composite implements TakesValue<List<TimeS
     private static final int EMPTY_LAST_MINUTE = 18 * 60;   // 18
     /** Durata minima dell'intervallo mostrato dalla vista. */
     private static final int MIN_RANGE_MINUTES = 3 * 60;    // 3 ore
+
+    static {
+        StyleInjector.inject(CalendarResources.INSTANCE.css().getText());
+    }
 
     final List<TimeSlot> slots = new ArrayList<>();
     private final int pxStep;

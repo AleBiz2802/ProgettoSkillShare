@@ -2,6 +2,7 @@ package it.unibo;
 
 import com.google.gwt.core.client.EntryPoint;
 import com.google.gwt.core.client.GWT;
+import com.google.gwt.dom.client.StyleInjector;
 import com.google.gwt.user.client.History;
 import com.google.gwt.user.client.rpc.AsyncCallback;
 import com.google.gwt.user.client.Window;
@@ -14,6 +15,8 @@ public class App implements EntryPoint {
 
     @Override
     public void onModuleLoad() {
+        StyleInjector.inject(AppResources.INSTANCE.css().getText(), true);
+
         // Gestisce il cambio di pagina tramite History
         History.addValueChangeHandler(event -> {
             Route newPage = Route.fromToken(event.getValue());
@@ -56,9 +59,7 @@ public class App implements EntryPoint {
     }
 
     /**
-     * Naviga alla pagina richiesta, chiedendo conferma
-     * se il modulo attivo contiene modifiche non salvate.
-     *
+     * Naviga alla pagina richiesta, chiedendo conferma se il modulo attivo contiene modifiche non salvate.
      * @param page pagina di destinazione
      */
     public static void navigate(Route page) {
@@ -76,9 +77,7 @@ public class App implements EntryPoint {
     }
 
     /**
-     * Verifica se una chiamata RPC è fallita perché
-     * l'utente non è più autenticato.
-     *
+     * Verifica se una chiamata RPC è fallita perché l'utente non è più autenticato.
      * @param caught eccezione ricevuta dalla chiamata RPC
      * @return true se l'utente viene reindirizzato al login,
      * false se l'errore non riguarda l'autenticazione
