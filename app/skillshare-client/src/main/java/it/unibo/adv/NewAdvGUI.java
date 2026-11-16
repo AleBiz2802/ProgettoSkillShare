@@ -180,24 +180,12 @@ public class NewAdvGUI implements HasChanges, Page{
 
     /** @return il campo a cui si riferisce l'errore, {@code null} se non è associato a un campo */
     private FieldSection fieldOf(AdvError error){
-        switch (error){
-            case TITLE_MISSING:
-                return titleField;
-            case TAUGHT_SKILLS_MISSING:
-            case SKILL_NOT_IN_PROFILE:
-            case NO_PROFILE_TAGS:
-                return taughtField;
-            case REQUESTED_SKILLS_MISSING:
-            case INVALID_REQUESTED_SKILL:
-                return requestedField;
-            case AVAILABILITY_MISSING:
-            case TIME_SLOT_TOO_SHORT:
-            case INVALID_TIME_SLOT:
-            case TIME_SLOT_DUPLICATE:
-                return availabilityField;
-            default:
-                return null;
-        }
+        return switch (error){
+            case TITLE_MISSING -> titleField;
+            case TAUGHT_SKILLS_MISSING, SKILL_NOT_IN_PROFILE, NO_PROFILE_TAGS -> taughtField;
+            case REQUESTED_SKILLS_MISSING, INVALID_REQUESTED_SKILL -> requestedField;
+            case AVAILABILITY_MISSING, TIME_SLOT_TOO_SHORT, INVALID_TIME_SLOT, TIME_SLOT_DUPLICATE -> availabilityField;
+        };
     }
 
     /** Elenco di messaggi di errore. */
