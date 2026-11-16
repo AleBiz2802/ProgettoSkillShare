@@ -1,17 +1,13 @@
 package it.unibo.skill;
 
 import com.google.gwt.core.client.GWT;
-import com.google.gwt.dom.client.StyleInjector;
 import com.google.gwt.event.dom.client.KeyCodes;
 import com.google.gwt.event.logical.shared.ValueChangeEvent;
-import com.google.gwt.event.logical.shared.ValueChangeHandler;
-import com.google.gwt.event.shared.HandlerRegistration;
 import com.google.gwt.user.client.rpc.AsyncCallback;
 import com.google.gwt.user.client.ui.*;
 import it.unibo.App;
 
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.List;
 
 /**
@@ -27,20 +23,15 @@ import java.util.List;
  * </p>
  * @implNote I tag della sezione sono mostrati come chip rimovibili.
  */
-public class TagSection extends Composite implements HasValue<List<Tag>>{
+public class TagSection extends TagField{
     private static final String GENERIC_ERROR = "Si è verificato un errore, riprova più tardi";
     private static final String DUPLICATE_ERROR = "Tag già presente";
     private static final String NOT_EXISTING_ERROR = "Scegli uno dei tag esistenti";
-
-    static {
-        StyleInjector.inject(TagResources.INSTANCE.css().getText());
-    }
 
     private final TagServiceAsync tagService = GWT.create(TagService.class);
     private final boolean onlyExistingTags;
     private final List<Tag> tags = new ArrayList<>();
 
-    private final FlowPanel chips = new FlowPanel();
     private final SuggestBox.DefaultSuggestionDisplay suggestionDisplay = new SuggestBox.DefaultSuggestionDisplay();
     private final SuggestBox input;
     private final Label errorLabel = new Label();
@@ -107,15 +98,6 @@ public class TagSection extends Composite implements HasValue<List<Tag>>{
     }
 
     /**
-     * Riempie la sezione con i tag indicati, senza lanciare {@link ValueChangeEvent}.
-     * @param tags i tag iniziali del modulo; {@code null} equivale a nessun tag
-     */
-    @Override
-    public void setValue(List<Tag> tags){
-        setValue(tags, false);
-    }
-
-    /**
      * Processo di Conferma del tag scritto nella sezione:
      * <p>
      * Il testo viene validato, normalizzato e confrontato con i tag già presenti nella sezione.
@@ -155,21 +137,6 @@ public class TagSection extends Composite implements HasValue<List<Tag>>{
                 else add(new Tag(name));
             }
         });
-    }
-
-    /**
-     * Cerca tra i tag indicati quello equivalente al nome dato, secondo {@link TagValidator#areEquivalent(String, String)}.
-     * @param candidates i tag tra cui cercare
-     * @param name       il nome del tag da cercare
-     * @return il tag equivalente a {@code name}, o <br> {@code null} se non ce ne sono
-     */
-    private Tag findEquivalent(Collection<Tag> candidates, String name){
-        for (Tag candidate : candidates)
-            if (TagValidator.areEquivalent(candidate.getName(), name))
-                return candidate;
-        return null;
-
-        // return candidates.stream().filter(candidate -> TagValidator.areEquivalent(candidate.getName(), name)).findFirst().orElse(null);
     }
 
     private boolean isInSection(String name){
@@ -214,20 +181,6 @@ public class TagSection extends Composite implements HasValue<List<Tag>>{
             chip.add(removeButton);
             chips.add(chip);
         }
-    }
-
-    private void fireValueChange(){
-        ValueChangeEvent.fire(this, getValue());
-    }
-
-    /**
-     * Registra un handler che verrà notificato a ogni aggiunta o rimozione di un tag.
-     * @param handler l'handler da registrare
-     * @return la registrazione dell'handler
-     */
-    @Override
-    public HandlerRegistration addValueChangeHandler(ValueChangeHandler<List<Tag>> handler){
-        return addHandler(handler, ValueChangeEvent.getType());
     }
 
     /** Suggerimento che mostra e inserisce nel campo il nome del tag. */
