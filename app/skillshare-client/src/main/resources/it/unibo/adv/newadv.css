@@ -1,0 +1,79 @@
+.adv-form {
+	max-width: 900px;
+	margin: 0 auto;
+	padding: 0 16px 40px;
+}
+.adv-field {
+	margin-bottom: 20px;
+}
+.adv-field-caption {
+	margin-bottom: 6px;
+	font-weight: bold;
+}
+.adv-field-hint {
+	margin-bottom: 6px;
+	color: #666;
+	font-size: 12px;
+}
+/* Campo con l'etichetta a sinistra: se manca lo spazio, il contenuto va a capo sotto l'etichetta */
+.adv-field-inline {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	column-gap: 12px;
+}
+.adv-field-inline > .adv-field-caption {
+	flex: none;
+	margin-bottom: 0;
+}
+.adv-field-inline > .adv-field-body {
+	flex: 1 1 240px;
+	min-width: 0;
+}
+.adv-field-inline > .adv-errors {
+	flex: 0 0 100%;
+}
+/* Campi di testo: solo una linea sotto, a tutta larghezza (vale anche per il campo di TagSection) */
+.adv-form input[type="text"] {
+	box-sizing: border-box;
+	width: 100%;
+	padding: 4px 0;
+	border: 0;
+	border-bottom: 1px solid var(--color-field-line);
+	border-radius: 0;
+	background: transparent;
+	font: inherit;
+	outline: none;
+}
+.adv-form input[type="text"]:focus {
+	border-bottom-color: var(--color-dark-green);
+	box-shadow: 0 1px 0 var(--color-dark-green);
+}
+.adv-form .adv-field-invalid input[type="text"] {
+	border-bottom-color: var(--color-alert);
+}
+.adv-form .adv-field-invalid input[type="text"]:focus {
+	box-shadow: 0 1px 0 var(--color-alert);
+}
+/* Descrizione: il riquadro di prima, a tutta larghezza e ridimensionabile solo in altezza; cambia solo il bordo, come le linee degli altri campi */
+.adv-form textarea {
+	box-sizing: border-box;
+	width: 100%;
+	border: 1px solid var(--color-field-line);
+	outline: none;
+	resize: vertical;
+}
+.adv-form textarea:focus {
+	border-color: var(--color-dark-green);
+	box-shadow: 0 0 0 1px var(--color-dark-green);
+}
+.adv-error {
+	margin-top: 4px;
+	color: var(--color-alert);
+}
+.adv-actions {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: flex-end;
+	gap: 12px;
+}
