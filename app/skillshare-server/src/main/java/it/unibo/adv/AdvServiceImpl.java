@@ -1,6 +1,5 @@
 package it.unibo.adv;
 
-
 import com.google.gwt.user.server.rpc.jakarta.RemoteServiceServlet;
 import it.unibo.profile.AuthException;
 import it.unibo.profile.UserAuthRepository;
@@ -17,7 +16,6 @@ import java.util.List;
  *     alle classi dedicate, mantenendo la servlet semplice e funzionale.
  * </p>
  */
-
 public class AdvServiceImpl extends RemoteServiceServlet implements AdvService {
     private final AdvManager manager;
 
