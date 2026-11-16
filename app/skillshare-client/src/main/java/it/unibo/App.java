@@ -63,8 +63,6 @@ public class App implements EntryPoint {
      * @param page pagina di destinazione
      */
     public static void navigate(Route page) {
-        if (page == currentPage)
-            return;
         if (formListener != null && formListener.hasPendingChanges()) {
             boolean confirmed = Window.confirm("Ci sono modifiche non salvate. Vuoi uscire senza salvarle?");
             if (!confirmed) return;
@@ -112,9 +110,9 @@ public class App implements EntryPoint {
     }
 
     /**
-     * Mostra il login al posto della pagina richiesta, allineando pagina corrente e token dell'URL:
-     * dopo l'accesso, {@link #navigate(Route)} verso la pagina richiesta non viene scartata
-     * perché già considerata corrente.
+     * Mostra il login al posto della pagina richiesta, allineando pagina corrente e token dell'URL.
+     * @implNote La pagina corrente deve corrispondere a quella mostrata: l'handler della History
+     * la confronta con la rotta richiesta e, se l'utente annulla l'uscita da un modulo, ne ripristina il token.
      */
     private static void showLogin() {
         currentPage = Route.LOGIN;
