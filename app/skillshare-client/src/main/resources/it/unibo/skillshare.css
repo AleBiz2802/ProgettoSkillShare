@@ -1,0 +1,84 @@
+:root {
+	--color-dark-green: #052610;
+	--color-primary-green: #1f7a3f;
+	--color-light-green: #ace5ba;
+	--color-alert: #b3261e;
+	--color-danger: #a12d20;
+	--color-alert-light: #ffd9d4;
+	--color-grid: #d0d7d2;
+	--color-grid-light: #e8ece9;
+	--color-title-shoe-wax: #2c2b2b;
+	--color-field-line: #8a948d;
+}
+
+h1 {
+	font-size: 2em;
+	font-weight: bold;
+	color: var(--color-title-shoe-wax);
+	margin: 40px 0 70px;
+	text-align: center;
+}
+/*-------- BOTTONI (btn): classe base + variante --------*/
+/* Sostituiscono lo stile di .gwt-Button: sui Button di GWT si usa setStyleName("btn") e addStyleName("btn-...") */
+.btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	padding: 0.65em 1.5em;
+	border: 1px solid var(--btn-border);
+	border-radius: 8px;
+	background: var(--btn-bg);
+	color: var(--btn-text);
+	font: inherit;
+	font-size: 1.2em; /* rispetto al testo del modulo */
+	font-weight: 600;
+	line-height: 1.2;
+	cursor: pointer;
+	transition: background-color 0.15s, border-color 0.15s, box-shadow 0.15s, transform 0.05s;
+}
+.btn:hover:not(:disabled) {
+	background: var(--btn-bg-hover);
+}
+.btn:active:not(:disabled) {
+	background: var(--btn-bg-active);
+	transform: translateY(1px);
+}
+.btn:focus-visible {
+	outline: 2px solid var(--btn-color, var(--color-primary-green));
+	outline-offset: 2px;
+}
+.btn:disabled {
+	opacity: 0.55;
+	cursor: not-allowed;
+}
+/* Varianti piene: cambia solo --btn-color, il resto deriva da lì */
+.btn-primary,
+.btn-danger {
+	--btn-bg: var(--btn-color);
+	--btn-bg-hover: color-mix(in srgb, var(--btn-color), black 12%);
+	--btn-bg-active: color-mix(in srgb, var(--btn-color), black 22%);
+	--btn-border: transparent;
+	--btn-text: #fff;
+	box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+}
+.btn-primary:hover:not(:disabled),
+.btn-danger:hover:not(:disabled) {
+	box-shadow: 0 3px 8px rgba(0, 0, 0, 0.3);
+}
+/* Azione principale */
+.btn-primary {
+	--btn-color: var(--color-primary-green);
+}
+/* Azione che annulla o scarta (Annulla, in futuro Elimina) */
+.btn-danger {
+	--btn-color: var(--color-danger);
+}
+@media (prefers-reduced-motion: reduce) {
+	.btn {
+		transition: none;
+	}
+}
+/*
+https://colornamer.robertcooper.me/
+Default (32004)
+*/
