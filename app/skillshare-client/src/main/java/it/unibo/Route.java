@@ -3,6 +3,7 @@ package it.unibo;
 import java.util.function.Function;
 
 import it.unibo.adv.NewAdvGUI;
+import it.unibo.adv.MyAdvsGUI;
 import it.unibo.profile.HomeGUI;
 import it.unibo.profile.LogInGUI;
 import it.unibo.profile.ModifyProfileGUI;
@@ -21,6 +22,7 @@ public enum Route {
     PERSONALIZE(user -> new PersonalizeGUI()),
     MODIFY_PROFILE(user -> new ModifyProfileGUI()),
     NEW_ADV(NewAdvGUI::new),
+    MY_ADVS(MyAdvsGUI::new),
     VIEW_PROFILE(ProfileGUI::new);
 
     private final Function<Utente, Page> factory;

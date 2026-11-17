@@ -1,0 +1,43 @@
+
+/* Pagina I miei annunci */
+
+.my-advs-page {
+    max-width: 900px;
+    margin: 40px auto;
+    padding: 24px;
+}
+
+.my-advs-title {
+    font-size: 28px;
+    font-weight: bold;
+    margin-bottom: 24px;
+}
+
+.my-advs-list {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    margin-top: 24px;
+}
+
+.my-advs-card {
+    background: #ffffff;
+    border: 1px solid #dddddd;
+    border-radius: 10px;
+    padding: 20px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+}
+
+.my-advs-card-title {
+    font-size: 20px;
+    font-weight: bold;
+    margin-bottom: 12px;
+}
+
+.my-advs-card > div {
+    margin-bottom: 8px;
+}
+
+.my-advs-card > div:last-child {
+    margin-bottom: 0;
+}
