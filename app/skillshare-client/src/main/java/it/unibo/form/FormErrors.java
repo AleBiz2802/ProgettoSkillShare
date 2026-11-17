@@ -1,7 +1,8 @@
 package it.unibo.form;
 
-import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.function.Function;
 
 /**
@@ -14,7 +15,7 @@ public class FormErrors<E>{
     private final Function<E, FieldSection> fieldOf;
     private final Function<E, String> messageOf;
     /** Campi in cui sono mostrati errori */
-    private final List<FieldSection> invalidFields = new ArrayList<>();
+    private final Set<FieldSection> invalidFields = new HashSet<>();
 
     /**
      * @param generalErrors elenco degli errori non associati a un campo
@@ -36,11 +37,20 @@ public class FormErrors<E>{
         for (E error : errors){
             String message = messageOf.apply(error);
             FieldSection field = fieldOf.apply(error);
-            if (field != null){
-                field.showError(message);
-                invalidFields.add(field);
-            } else generalErrors.show(message);
+            if (field != null) showError(field, message);
+            else generalErrors.show(message);
         }
+    }
+
+    /**
+     * Mostra un errore che non appartiene al tipo del modulo, ad esempio un controllo solo del client.
+     * <p>Viene tolto come gli altri alla successiva chiamata di {@link #show(List)} o {@link #clear()}.</p>
+     * @param field   il campo a cui si riferisce l'errore
+     * @param message il messaggio da mostrare
+     */
+    public void showError(FieldSection field, String message){
+        field.showError(message);
+        invalidFields.add(field);
     }
 
     /** Toglie tutti gli errori mostrati, nei campi e nell'elenco generale. */

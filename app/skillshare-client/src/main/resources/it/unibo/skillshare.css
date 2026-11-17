@@ -9,14 +9,30 @@
 	--color-grid-light: #e8ece9;
 	--color-title-shoe-wax: #2c2b2b;
 	--color-field-line: #8a948d;
+	--font-size-action: 1.2em;
 }
-
+/*
+https://colornamer.robertcooper.me/
+Default (32004)
+*/
 h1 {
 	font-size: 2em;
 	font-weight: bold;
 	color: var(--color-title-shoe-wax);
 	margin: 40px 0 70px;
 	text-align: center;
+}
+.link {
+	color: var(--color-primary-green);
+	text-decoration: none;
+	cursor: pointer;
+}
+.link:hover {
+	text-decoration: underline;
+}
+.link:focus-visible {
+	outline: 2px solid var(--color-primary-green);
+	outline-offset: 2px;
 }
 /*-------- BOTTONI (btn): classe base + variante --------*/
 /* Sostituiscono lo stile di .gwt-Button: sui Button di GWT si usa setStyleName("btn") e addStyleName("btn-...") */
@@ -30,7 +46,7 @@ h1 {
 	background: var(--btn-bg);
 	color: var(--btn-text);
 	font: inherit;
-	font-size: 1.2em; /* rispetto al testo del modulo */
+	font-size: var(--font-size-action);
 	font-weight: 600;
 	line-height: 1.2;
 	cursor: pointer;
@@ -51,7 +67,6 @@ h1 {
 	opacity: 0.55;
 	cursor: not-allowed;
 }
-/* Varianti piene: cambia solo --btn-color, il resto deriva da lì */
 .btn-primary,
 .btn-danger {
 	--btn-bg: var(--btn-color);
@@ -65,20 +80,21 @@ h1 {
 .btn-danger:hover:not(:disabled) {
 	box-shadow: 0 3px 8px rgba(0, 0, 0, 0.3);
 }
-/* Azione principale */
 .btn-primary {
 	--btn-color: var(--color-primary-green);
 }
-/* Azione che annulla o scarta (Annulla, in futuro Elimina) */
 .btn-danger {
 	--btn-color: var(--color-danger);
+}
+.btn-primary:disabled,
+.btn-danger:disabled {
+	--btn-color: var(--color-grid);
+	--btn-text: #5f6862;
+	box-shadow: none;
+	opacity: 1;
 }
 @media (prefers-reduced-motion: reduce) {
 	.btn {
 		transition: none;
 	}
 }
-/*
-https://colornamer.robertcooper.me/
-Default (32004)
-*/

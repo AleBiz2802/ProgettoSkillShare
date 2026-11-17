@@ -24,27 +24,28 @@ public class FieldSection extends FlowPanel{
      * Costruisce un campo.
      * @param caption etichetta del campo
      * @param content widget con cui l'utente inserisce il valore
-     * @param hint    suggerimento mostrato sotto l'etichetta; {@code null} per nessun suggerimento
+     * @param hint    suggerimento mostrato sotto il contenuto; {@code null} per nessun suggerimento
      */
     public FieldSection(String caption, Widget content, String hint){
         setStyleName("form-field");
         Label captionLabel = new Label(caption);
         captionLabel.setStyleName("form-field-caption");
         add(captionLabel);
+        FlowPanel field = new FlowPanel();
+        field.setStyleName("form-field-body");
+        field.add(content);
+        add(field);
         if (hint != null){
             Label hintLabel = new Label(hint);
             hintLabel.setStyleName("form-field-hint");
             add(hintLabel);
         }
-        FlowPanel field = new FlowPanel();
-        field.setStyleName("form-field-body");
-        field.add(content);
-        add(field);
         add(errors);
     }
 
     /**
-     * Dispone l'etichetta a sinistra del contenuto; se manca lo spazio il contenuto va a capo sotto l'etichetta.
+     * Dispone l'etichetta a sinistra del contenuto, con suggerimento ed errori allineati sotto il contenuto;
+     * se manca lo spazio il contenuto va a capo sotto l'etichetta.
      * @return questo campo
      */
     public FieldSection inline(){

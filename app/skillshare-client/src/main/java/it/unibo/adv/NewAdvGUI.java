@@ -103,7 +103,7 @@ public class NewAdvGUI implements HasChanges, Page{
         cancelButton.addStyleName("btn-danger");
         cancelButton.addClickHandler(event -> App.navigate(Route.HOME));
         FlowPanel actions = new FlowPanel();
-        actions.setStyleName("adv-actions");
+        actions.setStyleName("form-actions");
         actions.add(cancelButton);
         actions.add(publishButton);
 
