@@ -9,6 +9,9 @@ import it.unibo.HasChanges;
 import it.unibo.Page;
 import it.unibo.Route;
 import it.unibo.adv.calendar.TimeSlotEditor;
+import it.unibo.form.ErrorList;
+import it.unibo.form.FieldSection;
+import it.unibo.form.FormErrors;
 import it.unibo.profile.Utente;
 import it.unibo.skill.Tag;
 import it.unibo.skill.TagPicker;
@@ -43,12 +46,18 @@ public class NewAdvGUI implements HasChanges, Page{
     private final TagPicker taughtTagPicker = new TagPicker();
     private final TagSection requestedSection = new TagSection(false);
     private final TimeSlotEditor availabilityEditor = new TimeSlotEditor();
-    private final FieldSection titleField = new FieldSection("Titolo", titleBox);
+    private final FieldSection titleField = new FieldSection("Titolo", titleBox).inline();
     private final FieldSection descriptionField = new FieldSection("Descrizione", descriptionBox);
     private final FieldSection taughtField = new FieldSection("Competenze insegnate", taughtTagPicker);
     private final FieldSection requestedField = new FieldSection("Controprestazione", requestedSection);
     private final FieldSection availabilityField = new FieldSection("Disponibilità", availabilityEditor, "Trascina su un giorno per creare una fascia.");
     private final ErrorList generalErrors = new ErrorList();
+    private final FormErrors<AdvError> formErrors = new FormErrors<>(generalErrors, (error) -> switch (error){
+        case TITLE_MISSING -> titleField;
+        case TAUGHT_SKILLS_MISSING, SKILL_NOT_IN_PROFILE, NO_PROFILE_TAGS -> taughtField;
+        case REQUESTED_SKILLS_MISSING, INVALID_REQUESTED_SKILL -> requestedField;
+        case AVAILABILITY_MISSING, TIME_SLOT_TOO_SHORT, INVALID_TIME_SLOT, TIME_SLOT_DUPLICATE -> availabilityField;
+    }, AdvError::getMessage);
     private final Button publishButton = new Button("Pubblica");
 
     /**
@@ -80,7 +89,6 @@ public class NewAdvGUI implements HasChanges, Page{
         RootPanel.get().clear();
 
         titleBox.addKeyUpHandler(event -> titleField.clearErrors());
-        titleField.addStyleName("adv-field-inline");
         descriptionBox.setVisibleLines(5);
 
         taughtTagPicker.addValueChangeHandler(event -> taughtField.clearErrors());
@@ -95,7 +103,7 @@ public class NewAdvGUI implements HasChanges, Page{
         cancelButton.addStyleName("btn-danger");
         cancelButton.addClickHandler(event -> App.navigate(Route.HOME));
         FlowPanel actions = new FlowPanel();
-        actions.setStyleName("adv-actions");
+        actions.setStyleName("form-actions");
         actions.add(cancelButton);
         actions.add(publishButton);
 
@@ -111,7 +119,8 @@ public class NewAdvGUI implements HasChanges, Page{
         form.add(generalErrors);
         RootPanel.get().add(form);
 
-        if (profileTags.isEmpty()) showErrors(List.of(AdvError.NO_PROFILE_TAGS));
+        if (profileTags.isEmpty())
+            formErrors.show(List.of(AdvError.NO_PROFILE_TAGS));
         App.setFormListener(this);
     }
 
@@ -142,7 +151,7 @@ public class NewAdvGUI implements HasChanges, Page{
     private void publish(){
         Advert adv = buildAdvert();
         List<AdvError> errors = validate(adv);
-        showErrors(errors);
+        formErrors.show(errors);
         if (!errors.isEmpty()) return;
         // L'annuncio è conforme: invia al server
         publishButton.setEnabled(false);
@@ -152,7 +161,7 @@ public class NewAdvGUI implements HasChanges, Page{
                 publishButton.setEnabled(true);
                 if (App.redirectIfSessionExpired(caught)) return;
                 if (caught instanceof AdvException advException)
-                    showErrors(advException.getErrors());
+                    formErrors.show(advException.getErrors());
                 else generalErrors.show(GENERIC_ERROR);
             }
 
@@ -162,82 +171,5 @@ public class NewAdvGUI implements HasChanges, Page{
                 App.navigate(Route.HOME); // TODO: reindirizzare a pagina degli annunci
             }
         });
-    }
-
-    /** Aggiorna gli errors mostrati */
-    private void showErrors(List<AdvError> errors){
-        titleField.clearErrors();
-        taughtField.clearErrors();
-        requestedField.clearErrors();
-        availabilityField.clearErrors();
-        generalErrors.clear();
-        for (AdvError error : errors){
-            FieldSection field = fieldOf(error);
-            if (field != null) field.showError(error.getMessage());
-            else generalErrors.show(error.getMessage());
-        }
-    }
-
-    /** @return il campo a cui si riferisce l'errore, {@code null} se non è associato a un campo */
-    private FieldSection fieldOf(AdvError error){
-        return switch (error){
-            case TITLE_MISSING -> titleField;
-            case TAUGHT_SKILLS_MISSING, SKILL_NOT_IN_PROFILE, NO_PROFILE_TAGS -> taughtField;
-            case REQUESTED_SKILLS_MISSING, INVALID_REQUESTED_SKILL -> requestedField;
-            case AVAILABILITY_MISSING, TIME_SLOT_TOO_SHORT, INVALID_TIME_SLOT, TIME_SLOT_DUPLICATE -> availabilityField;
-        };
-    }
-
-    /** Elenco di messaggi di errore. */
-    private static class ErrorList extends FlowPanel{
-        ErrorList(){
-            setStyleName("adv-errors");
-        }
-
-        void show(String message){
-            Label label = new Label(message);
-            label.setStyleName("adv-error");
-            add(label);
-        }
-    }
-
-    /**
-     * Campo del modulo: etichetta, contenuto ed errori mostrati sotto il contenuto.
-     * <p>Con lo stile {@code adv-field-inline} l'etichetta sta a sinistra del contenuto.</p>
-     */
-    private static class FieldSection extends FlowPanel{
-        private final ErrorList errors = new ErrorList();
-
-        FieldSection(String caption, Widget content){
-            this(caption, content, null);
-        }
-
-        /** @param hint suggerimento mostrato sotto l'etichetta del campo; {@code null} per nessun suggerimento */
-        FieldSection(String caption, Widget content, String hint){
-            setStyleName("adv-field");
-            Label captionLabel = new Label(caption);
-            captionLabel.setStyleName("adv-field-caption");
-            add(captionLabel);
-            if (hint != null){
-                Label hintLabel = new Label(hint);
-                hintLabel.setStyleName("adv-field-hint");
-                add(hintLabel);
-            }
-            FlowPanel body = new FlowPanel();
-            body.setStyleName("adv-field-body");
-            body.add(content);
-            add(body);
-            add(errors);
-        }
-
-        void showError(String message){
-            addStyleName("adv-field-invalid");
-            errors.show(message);
-        }
-
-        void clearErrors(){
-            removeStyleName("adv-field-invalid");
-            errors.clear();
-        }
     }
 }

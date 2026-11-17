@@ -1,0 +1,93 @@
+/* Contenitore di un modulo */
+.form {
+	max-width: 600px;
+	margin: 0 auto;
+	padding: 0 16px 40px;
+}
+.form-field {
+	margin-bottom: 20px;
+}
+.form-field-caption {
+	margin-bottom: 6px;
+	font-weight: bold;
+}
+.form-field-hint {
+	margin-top: 4px;
+	color: #666;
+	font-size: 12px;
+}
+.form-field-inline {
+	display: grid;
+	grid-template-columns: var(--form-caption-width, 12em) minmax(0, 1fr);
+	column-gap: 12px;
+	align-items: baseline;
+}
+.form-field-inline > .form-field-caption {
+	margin-bottom: 0;
+}
+.form-field-inline > :not(.form-field-caption) {
+	grid-column: 2;
+}
+/* Con poco spazio l'etichetta torna sopra il contenuto */
+@media (max-width: 480px) {
+	.form-field-inline {
+		display: block;
+	}
+	.form-field-inline > .form-field-caption {
+		margin-bottom: 6px;
+	}
+}
+.form-field-body input[type="text"],
+.form-field-body input[type="password"] {
+	box-sizing: border-box;
+	width: 100%;
+	padding: 4px 0;
+	border: 0;
+	border-bottom: 1px solid var(--color-field-line);
+	border-radius: 0;
+	background: transparent;
+	font: inherit;
+	outline: none;
+}
+.form-field-body input[type="text"]:focus,
+.form-field-body input[type="password"]:focus {
+	border-bottom-color: var(--color-dark-green);
+	box-shadow: 0 1px 0 var(--color-dark-green);
+}
+.form-field-invalid .form-field-body input[type="text"],
+.form-field-invalid .form-field-body input[type="password"] {
+	border-bottom-color: var(--color-alert);
+}
+.form-field-invalid .form-field-body input[type="text"]:focus,
+.form-field-invalid .form-field-body input[type="password"]:focus {
+	box-shadow: 0 1px 0 var(--color-alert);
+}
+/* Area di testo: a tutta larghezza e ridimensionabile solo in altezza; cambia solo il bordo, come le linee dei campi di testo */
+.form-field-body textarea {
+	box-sizing: border-box;
+	width: 100%;
+	border: 1px solid var(--color-field-line);
+	outline: none;
+	resize: vertical;
+}
+.form-field-body textarea:focus {
+	border-color: var(--color-dark-green);
+	box-shadow: 0 0 0 1px var(--color-dark-green);
+}
+.form-error {
+	margin-top: 4px;
+	color: var(--color-alert);
+}
+.form-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: flex-end;
+	gap: 12px;
+	margin-bottom: 12px;
+	font-weight: bold;
+}
+.form-actions > .link {
+	margin-right: auto;
+	font-size: var(--font-size-action);
+}
