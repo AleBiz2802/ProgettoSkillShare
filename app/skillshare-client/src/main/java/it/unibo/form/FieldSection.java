@@ -1,0 +1,69 @@
+package it.unibo.form;
+
+import com.google.gwt.user.client.ui.FlowPanel;
+import com.google.gwt.user.client.ui.Label;
+import com.google.gwt.user.client.ui.Widget;
+
+/**
+ * Campo di un modulo con <i>etichetta</i>, <i>suggerimento facoltativo</i>,
+ * <i>contenuto</i> ed <i>errori</i> mostrati sotto il contenuto.
+ */
+public class FieldSection extends FlowPanel{
+    private final ErrorList errors = new ErrorList();
+
+    /**
+     * Costruisce un campo senza suggerimento.
+     * @param caption etichetta del campo
+     * @param content widget con cui l'utente inserisce il valore
+     */
+    public FieldSection(String caption, Widget content){
+        this(caption, content, null);
+    }
+
+    /**
+     * Costruisce un campo.
+     * @param caption etichetta del campo
+     * @param content widget con cui l'utente inserisce il valore
+     * @param hint    suggerimento mostrato sotto l'etichetta; {@code null} per nessun suggerimento
+     */
+    public FieldSection(String caption, Widget content, String hint){
+        setStyleName("form-field");
+        Label captionLabel = new Label(caption);
+        captionLabel.setStyleName("form-field-caption");
+        add(captionLabel);
+        if (hint != null){
+            Label hintLabel = new Label(hint);
+            hintLabel.setStyleName("form-field-hint");
+            add(hintLabel);
+        }
+        FlowPanel field = new FlowPanel();
+        field.setStyleName("form-field-body");
+        field.add(content);
+        add(field);
+        add(errors);
+    }
+
+    /**
+     * Dispone l'etichetta a sinistra del contenuto; se manca lo spazio il contenuto va a capo sotto l'etichetta.
+     * @return questo campo
+     */
+    public FieldSection inline(){
+        addStyleName("form-field-inline");
+        return this;
+    }
+
+    /**
+     * Segna il campo come non valido e aggiunge il messaggio sotto il contenuto.
+     * @param message il messaggio da mostrare
+     */
+    public void showError(String message){
+        addStyleName("form-field-invalid");
+        errors.show(message);
+    }
+
+    /** Toglie gli errori mostrati e il segno di campo non valido. */
+    public void clearErrors(){
+        removeStyleName("form-field-invalid");
+        errors.clear();
+    }
+}
