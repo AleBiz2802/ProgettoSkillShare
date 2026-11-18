@@ -10,6 +10,7 @@
 	--color-title-shoe-wax: #2c2b2b;
 	--color-field-line: #8a948d;
 	--font-size-action: 1.2em;
+	--outline-px: 1px;
 }
 /*
 https://colornamer.robertcooper.me/
@@ -28,14 +29,27 @@ h1 {
 	cursor: pointer;
 }
 .link:hover {
+	color: var(--color-dark-green);
 	text-decoration: underline;
 }
 .link:focus-visible {
-	outline: 2px solid var(--color-primary-green);
-	outline-offset: 2px;
+	outline: var(--outline-px) solid var(--color-primary-green);
+	outline-offset: var(--outline-px);
 }
 /*-------- BOTTONI (btn): classe base + variante --------*/
 /* Sostituiscono lo stile di .gwt-Button: sui Button di GWT si usa setStyleName("btn") e addStyleName("btn-...") */
+/* Senza variante il bottone resta senza sfondo né bordo: solo testo verde scuro che passa a verde primario; le varianti ridefiniscono le variabili */
+.btn {
+	--btn-text: var(--color-dark-green);
+	--btn-text-hover: var(--color-primary-green);
+}
+button.gwt-Button {
+	--btn-bg: var(--color-dark-green);
+	--btn-bg-hover: var(--color-primary-green);
+	--btn-bg-active: var(--color-dark-green);
+	--btn-border: transparent;
+	--btn-text: #fff;
+}
 .btn {
 	display: inline-flex;
 	align-items: center;
@@ -50,18 +64,19 @@ h1 {
 	font-weight: 600;
 	line-height: 1.2;
 	cursor: pointer;
-	transition: background-color 0.15s, border-color 0.15s, box-shadow 0.15s, transform 0.05s;
+	transition: background-color 0.15s, border-color 0.15s, box-shadow 0.15s, color 0.15s, transform 0.05s;
 }
 .btn:hover:not(:disabled) {
 	background: var(--btn-bg-hover);
+	color: var(--btn-text-hover, var(--btn-text));
 }
 .btn:active:not(:disabled) {
 	background: var(--btn-bg-active);
 	transform: translateY(1px);
 }
 .btn:focus-visible {
-	outline: 2px solid var(--btn-color, var(--color-primary-green));
-	outline-offset: 2px;
+	outline: var(--outline-px) solid var(--btn-color, var(--color-primary-green));
+	outline-offset: var(--outline-px);
 }
 .btn:disabled {
 	opacity: 0.55;
@@ -74,6 +89,7 @@ h1 {
 	--btn-bg-active: color-mix(in srgb, var(--btn-color), black 22%);
 	--btn-border: transparent;
 	--btn-text: #fff;
+	--btn-text-hover: #fff;
 	box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
 }
 .btn-primary:hover:not(:disabled),
@@ -93,8 +109,28 @@ h1 {
 	box-shadow: none;
 	opacity: 1;
 }
-@media (prefers-reduced-motion: reduce) {
-	.btn {
-		transition: none;
-	}
+/* Bottoni GWT standard (senza btn): stessi colori predefiniti di .btn */
+button.gwt-Button {
+	border: 1px solid var(--btn-border);
+	border-radius: 6px;
+	background: var(--btn-bg);
+	color: var(--btn-text);
+	cursor: pointer;
+	transition: background-color 0.15s;
+}
+button.gwt-Button:hover:not(:disabled) {
+	background: var(--btn-bg-hover);
+}
+button.gwt-Button:active:not(:disabled) {
+	background: var(--btn-bg-active);
+}
+button.gwt-Button:focus-visible {
+	outline: var(--outline-px) solid var(--color-dark-green);
+	outline-offset: var(--outline-px);
+}
+button.gwt-Button:disabled {
+	border-color: var(--color-grid);
+	background: var(--color-grid);
+	color: #5f6862;
+	cursor: not-allowed;
 }
