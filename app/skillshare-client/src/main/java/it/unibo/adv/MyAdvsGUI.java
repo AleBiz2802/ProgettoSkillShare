@@ -36,7 +36,6 @@ public class MyAdvsGUI implements Page{
     public MyAdvsGUI(Utente user){
         this.currentUser = user;
         profileTagsError.addLink("Modifica profilo", () -> App.navigate(Route.MODIFY_PROFILE));
-        profileTagsError.setVisible(false);
     }
 
     /** Mostra la pagina e recupera gli annunci dal server. */
@@ -69,6 +68,7 @@ public class MyAdvsGUI implements Page{
         newAdvButton.addClickHandler(event -> openNewAdv());
         actions.add(newAdvButton);
 
+		profileTagsError.setVisible(false);
         page.add(profileTagsError);
 
         messageLabel.setText("Caricamento annunci...");
