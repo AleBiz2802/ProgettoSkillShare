@@ -208,7 +208,7 @@ public class ProfileForm extends Composite implements HasChanges {
         isSaving = false;
 
         App.clearFormListener();
-        App.navigate(Route.HOME);
+        App.navigate(Route.VIEW_PROFILE);
     }
 
     private void saveFailed(Throwable caught) {
