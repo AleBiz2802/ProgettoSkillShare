@@ -41,7 +41,8 @@ public class ModifyProfileGUI implements Page{
                     "Modifica profilo",
                     "Aggiorna le informazioni del tuo profilo",
                     "Esci",
-                    Route.HOME
+                    Route.VIEW_PROFILE,
+                    Route.VIEW_PROFILE
                 );
                 mainPanel.add(profileForm);
             }

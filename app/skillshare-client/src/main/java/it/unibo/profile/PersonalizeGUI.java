@@ -41,6 +41,7 @@ public class PersonalizeGUI implements Page {
                 "Personalizza il profilo",
                 "Aggiungi una biografia, una foto e i tuoi tag",
                 "Salta",
+                Route.HOME,
                 Route.HOME
                 );
                 mainPanel.clear();

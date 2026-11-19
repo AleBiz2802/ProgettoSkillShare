@@ -62,6 +62,8 @@ public class ProfileForm extends Composite implements HasChanges {
     private ErrorList generalErrors;
     private FormErrors<ProfileError> formErrors;
 
+    private final Route successRoute;
+
     private final PersonalizationServiceAsync personalizationService = GWT.create(PersonalizationService.class);
 
     private boolean bioChanged(){
@@ -208,7 +210,7 @@ public class ProfileForm extends Composite implements HasChanges {
         isSaving = false;
 
         App.clearFormListener();
-        App.navigate(Route.VIEW_PROFILE);
+        App.navigate(successRoute);
     }
 
     private void saveFailed(Throwable caught) {
@@ -308,12 +310,14 @@ public class ProfileForm extends Composite implements HasChanges {
      * @param title La stringa da utilizzare come titolo
      * @param description La stringa da utilizzare come descrizione
      * @param exitButtonText La stringa da utilizzare sul bottone utilizzato per uscire senza salvare
-     * @param exitRoute La route a cui verra' ridiretto l'utente una volta confermato l'uscita .
+     * @param exitRoute La route a cui verra' ridiretto l'utente una volta confermato l'uscita.
+     * @param successRoute La route a cui verra' ridiretto l'utente una volta completa il form.
      */
 
-    public ProfileForm(Utente user, String title, String description, String exitButtonText, Route exitRoute){
+    public ProfileForm(Utente user, String title, String description, String exitButtonText, Route exitRoute, Route successRoute){
         
         this.user = user;
+        this.successRoute = successRoute;
         VerticalPanel mainPanel = new VerticalPanel();
 
         Label titleLabel = new Label(title);
