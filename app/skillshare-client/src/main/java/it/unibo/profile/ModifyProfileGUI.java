@@ -11,12 +11,9 @@ import it.unibo.Route;
 /**
  * Gestisce la schermata di modifica del profilo.
  * <p>
- * La classe si occupa della creazione del form, dell'aggiornamento
- * dei campi lato client e dell'invio delle modifiche al server.
+ * * Recupera l'utente autenticato e visualizza il ProfileForm.
+ * La gestione dei campi e il salvataggio sono delegati a {@link ProfileForm}.
  * </p>
- * @implNote La foto viene inviata tramite PhotoUploadServlet,
- * mentre la biografia e le competenze vengono aggiornate
- * attraverso il servizio di personalizzazione.
  */
 public class ModifyProfileGUI implements Page{
 

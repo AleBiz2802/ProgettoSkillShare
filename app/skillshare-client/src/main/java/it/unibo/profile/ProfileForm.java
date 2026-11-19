@@ -19,6 +19,18 @@ import it.unibo.skill.TagException;
 import it.unibo.skill.TagSection;
 import it.unibo.skill.TagValidator;
 
+/**
+ * Componente riutilizzabile per la personalizzazione e la modifica del profilo utente.
+ * Classe che si occupa di creare il form, apprendere le dati e verifica i cambiamenti
+ *  (tramite {@link ProfileValidator},{@link TagValidator},{@link PhotoStorage})
+ * <p>
+ * Implementa {@link HasChanges} per rilevare le modifiche non salvate
+ * </p>
+ * @implNote La foto viene inviata tramite PhotoUploadServlet,
+ * mentre la biografia e le competenze vengono aggiornate
+ * attraverso il servizio di personalizzazione.
+ */
+
 public class ProfileForm extends Composite implements HasChanges {
 
     private TextArea bioField;
@@ -109,10 +121,27 @@ public class ProfileForm extends Composite implements HasChanges {
         confirmButton.setEnabled( hasPendingChanges()&& isChangeValid()&& !isSaving);
     }
 
+    /**
+     * Mostra l'anteprima dell'immagine selezionata senza caricarla sul server.
+     *
+     * @param upload il widget contenente il file selezionato
+     */
     private void previewSelectedPhoto(FileUpload upload) {
         readPhotoPreview(upload.getElement(),photoPreview );
     }
 
+    /** 
+    * Legge il file immagine selezionato tramite la FileReader API del browser
+    * e aggiorna l'anteprima utilizzando un Data URL.
+    * <p>
+    * La lettura avviene in modo asincrono tramite JSNI.
+    * Se il file non è un'immagine o l'input viene sostituito
+    * prima del completamento, l'anteprima non viene aggiornata.
+    * </p>
+    *
+    * @param input l'elemento HTML contenente il file selezionato
+    * @param preview il widget Image da aggiornare
+    */
     private static native void readPhotoPreview(com.google.gwt.dom.client.Element input, Image preview) /*-{
         var file = input.files && input.files[0];
 
@@ -202,12 +231,11 @@ public class ProfileForm extends Composite implements HasChanges {
             errorBox.setShown(true);
         }
     }
-    
+    /**
+     * Metodo che chiama il servizio RPC di {@link PerosnalizzationService}
+     */
     private void saveProfileData() {
-        personalizationService.updateProfile(
-            bioField.getText(),
-            new ArrayList<>(tagSection.getValue()),
-            new AsyncCallback<Utente>() {
+        personalizationService.updateProfile(bioField.getText(),new ArrayList<>(tagSection.getValue()),new AsyncCallback<Utente>() {
 
                 @Override
                 public void onSuccess(Utente updatedUser) {
@@ -221,7 +249,9 @@ public class ProfileForm extends Composite implements HasChanges {
             }
         );
     }
-
+    /**
+     * Per evitare chiamate RPC extra, verifica che il cambiamento del foto da solo non invoca la chiamata RPC
+     */
     private void saveProfileDataIfNeeded() {
         if (bioChanged() || tagChanged()) {
             saveProfileData();
@@ -271,6 +301,15 @@ public class ProfileForm extends Composite implements HasChanges {
             saveProfileDataIfNeeded();
         }
     }
+    /**
+     * Il costruttore che inizzializza tutto il form con dati di utente, crea i componenti graffici e configura la gestione delle modifiche
+     * 
+     * @param user l'utente per cui viene creato il form
+     * @param title La stringa da utilizzare come titolo
+     * @param description La stringa da utilizzare come descrizione
+     * @param exitButtonText La stringa da utilizzare sul bottone utilizzato per uscire senza salvare
+     * @param exitRoute La route a cui verra' ridiretto l'utente una volta confermato l'uscita .
+     */
 
     public ProfileForm(Utente user, String title, String description, String exitButtonText, Route exitRoute){
         

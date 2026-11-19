@@ -10,14 +10,11 @@ import it.unibo.Route;
 
 
 /**
- * Gestisce la schermata di aggiungere i campi personalizzati
+ * Gestisce la pagina di personalizzazione iniziale del profilo
  * <p>
- * La classe si occupa della creazione del form, dell'aggiornamento dei campi al lato client
- * e dell'invio della richiesta di aggiornamento al server tramite PersonalizationService
+ * * Recupera l'utente autenticato e visualizza il ProfileForm.
+ * La gestione dei campi e il salvataggio sono delegati a {@link ProfileForm}.
  * </p>
- *
- * @implNote Foto viene spedito al server con {@code PhotoUploadServlet} mentre la bio e le competenze attraverso il {@link PersonalizationService}.
- * This decision is made because the service cannot transfer a file to the server
  */
 public class PersonalizeGUI implements Page {
 
