@@ -167,4 +167,55 @@ class TagRepositoryTest {
         assertEquals(primo.getName(), secondo.getName());
         assertEquals(1, repository.tags().size());
     }
+    @Test
+    void findOrCreateWithoutCommit_validTag_canBeCommitted()
+            throws TagException {
+
+        Tag tag = repository.findOrCreateWithoutCommit("Python");
+        DatabaseCore.commit();
+
+        assertEquals("Python", tag.getName());
+        assertEquals(1, repository.tags().size());
+    }
+
+    @Test
+    void findOrCreateWithoutCommit_rollbackRemovesNewTag()
+            throws TagException {
+
+        // Initialize the collection and persist its structure
+        repository.tags();
+        DatabaseCore.commit();
+
+        // Insert without committing
+        repository.findOrCreateWithoutCommit("Python");
+
+        // Roll back the insertion
+        DatabaseCore.getDB().rollback();
+
+        // The tag should not exist
+        assertTrue(repository.tags().isEmpty());
+    }
+
+    @Test
+    void findOrCreateWithoutCommit_existingTag_doesNotDuplicate()
+            throws TagException {
+
+        repository.findOrCreate("Python");
+
+        Tag existing = repository.findOrCreateWithoutCommit("PYTHON");
+
+        assertEquals("Python", existing.getName());
+        assertEquals(1, repository.tags().size());
+    }
+
+    @Test
+    void findOrCreateWithoutCommit_invalidTagSavesNothing() {
+        TagException exception = assertThrows(
+            TagException.class,
+            () -> repository.findOrCreateWithoutCommit("Java123")
+        );
+
+        assertEquals(TagError.INVALID_CHARACTERS, exception.getError());
+        assertTrue(repository.tags().isEmpty());
+    }
 }
