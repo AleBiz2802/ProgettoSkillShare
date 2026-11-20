@@ -1,14 +1,10 @@
 package it.unibo.profile;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-
 import com.google.gwt.core.client.GWT;
 import com.google.gwt.user.client.rpc.AsyncCallback;
 import com.google.gwt.user.client.ui.*;
-import it.unibo.HasChanges;
 import it.unibo.App;
+import it.unibo.HasChanges;
 import it.unibo.Route;
 import it.unibo.form.ErrorBox;
 import it.unibo.form.ErrorList;
@@ -19,10 +15,14 @@ import it.unibo.skill.TagException;
 import it.unibo.skill.TagSection;
 import it.unibo.skill.TagValidator;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
 /**
  * Componente riutilizzabile per la personalizzazione e la modifica del profilo utente.
  * Classe che si occupa di creare il form, apprendere le dati e verifica i cambiamenti
- *  (tramite {@link ProfileValidator},{@link TagValidator},{@link PhotoStorage})
+ * (tramite {@link ProfileValidator},{@link TagValidator})
  * <p>
  * Implementa {@link HasChanges} per rilevare le modifiche non salvate
  * </p>

@@ -2,11 +2,11 @@ package it.unibo.profile;
 
 import com.google.gwt.core.client.GWT;
 import com.google.gwt.user.client.rpc.AsyncCallback;
-import com.google.gwt.user.client.ui.*;
-
+import com.google.gwt.user.client.ui.Label;
+import com.google.gwt.user.client.ui.RootPanel;
+import com.google.gwt.user.client.ui.VerticalPanel;
 import it.unibo.Page;
 import it.unibo.Route;
-
 
 /**
  * Gestisce la schermata di modifica del profilo.
