@@ -17,31 +17,41 @@ import it.unibo.Route;
  */
 public class ModifyProfileGUI implements Page{
 
-	private final AuthServiceAsync authService = GWT.create(AuthService.class);
+    private final AuthServiceAsync authService = GWT.create(AuthService.class);
 
-	@Override
-	public void show(){
-		RootPanel.get().clear();
-		Label resultMessage = new Label();
+    @Override
+    public void show(){
 
-		// Pannello principale della pagina
-		VerticalPanel mainPanel = new VerticalPanel();
-		mainPanel.setSpacing(10);
-		mainPanel.add(resultMessage);
-		RootPanel.get().add(mainPanel);
+        RootPanel.get().clear();
+        Label resultMessage = new Label();
 
-		authService.currentUser(new AsyncCallback<>(){
+        // Pannello principale della pagina
+        VerticalPanel mainPanel = new VerticalPanel();
+        mainPanel.setSpacing(10);
+        mainPanel.add(resultMessage);
+        RootPanel.get().add(mainPanel);
 
-			@Override
-			public void onSuccess(Utente user){
-				ProfileForm profileForm = new ProfileForm(user, "Modifica profilo", "Aggiorna le informazioni del tuo profilo", "Esci", Route.HOME);
-				mainPanel.add(profileForm);
-			}
+        authService.currentUser(new AsyncCallback<Utente>(){
 
-			@Override
-			public void onFailure(Throwable caught){
-				resultMessage.setText("Errore nel caricamento del profilo, riprova piu' tardi");
-			}
-		});
-	}
+            @Override
+            public void onSuccess(Utente user){
+
+                ProfileForm profileForm = new ProfileForm(
+                    user,
+                    "Modifica profilo",
+                    "Aggiorna le informazioni del tuo profilo",
+                    "Esci",
+                    Route.VIEW_PROFILE,
+                    Route.VIEW_PROFILE
+                );
+                mainPanel.add(profileForm);
+            }
+
+            @Override
+            public void onFailure(Throwable caught){
+
+                resultMessage.setText("Errore nel caricamento del profilo, riprova piu' tardi");
+            }
+        });   
+    }
 }

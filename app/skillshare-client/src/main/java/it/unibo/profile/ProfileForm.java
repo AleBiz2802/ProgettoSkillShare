@@ -30,403 +30,448 @@ import java.util.List;
  * mentre la biografia e le competenze vengono aggiornate
  * attraverso il servizio di personalizzazione.
  */
-public class ProfileForm extends Composite implements HasChanges{
-	private final Utente user;
-	private final PersonalizationServiceAsync personalizationService = GWT.create(PersonalizationService.class);
-	private TextArea bioField;
-	private FieldSection bioSection;
-	private FileUpload photoUpload;
-	private Button removePhotoButton;
-	private ProfilePhoto photoPreview;
-	private FlowPanel photoPanel;
-	private FormPanel photoForm;
-	private FieldSection photoSection;
-	private TagSection tagSection;
-	private FieldSection tagFieldSection;
-	private Button confirmButton;
-	private Button exitButton;
-	private String initialBio;
-	private boolean hasInitialPhoto;
-	private boolean photoRemovalRequested = false;
-	private List<Tag> initialTags;
-	private boolean isSaving = false;
-	private boolean photoSaved = false;
-	private ErrorBox errorBox;
-	private ErrorList generalErrors;
-	private FormErrors<ProfileError> formErrors;
-	private static final String PHOTO_BUTTON_REMOVE_TEXT = "Rimuovi la foto";
-	private static final String PHOTO_BUTTON_CANCEL = "Annulla la rimozione";
-	private static final String DEFAULT_PICTURE_PATH = "images/profile-picture-default.jpg";
 
-	/**
-	 * Il costruttore che inizzializza tutto il form con dati di utente,
-	 * crea i componenti graffici e configura la gestione delle modifiche
-	 * @param user           l'utente per cui viene creato il form
-	 * @param title          La stringa da utilizzare come titolo
-	 * @param description    La stringa da utilizzare come descrizione
-	 * @param exitButtonText La stringa da utilizzare sul bottone utilizzato per uscire senza salvare
-	 * @param exitRoute      La route a cui verra' ridiretto l'utente una volta confermato l'uscita .
-	 */
+public class ProfileForm extends Composite implements HasChanges {
 
-	public ProfileForm(Utente user, String title, String description, String exitButtonText, Route exitRoute){
-		this.user = user;
-		VerticalPanel mainPanel = new VerticalPanel();
-		Label titleLabel = new Label(title);
-		Label descriptionLabel = new Label(description);
+    private TextArea bioField;
+    private FieldSection bioSection;
 
-		this.confirmButton = new Button("Conferma");
-		confirmButton.setEnabled(false);
-		confirmButton.addClickHandler(event -> saveChanges());
+    private FileUpload photoUpload;
+    private Button removePhotoButton;
+    private ProfileAvatar photoPreview;
+    private FlowPanel photoPanel;
+    private FormPanel photoForm;
+    private FieldSection photoSection;
 
-		this.initialBio = user.getBio() == null ? "" : user.getBio();
-		this.bioField = new TextArea();
-		this.bioField.setText(initialBio);
-		this.bioField.getElement().setPropertyString("placeholder", "Inserire la biografia");
-		this.bioSection = new FieldSection("Biografia", bioField, "Massimo " + ProfileValidator.MAX_BIO_LENGTH + " caratteri");
-		bioField.addKeyUpHandler(event -> validateBiography());
-		bioField.addValueChangeHandler(event -> validateBiography());
+    private TagSection tagSection;
+    private FieldSection tagFieldSection;
 
-		this.hasInitialPhoto = user.getFoto() != null && !user.getFoto().isEmpty();
-		this.photoPreview = new ProfilePhoto();
-		this.photoPreview.show(user);
+    private Button confirmButton;
+    private Button exitButton;
 
-		this.removePhotoButton = new Button("Rimuovi la foto");
-		removePhotoButton.setEnabled(hasInitialPhoto);
-		removePhotoButton.addClickHandler(event -> {
-			photoSaved = false;
-			if (photoRemovalRequested){
-				photoRemovalRequested = false;
-				showSavedPhoto();
-			} else{
-				photoRemovalRequested = hasInitialPhoto;
-				resetPhotoUpload();
-				showPlaceholder();
-			}
-			updatePhotoButton();
-			updateConfirmState();
-		});
-		// Multipart form
-		this.photoForm = new FormPanel();
-		photoForm.setEncoding(FormPanel.ENCODING_MULTIPART);
-		photoForm.setMethod(FormPanel.METHOD_POST);
-		photoForm.setAction(GWT.getModuleBaseURL() + "upload-photo");
-		//Gestione degli errori o successo
-		photoForm.addSubmitCompleteHandler(event -> {
-			String result = event.getResults() == null ? "" : event.getResults().trim();
+    private String initialBio;
+    private boolean hasInitialPhoto;
+    private boolean photoRemovalRequested = false;
+    private List<Tag> initialTags;
 
-			if (PhotoUpload.SUCCESS.equals(result)){
-				photoSaved = true;
-				saveProfileDataIfNeeded();
-			} else{
-				ProfileError error = PhotoUpload.errorOf(result);
-				if (error != null) photoRejected(error);
-				else if (AuthError.NOT_AUTHENTICATED.name().equals(result))
-					saveFailed(new AuthException(AuthError.NOT_AUTHENTICATED));
-				else saveFailed(
-						new RuntimeException(result.isEmpty() ? "Caricamento dell'immagine non riuscito" : result)
-					);
-			}
-		});
-		this.photoUpload = createPhotoUpload(); // File input
-		photoForm.setWidget(photoUpload);
+    private boolean isSaving = false;
+    private final Utente user;
+    private boolean photoSaved = false;
 
-		this.photoPanel = new FlowPanel(); // Container
-		photoPanel.add(photoPreview);
-		photoPanel.add(photoForm);
-		photoPanel.add(removePhotoButton);
+    private ErrorBox errorBox;
+    private ErrorList generalErrors;
+    private FormErrors<ProfileError> formErrors;
 
-		this.photoSection = new FieldSection("Immagine", photoPanel);
+    private final Route successRoute;
 
-		this.initialTags = user.getTag() == null ? new ArrayList<>() : new ArrayList<>(user.getTag());
-		this.tagSection = new TagSection(false);
-		tagSection.setValue(initialTags, false);
-		this.tagFieldSection = new FieldSection("Tag", tagSection);
-		tagSection.addValueChangeHandler(event -> updateConfirmState());
+    private final PersonalizationServiceAsync personalizationService = GWT.create(PersonalizationService.class);
 
-		//Definizione degli errori
-		this.generalErrors = new ErrorList();
-		this.formErrors = new FormErrors<>(generalErrors, error -> switch (error){
-			case BIO_TOO_LONG -> bioSection;
-			case IMAGE_FORMAT, IMAGE_TOO_LARGE -> photoSection;
-			case DUPLICATE_TAGS -> tagFieldSection;
-			}, ProfileError::getMessage );
-		this.exitButton = new Button(exitButtonText);
-		this.errorBox = new ErrorBox("Impossibile salvare le modifiche. Riprova.");
-		errorBox.setShown(false);
+    private boolean bioChanged(){
+        return !bioField.getText().equals(initialBio);
+    }
 
-		mainPanel.add(titleLabel);
-		mainPanel.add(descriptionLabel);
-		mainPanel.add(bioSection);
-		mainPanel.add(photoSection);
-		mainPanel.add(tagFieldSection);
-		mainPanel.add(generalErrors);
-		mainPanel.add(errorBox);
-		mainPanel.addStyleName("form-page");
-		mainPanel.add(confirmButton);
-		mainPanel.add(exitButton);
+    private boolean photoChanged(){
+        boolean newPhotoSelected = photoUpload.getFilename() != null && !photoUpload.getFilename().isEmpty();
 
-		initWidget(mainPanel);
-		App.setFormListener(this);
-		exitButton.addClickHandler(event -> App.navigate(exitRoute));
-		updateConfirmState();
-	}
+        return newPhotoSelected || (photoRemovalRequested && hasInitialPhoto);
+    }
 
-	/**
-	 * Legge il file immagine selezionato tramite la FileReader API del browser
-	 * e aggiorna l'anteprima utilizzando un Data URL.
-	 * <p>
-	 * La lettura avviene in modo asincrono tramite JSNI.
-	 * Se il file non è un'immagine o l'input viene sostituito
-	 * prima del completamento, l'anteprima non viene aggiornata.
-	 * </p>
-	 * @param input   l'elemento HTML contenente il file selezionato
-	 * @param preview il widget Image da aggiornare
-	 */
-	private static native void readPhotoPreview(com.google.gwt.dom.client.Element input, Image preview) /*-{
-		var file = input.files && input.files[0];
+    private boolean tagChanged() {
+        List<Tag> currentTags = tagSection.getValue();
 
-		if (!file) {
-			return;
-		}
+        if (currentTags.size() != initialTags.size()) {
+            return true;
+        }
 
-		// Only try to preview images
-		if (!file.type || !file.type.startsWith("image/")) {
-			return;
-		}
+        for (Tag initial : initialTags) {
+            boolean found = false;
 
-		var reader = new $wnd.FileReader();
+            for (Tag current : currentTags) {
+                if (TagValidator.areEquivalent(
+                        initial.getName(),
+                        current.getName())) {
+                    found = true;
+                    break;
+                }
+            }
 
-		reader.onload = function (event) {
+            if (!found) {
+                return true;
+            }
+        }
 
-			// Ignore old previews if the input was replaced
-			if (!input.parentNode ||
-				!input.files ||
-				input.files[0] !== file) {
-				return;
-			}
+        return false;
+    }
 
-			preview.@com.google.gwt.user.client.ui.Image::setUrl(Ljava/lang/String;)(event.target.result);
-		};
+    private boolean isChangeValid() {
+        return ProfileValidator.validateBio(bioField.getText()) == null;
+    }
 
-		reader.readAsDataURL(file);
-	}-*/;
+    private void validateBiography() {
+        ProfileError error = ProfileValidator.validateBio(bioField.getText());
 
-	private boolean bioChanged(){
-		return !bioField.getText().equals(initialBio);
-	}
+        bioSection.clearErrors();
 
-	private boolean photoChanged(){
-		boolean newPhotoSelected = photoUpload.getFilename() != null && !photoUpload.getFilename().isEmpty();
+        if (error != null) {
+            bioSection.showError("La biografia non può superare "+ ProfileValidator.MAX_BIO_LENGTH + " caratteri.");
+        }
 
-		return newPhotoSelected || (photoRemovalRequested && hasInitialPhoto);
-	}
+        updateConfirmState();
+    }
 
-	private boolean tagChanged(){
-		List<Tag> currentTags = tagSection.getValue();
-		if (currentTags.size() != initialTags.size()) return true;
+    private void updateConfirmState() {
+        confirmButton.setEnabled( hasPendingChanges()&& isChangeValid()&& !isSaving);
+    }
 
-		for (Tag initial : initialTags){
-			boolean found = false;
-			for (Tag current : currentTags){
-				if (TagValidator.areEquivalent(
-						initial.getName(),
-						current.getName())){
-					found = true;
-					break;
-				}
-			}
-			if (!found) return true;
-		}
-		return false;
-	}
+    /**
+     * Mostra l'anteprima dell'immagine selezionata senza caricarla sul server.
+     *
+     * @param upload il widget contenente il file selezionato
+     */
+    private void previewSelectedPhoto(FileUpload upload) {
+        readPhotoPreview(upload.getElement(),photoPreview );
+    }
 
-	private boolean isChangeValid(){
-		return ProfileValidator.validateBio(bioField.getText()) == null;
-	}
+    /**
+    * Legge il file immagine selezionato tramite la FileReader API del browser
+    * e aggiorna l'anteprima utilizzando un Data URL.
+    * <p>
+    * La lettura avviene in modo asincrono tramite JSNI.
+    * Se il file non è un'immagine o l'input viene sostituito
+    * prima del completamento, l'anteprima non viene aggiornata.
+    * </p>
+    *
+    * @param input l'elemento HTML contenente il file selezionato
+    * @param preview il widget Image da aggiornare
+    */
+    private static native void readPhotoPreview(com.google.gwt.dom.client.Element input, Image preview) /*-{
+        var file = input.files && input.files[0];
 
-	private void validateBiography(){
-		ProfileError error = ProfileValidator.validateBio(bioField.getText());
-		bioSection.clearErrors();
-		if (error != null){
-			bioSection.showError(error.getMessage());
-		}
-		updateConfirmState();
-	}
+        if (!file) {
+            return;
+        }
 
-	private void updateConfirmState(){
-		confirmButton.setEnabled(hasPendingChanges() && isChangeValid() && !isSaving);
-	}
+        // Only try to preview images
+        if (!file.type || !file.type.startsWith("image/")) {
+            return;
+        }
 
-	/**
-	 * Mostra l'anteprima dell'immagine selezionata senza caricarla sul server.
-	 * @param upload il widget contenente il file selezionato
-	 */
-	private void previewSelectedPhoto(FileUpload upload){
-		readPhotoPreview(upload.getElement(), photoPreview);
-	}
+        var reader = new $wnd.FileReader();
 
-	private FileUpload createPhotoUpload(){
-		FileUpload upload = new FileUpload();
-		upload.setName(PhotoUpload.FIELD_NAME);
-		upload.getElement().setAttribute("accept", PhotoFormat.acceptAttribute());
+        reader.onload = function(event) {
 
-		upload.addChangeHandler(event -> {
-			photoSaved = false;
-			boolean selected = upload.getFilename() != null && !upload.getFilename().isEmpty();
-			if (selected){
-				photoRemovalRequested = false;
-				previewSelectedPhoto(upload);
-			} else if (!photoRemovalRequested){
-				showSavedPhoto();
-			}
+            // Ignore old previews if the input was replaced
+            if (!input.parentNode ||
+                !input.files ||
+                input.files[0] !== file) {
+                return;
+            }
 
-			updatePhotoButton();
-			updateConfirmState();
-		});
+            preview.@com.google.gwt.user.client.ui.Image::setUrl(Ljava/lang/String;)(event.target.result);
+        };
 
-		return upload;
-	}
+        reader.readAsDataURL(file);
+    }-*/;
 
-	private void resetPhotoUpload(){
-		photoUpload = createPhotoUpload();
-		photoForm.setWidget(photoUpload);
-	}
+    private FileUpload createPhotoUpload() {
+        FileUpload upload = new FileUpload();
+        upload.setName("foto");
+        upload.getElement().setAttribute("accept","image/png,image/jpeg,image/gif,image/webp");
 
-	/** Mostra il segnaposto al posto dell'immagine del profilo. */
-	private void showPlaceholder(){
-		photoPreview.setUrl(GWT.getHostPageBaseURL() + DEFAULT_PICTURE_PATH);
-	}
+        upload.addChangeHandler(event -> {
+            photoSaved = false;
+            boolean selected = upload.getFilename() != null && !upload.getFilename().isEmpty();
+            if(selected){
+                photoRemovalRequested = false;
+                previewSelectedPhoto(upload);
+            }
+            else if (!photoRemovalRequested) {
+                photoPreview.show(user);
+            }
 
-	/** Mostra l'immagine salvata del profilo, o il segnaposto se l'utente non ne ha una. */
-	private void showSavedPhoto(){
-		if (hasInitialPhoto) photoPreview.show(user);
-		else showPlaceholder();
-	}
+            removePhotoButton.setEnabled(selected || (hasInitialPhoto && !photoRemovalRequested));
+            updateConfirmState();
+        });
 
-	/**
-	 * Aggiorna il pulsante della foto:
-	 * <p>
-	 * {@link #PHOTO_BUTTON_REMOVE_TEXT} se c'è una foto da rimuovere,
-	 * {@link #PHOTO_BUTTON_CANCEL} dopo la richiesta di rimozione.
-	 * </p>
-	 */
-	private void updatePhotoButton(){
-		if (photoRemovalRequested){
-			removePhotoButton.setText(PHOTO_BUTTON_CANCEL);
-			removePhotoButton.setEnabled(!photoSaved);
-		} else{
-			removePhotoButton.setText(PHOTO_BUTTON_REMOVE_TEXT);
-			removePhotoButton.setEnabled(hasSelectedPhoto() || hasInitialPhoto);
-		}
-	}
+        return upload;
+    }
 
-	/**
-	 * Gestisce l'immagine rifiutata dal server:
-	 * <p> scarta il file selezionato, ripristina l'anteprima dell'immagine salvata e mostra l'errore. </p>
-	 * @param error motivo del rifiuto
-	 */
-	private void photoRejected(ProfileError error){
-		isSaving = false;
-		resetPhotoUpload();
-		showSavedPhoto();
-		updatePhotoButton();
-		updateConfirmState();
-		formErrors.show(List.of(error));
-	}
+    private void resetPhotoUpload() {
 
-	private boolean hasSelectedPhoto(){
-		return photoUpload.getFilename() != null
-				&& !photoUpload.getFilename().isEmpty();
-	}
+        photoUpload = createPhotoUpload();
+        photoForm.setWidget(photoUpload);
+    }
+    private boolean hasSelectedPhoto() {
+        return photoUpload.getFilename() != null
+                && !photoUpload.getFilename().isEmpty();
+    }
 
-	private void saveSucceeded(){
-		isSaving = false;
+    private void saveSucceeded() {
+        isSaving = false;
 
-		App.clearFormListener();
-		App.navigate(Route.VIEW_PROFILE);
-	}
+        App.clearFormListener();
+        App.navigate(successRoute);
+    }
 
-	private void saveFailed(Throwable caught){
-		isSaving = false;
-		updateConfirmState();
-		if (App.redirectIfSessionExpired(caught)) return;
+    private void saveFailed(Throwable caught) {
+        isSaving = false;
+        updateConfirmState();
 
-		if (caught instanceof ProfileException exception){
-			formErrors.show(Collections.singletonList(exception.getError()));
+        if (App.redirectIfSessionExpired(caught)) {
+            return;
+        }
 
-		} else if (caught instanceof TagException exception){
-			formErrors.clear();
-			formErrors.showError(tagFieldSection, exception.getError().getMessage());
-		} else{
-			errorBox.setShown(true);
-		}
-	}
+        if (caught instanceof ProfileException) {
+            ProfileException exception = (ProfileException) caught;
+             formErrors.show(Collections.singletonList(exception.getError()) );
 
-	/** Metodo che chiama il servizio RPC di {@link PersonalizationService} */
-	private void saveProfileData(){
-		personalizationService.updateProfile(
-				bioField.getText(),
-				new ArrayList<>(tagSection.getValue()),
-				new AsyncCallback<>(){
-					@Override
-					public void onSuccess(Utente updatedUser){
-						saveSucceeded();
-					}
-					@Override
-					public void onFailure(Throwable caught){
-						saveFailed(caught);
-					}
-				}
-		);
-	}
+        } else if (caught instanceof TagException) {
+            TagException exception = (TagException) caught;
+            formErrors.clear();
+            formErrors.showError(tagFieldSection,exception.getError().getMessage());
+        } else {
+            errorBox.setShown(true);
+        }
+    }
+    /** Metodo che chiama il servizio RPC di {@code PerosnalizzationService} */
+    private void saveProfileData() {
+        personalizationService.updateProfile(bioField.getText(),new ArrayList<>(tagSection.getValue()),new AsyncCallback<Utente>() {
 
-	/** Se ci sono modifiche pendenti, salva i dati del profilo. */
-	private void saveProfileDataIfNeeded(){
-		if (bioChanged() || tagChanged())
-			saveProfileData();
-		else saveSucceeded();
-	}
+                @Override
+                public void onSuccess(Utente updatedUser) {
+                    saveSucceeded();
+                }
 
-	private void removePhoto(){
-		personalizationService.removePhoto(
-				new AsyncCallback<>(){
-					@Override
-					public void onSuccess(Utente updatedUser){
-						photoSaved = true;
-						updatePhotoButton();
-						saveProfileDataIfNeeded();
-					}
-					@Override
-					public void onFailure(Throwable caught){
-						saveFailed(caught);
-					}
-				}
-		);
-	}
+                @Override
+                public void onFailure(Throwable caught) {
+                    saveFailed(caught);
+                }
+            }
+        );
+    }
+    /**
+     * Per evitare chiamate RPC extra, verifica che il cambiamento del foto da solo non invoca la chiamata RPC
+     */
+    private void saveProfileDataIfNeeded() {
+        if (bioChanged() || tagChanged()) {
+            saveProfileData();
+        } else {
+            saveSucceeded();
+        }
+    }
 
-	private void saveChanges(){
-		if (isSaving || !hasPendingChanges() || !isChangeValid()){
-			return;
-		}
-		formErrors.clear();
-		errorBox.setShown(false);
+    private void removePhoto() {
+        personalizationService.removePhoto(
+            new AsyncCallback<Utente>() {
 
-		isSaving = true;
-		updateConfirmState();
-		if (photoSaved){
-			saveProfileDataIfNeeded();
-		} else if (hasSelectedPhoto()){
-			photoForm.submit();
-		} else if (photoRemovalRequested && hasInitialPhoto){
-			removePhoto();
-		} else{
-			saveProfileDataIfNeeded();
-		}
-	}
+                @Override
+                public void onSuccess(Utente updatedUser) {
+                    photoSaved = true;
+                    saveProfileDataIfNeeded();
+                }
 
-	/** @InheritDoc */
-	@Override
-	public boolean hasPendingChanges(){
-		return bioChanged() || photoChanged() || tagChanged();
-	}
+                @Override
+                public void onFailure(Throwable caught) {
+                    saveFailed(caught);
+                }
+            }
+        );
+    }
+
+    private void saveChanges(){
+        if (isSaving || !hasPendingChanges() || !isChangeValid()) {
+            return;
+        }
+        formErrors.clear();
+        errorBox.setShown(false);
+
+        isSaving = true;
+        updateConfirmState();
+        if (photoSaved) {
+            // Photo already saved; retry only biography/tags
+            saveProfileDataIfNeeded();
+        }
+        else if (hasSelectedPhoto()) {
+            photoForm.submit();
+        }
+        else if (photoRemovalRequested && hasInitialPhoto) {
+            removePhoto();
+        }
+        else {
+            saveProfileDataIfNeeded();
+        }
+    }
+    /**
+     * Il costruttore che inizzializza tutto il form con dati di utente, crea i componenti graffici e configura la gestione delle modifiche
+     *
+     * @param user l'utente per cui viene creato il form
+     * @param title La stringa da utilizzare come titolo
+     * @param description La stringa da utilizzare come descrizione
+     * @param exitButtonText La stringa da utilizzare sul bottone utilizzato per uscire senza salvare
+     * @param exitRoute La route a cui verra' ridiretto l'utente una volta confermato l'uscita.
+     * @param successRoute La route a cui verra' ridiretto l'utente una volta completa il form.
+     */
+
+    public ProfileForm(Utente user, String title, String description, String exitButtonText, Route exitRoute, Route successRoute){
+
+        this.user = user;
+        this.successRoute = successRoute;
+        VerticalPanel mainPanel = new VerticalPanel();
+
+        Label titleLabel = new Label(title);
+        Label descriptionLabel = new Label(description);
+
+        this.confirmButton = new Button("Conferma");
+        confirmButton.setEnabled(false);
+        confirmButton.addClickHandler(event -> saveChanges());
+
+        this.initialBio = user.getBio() == null? "" : user.getBio();
+        this.bioField = new TextArea();
+        this.bioField.setText(initialBio);
+        this.bioField.getElement().setPropertyString("placeholder", "Inserire la biografia");
+
+        this.bioSection = new FieldSection("Biografia",bioField, "Massimo " + ProfileValidator.MAX_BIO_LENGTH + " caratteri");
+        bioField.addKeyUpHandler(event -> validateBiography());
+        bioField.addValueChangeHandler(event -> validateBiography());
+
+        this.hasInitialPhoto = user.getFoto() != null && !user.getFoto().isEmpty();
+        this.photoPreview = new ProfileAvatar();
+        this.photoPreview.show(user);
+
+        this.removePhotoButton = new Button("Rimuovi la foto");
+        removePhotoButton.setEnabled(hasInitialPhoto);
+        removePhotoButton.addClickHandler(event ->{
+            photoSaved = false;
+            photoRemovalRequested = hasInitialPhoto;
+
+            resetPhotoUpload();
+
+            photoPreview.setUrl(GWT.getHostPageBaseURL() + "images/profile-picture-default.jpg");
+            removePhotoButton.setEnabled(false);
+
+            updateConfirmState();
+        });
+
+        // Multipart form
+        this.photoForm = new FormPanel();
+        photoForm.setEncoding(FormPanel.ENCODING_MULTIPART);
+        photoForm.setMethod(FormPanel.METHOD_POST);
+        photoForm.setAction(GWT.getModuleBaseURL() + "upload-photo");
+        //Gestione degli errori o successo
+        photoForm.addSubmitCompleteHandler(event -> {
+        String result = event.getResults();
+
+        if (result != null && result.contains("UPLOAD_SUCCESS")) {
+            photoSaved = true;
+            saveProfileDataIfNeeded();
+        }
+        else if (result != null && result.contains("IMAGE_FORMAT")) {
+            isSaving = false;
+            updateConfirmState();
+
+            formErrors.show(Collections.singletonList(ProfileError.IMAGE_FORMAT) );
+
+        }
+        else if (result != null && result.contains("IMAGE_TOO_LARGE")) {
+            isSaving = false;
+            updateConfirmState();
+
+            formErrors.show(Collections.singletonList(ProfileError.IMAGE_TOO_LARGE));
+        }
+        else {
+            saveFailed(new RuntimeException(result == null? "Caricamento dell'immagine non riuscito": result));
+        }
+    });
+
+        // File input
+        this.photoUpload = createPhotoUpload();
+        photoForm.setWidget(photoUpload);
+
+        // Container
+        this.photoPanel = new FlowPanel();
+
+        photoPanel.add(photoPreview);
+        photoPanel.add(photoForm);
+        photoPanel.add(removePhotoButton);
+
+        this.photoSection = new FieldSection("Immagine",photoPanel);
+
+
+        this.initialTags = user.getTag() == null? new ArrayList<>() : new ArrayList<>(user.getTag());
+        this.tagSection = new TagSection(false);
+        tagSection.setValue(initialTags, false);
+        this.tagFieldSection = new FieldSection("Tag",tagSection);
+        tagSection.addValueChangeHandler(event -> updateConfirmState());
+
+        //Definizione degli errori
+        this.generalErrors = new ErrorList();
+
+        this.formErrors = new FormErrors<>(generalErrors,
+
+            // Decide which field displays the error
+            error -> {
+                switch (error) {
+                    case BIO_TOO_LONG:
+                        return bioSection;
+
+                    case IMAGE_FORMAT:
+                    case IMAGE_TOO_LARGE:
+                        return photoSection;
+
+                    case DUPLICATE_TAGS:
+                        return tagFieldSection;
+
+                    default:
+                        return null;
+                }
+            },
+
+            // Convert error codes into readable messages
+            error -> {
+                switch (error) {
+                    case BIO_TOO_LONG:
+                        return "La biografia non può superare " + ProfileValidator.MAX_BIO_LENGTH+ " caratteri.";
+
+                    case IMAGE_FORMAT:
+                        return "Formato immagine non supportato.";
+
+                    case IMAGE_TOO_LARGE:
+                        return "L'immagine supera la dimensione massima consentita.";
+
+                    case DUPLICATE_TAGS:
+                        return "Non puoi inserire due tag equivalenti.";
+
+                    default:
+                        return "Errore durante la modifica del profilo.";
+                }
+            }
+        );
+
+        this.exitButton = new Button(exitButtonText);
+        this.errorBox = new ErrorBox( "Impossibile salvare le modifiche. Riprova.");
+        errorBox.setShown(false);
+
+
+        mainPanel.add(titleLabel);
+        mainPanel.add(descriptionLabel);
+        mainPanel.add(bioSection);
+        mainPanel.add(photoSection);
+        mainPanel.add(tagFieldSection);
+        mainPanel.add(generalErrors);
+        mainPanel.add(errorBox);
+        mainPanel.addStyleName("form-page");
+        mainPanel.add(confirmButton);
+        mainPanel.add(exitButton);
+
+        initWidget(mainPanel);
+        App.setFormListener(this);
+        exitButton.addClickHandler(event -> App.navigate(exitRoute));
+        updateConfirmState();
+    }
+
+    /** @InheritDoc */
+    @Override
+     public boolean hasPendingChanges() {
+        return bioChanged()||photoChanged()||tagChanged();
+     }
 }
