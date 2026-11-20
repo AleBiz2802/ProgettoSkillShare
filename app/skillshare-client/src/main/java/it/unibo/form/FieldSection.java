@@ -10,6 +10,7 @@ import com.google.gwt.user.client.ui.Widget;
  */
 public class FieldSection extends FlowPanel{
     private final ErrorList errors = new ErrorList();
+    private Label hintLabel;
 
     /**
      * Costruisce un campo senza suggerimento.
@@ -35,11 +36,7 @@ public class FieldSection extends FlowPanel{
         field.setStyleName("form-field-body");
         field.add(content);
         add(field);
-        if (hint != null){
-            Label hintLabel = new Label(hint);
-            hintLabel.setStyleName("form-field-hint");
-            add(hintLabel);
-        }
+        setHint(hint);
         add(errors);
     }
 
@@ -51,6 +48,26 @@ public class FieldSection extends FlowPanel{
     public FieldSection inline(){
         addStyleName("form-field-inline");
         return this;
+    }
+
+    /**
+     * Sostituisce il suggerimento mostrato sotto il contenuto.
+     * @param hint il nuovo suggerimento; {@code null} per toglierlo
+     */
+    public void setHint(String hint){
+        if (hint == null){
+            if (hintLabel != null){
+                remove(hintLabel);
+                hintLabel = null;
+            }
+            return;
+        }
+        if (hintLabel == null){
+            hintLabel = new Label();
+            hintLabel.setStyleName("form-field-hint");
+            insert(hintLabel, 2);
+        }
+        hintLabel.setText(hint);
     }
 
     /**

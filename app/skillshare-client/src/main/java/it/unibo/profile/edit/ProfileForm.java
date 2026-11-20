@@ -75,6 +75,7 @@ public class ProfileForm extends Composite implements HasChanges{
 	private static final String PHOTO_BUTTON_REMOVE_TEXT = "Rimuovi la foto";
 	private static final String PHOTO_BUTTON_CANCEL = "Annulla la rimozione";
 	private static final String DEFAULT_PICTURE_PATH = "images/profile-picture-default.jpg";
+	private static final String PHOTO_HINT = "Clicca sull'immagine per sceglierne una nuova";
 
 	/**
 	 * Il costruttore che inizzializza tutto il form con dati di utente,
@@ -132,7 +133,7 @@ public class ProfileForm extends Composite implements HasChanges{
 				resetPhotoUpload();
 				showPlaceholder();
 			}
-			updatePhotoButton();
+			updatePhotoControls();
 			updateConfirmState();
 		});
 		// Multipart form
@@ -171,7 +172,7 @@ public class ProfileForm extends Composite implements HasChanges{
 		photoPanel.add(photoPreview);
 		photoPanel.add(photoControls);
 
-		this.photoSection = new FieldSection("Immagine", photoPanel, "Clicca sull'immagine per sceglierne una nuova");
+		this.photoSection = new FieldSection("Immagine", photoPanel, PHOTO_HINT);
 
 		this.initialTags = user.getTag() == null ? new ArrayList<>() : new ArrayList<>(user.getTag());
 		this.tagSection = new TagSection(false);
@@ -320,7 +321,7 @@ public class ProfileForm extends Composite implements HasChanges{
 				showSavedPhoto();
 			}
 
-			updatePhotoButton();
+			updatePhotoControls();
 			updateConfirmState();
 		});
 
@@ -344,13 +345,15 @@ public class ProfileForm extends Composite implements HasChanges{
 	}
 
 	/**
-	 * Aggiorna il pulsante della foto:
+	 * Aggiorna il pulsante e il suggerimento della foto:
 	 * <p>
-	 * {@link #PHOTO_BUTTON_REMOVE_TEXT} se c'è una foto da rimuovere,
-	 * {@link #PHOTO_BUTTON_CANCEL} dopo la richiesta di rimozione.
+	 * il pulsante mostra {@link #PHOTO_BUTTON_REMOVE_TEXT} se c'è una foto da rimuovere,
+	 * {@link #PHOTO_BUTTON_CANCEL} dopo la richiesta di rimozione;
+	 * il suggerimento mostra il nome del file scelto, o {@link #PHOTO_HINT} se non ce n'è uno.
 	 * </p>
 	 */
-	private void updatePhotoButton(){
+	private void updatePhotoControls(){
+		photoSection.setHint(hasSelectedPhoto() ? selectedPhotoName() : PHOTO_HINT);
 		if (photoRemovalRequested){
 			removePhotoButton.setText(PHOTO_BUTTON_CANCEL);
 			removePhotoButton.setEnabled(!photoSaved);
@@ -369,7 +372,7 @@ public class ProfileForm extends Composite implements HasChanges{
 		isSaving = false;
 		resetPhotoUpload();
 		showSavedPhoto();
-		updatePhotoButton();
+		updatePhotoControls();
 		updateConfirmState();
 		formErrors.show(List.of(error));
 	}
@@ -377,6 +380,12 @@ public class ProfileForm extends Composite implements HasChanges{
 	private boolean hasSelectedPhoto(){
 		return photoUpload.getFilename() != null
 				&& !photoUpload.getFilename().isEmpty();
+	}
+
+	/** @return il nome del file scelto */
+	private String selectedPhotoName(){
+		String path = photoUpload.getFilename();
+		return path.substring(Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\')) + 1);
 	}
 
 	private void saveSucceeded(){
@@ -433,7 +442,7 @@ public class ProfileForm extends Composite implements HasChanges{
 					@Override
 					public void onSuccess(Utente updatedUser){
 						photoSaved = true;
-						updatePhotoButton();
+						updatePhotoControls();
 						saveProfileDataIfNeeded();
 					}
 					@Override
