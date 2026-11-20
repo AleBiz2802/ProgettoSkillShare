@@ -15,36 +15,47 @@ import it.unibo.Route;
  * La gestione dei campi e il salvataggio sono delegati a {@link ProfileForm}.
  * </p>
  */
-public class PersonalizeGUI implements Page{
+public class PersonalizeGUI implements Page {
 
-	@Override
-	public void show(){
-		RootPanel.get().clear();
-		Label resultMessage = new Label();
+    @Override
+    public void show() {
+        RootPanel.get().clear();
 
-		//Pannello principale della pagina
-		VerticalPanel mainPanel = new VerticalPanel();
-		mainPanel.setSpacing(10);
-		mainPanel.add(resultMessage);
-		RootPanel.get().add(mainPanel);
+        Label resultMessage = new Label();
 
-		AuthServiceAsync authService = GWT.create(AuthService.class);
-		authService.currentUser(new AsyncCallback<>(){
+        //Pannello principale della pagina
+        VerticalPanel mainPanel = new VerticalPanel();
+        mainPanel.setSpacing(10);
+        mainPanel.add(resultMessage);
+        RootPanel.get().add(mainPanel);
 
-			@Override
-			public void onSuccess(Utente user){
-				ProfileForm profileForm = new ProfileForm(user, "Personalizza il profilo", "Aggiungi una biografia, una foto e i tuoi tag", "Salta", Route.HOME);
-				mainPanel.clear();
-				mainPanel.add(profileForm);
-			}
+        
 
-			@Override
-			public void onFailure(Throwable caught){
-				resultMessage.setText("Il form non si e' riuscito a caricarsi");
-			}
-		});
+        AuthServiceAsync authService = GWT.create(AuthService.class);
+        authService.currentUser(new AsyncCallback<Utente>() {
 
-	}
+            @Override
+            public void onSuccess(Utente user) {
+                ProfileForm profileForm = new ProfileForm(user,
+                "Personalizza il profilo",
+                "Aggiungi una biografia, una foto e i tuoi tag",
+                "Salta",
+                Route.HOME,
+                Route.HOME
+                );
+                mainPanel.clear();
+                mainPanel.add(profileForm);
+            }
+
+            @Override
+            public void onFailure(Throwable caught) {
+                resultMessage.setText("Il form non si e' riuscito a caricarsi");
+            }
+        });
+
+
+      
+    }
 }
 
 
