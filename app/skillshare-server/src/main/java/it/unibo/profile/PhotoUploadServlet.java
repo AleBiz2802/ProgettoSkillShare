@@ -18,10 +18,6 @@ import jakarta.servlet.http.Part;
  * e dell'aggiornamento del relativo riferimento nel database.
  */
 public class PhotoUploadServlet extends HttpServlet {
-
-    private static final String FIELD_NAME = "foto";
-    private static final long MAX_BYTES = PhotoStorage.MAX_BYTES;
-
     private final PhotoStorage storage;
     private final PersonalizationManager personalizationManager;
     private final UserAuthRepository userRepository;
@@ -90,7 +86,7 @@ public class PhotoUploadServlet extends HttpServlet {
         Part part;
 
         try {
-            part = req.getPart(FIELD_NAME);
+            part = req.getPart(PhotoUpload.FIELD_NAME);
 
         } catch (IllegalStateException | ServletException e) {
             resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
@@ -103,7 +99,7 @@ public class PhotoUploadServlet extends HttpServlet {
             resp.getWriter().write("ERROR: nessun file");
             return;
         }
-        if (part.getSize() > MAX_BYTES) {
+        if (part.getSize() > PhotoUpload.MAX_BYTES) {
             sendProfileError(resp,ProfileError.IMAGE_TOO_LARGE, HttpServletResponse.SC_REQUEST_ENTITY_TOO_LARGE );
             return;
         }
@@ -125,8 +121,8 @@ public class PhotoUploadServlet extends HttpServlet {
                 return;
             }
 
-            int status = error == ProfileError.IMAGE_TOO_LARGE? HttpServletResponse.SC_REQUEST_ENTITY_TOO_LARGE
-            : HttpServletResponse.SC_BAD_REQUEST;
+            int status = error == ProfileError.IMAGE_TOO_LARGE ?
+					HttpServletResponse.SC_REQUEST_ENTITY_TOO_LARGE : HttpServletResponse.SC_BAD_REQUEST;
             sendProfileError(resp, error, status);
             return;
         }
@@ -165,7 +161,7 @@ public class PhotoUploadServlet extends HttpServlet {
             storage.delete(oldPhoto);
         }
 
-        resp.getWriter().write("UPLOAD_SUCCESS");
+        resp.getWriter().write(PhotoUpload.SUCCESS);
     }
 
     /**

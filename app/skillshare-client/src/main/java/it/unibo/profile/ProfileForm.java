@@ -112,25 +112,25 @@ public class ProfileForm extends Composite implements HasChanges{
 		photoForm.setAction(GWT.getModuleBaseURL() + "upload-photo");
 		//Gestione degli errori o successo
 		photoForm.addSubmitCompleteHandler(event -> {
-			String result = event.getResults();
+			String result = event.getResults() == null ? "" : event.getResults().trim();
 
-			if (result != null && result.contains("UPLOAD_SUCCESS")){
+			if (PhotoUpload.SUCCESS.equals(result)){
 				photoSaved = true;
 				saveProfileDataIfNeeded();
-			} else if (result != null && result.contains("IMAGE_FORMAT")){
-				photoRejected(ProfileError.IMAGE_FORMAT);
-			} else if (result != null && result.contains("IMAGE_TOO_LARGE")){
-				photoRejected(ProfileError.IMAGE_TOO_LARGE);
 			} else{
-				saveFailed(new RuntimeException(result == null ? "Caricamento dell'immagine non riuscito" : result));
+				ProfileError error = PhotoUpload.errorOf(result);
+				if (error != null) photoRejected(error);
+				else if (AuthError.NOT_AUTHENTICATED.name().equals(result))
+					saveFailed(new AuthException(AuthError.NOT_AUTHENTICATED));
+				else saveFailed(
+						new RuntimeException(result.isEmpty() ? "Caricamento dell'immagine non riuscito" : result)
+					);
 			}
 		});
-		// File input
-		this.photoUpload = createPhotoUpload();
+		this.photoUpload = createPhotoUpload(); // File input
 		photoForm.setWidget(photoUpload);
-		// Container
-		this.photoPanel = new FlowPanel();
 
+		this.photoPanel = new FlowPanel(); // Container
 		photoPanel.add(photoPreview);
 		photoPanel.add(photoForm);
 		photoPanel.add(removePhotoButton);
@@ -145,40 +145,11 @@ public class ProfileForm extends Composite implements HasChanges{
 
 		//Definizione degli errori
 		this.generalErrors = new ErrorList();
-		this.formErrors = new FormErrors<>(generalErrors,
-				error -> {
-					switch (error){
-						case BIO_TOO_LONG:
-							return bioSection;
-						case IMAGE_FORMAT:
-						case IMAGE_TOO_LARGE:
-							return photoSection;
-						case DUPLICATE_TAGS:
-							return tagFieldSection;
-						default:
-							return null;
-					}
-				},
-				// Convert error codes into readable messages
-				error -> {
-					switch (error){
-						case BIO_TOO_LONG:
-							return "La biografia non può superare " + ProfileValidator.MAX_BIO_LENGTH + " caratteri.";
-
-						case IMAGE_FORMAT:
-							return "Formato immagine non supportato.";
-
-						case IMAGE_TOO_LARGE:
-							return "L'immagine supera la dimensione massima consentita.";
-
-						case DUPLICATE_TAGS:
-							return "Non puoi inserire due tag equivalenti.";
-
-						default:
-							return "Errore durante la modifica del profilo.";
-					}
-				}
-		);
+		this.formErrors = new FormErrors<>(generalErrors, error -> switch (error){
+			case BIO_TOO_LONG -> bioSection;
+			case IMAGE_FORMAT, IMAGE_TOO_LARGE -> photoSection;
+			case DUPLICATE_TAGS -> tagFieldSection;
+			}, ProfileError::getMessage );
 		this.exitButton = new Button(exitButtonText);
 		this.errorBox = new ErrorBox("Impossibile salvare le modifiche. Riprova.");
 		errorBox.setShown(false);
@@ -277,7 +248,7 @@ public class ProfileForm extends Composite implements HasChanges{
 		ProfileError error = ProfileValidator.validateBio(bioField.getText());
 		bioSection.clearErrors();
 		if (error != null){
-			bioSection.showError("La biografia non può superare " + ProfileValidator.MAX_BIO_LENGTH + " caratteri.");
+			bioSection.showError(error.getMessage());
 		}
 		updateConfirmState();
 	}
@@ -296,8 +267,8 @@ public class ProfileForm extends Composite implements HasChanges{
 
 	private FileUpload createPhotoUpload(){
 		FileUpload upload = new FileUpload();
-		upload.setName("foto");
-		upload.getElement().setAttribute("accept", "image/png,image/jpeg,image/gif,image/webp");
+		upload.setName(PhotoUpload.FIELD_NAME);
+		upload.getElement().setAttribute("accept", PhotoFormat.acceptAttribute());
 
 		upload.addChangeHandler(event -> {
 			photoSaved = false;
@@ -380,12 +351,10 @@ public class ProfileForm extends Composite implements HasChanges{
 		updateConfirmState();
 		if (App.redirectIfSessionExpired(caught)) return;
 
-		if (caught instanceof ProfileException){
-			ProfileException exception = (ProfileException) caught;
+		if (caught instanceof ProfileException exception){
 			formErrors.show(Collections.singletonList(exception.getError()));
 
-		} else if (caught instanceof TagException){
-			TagException exception = (TagException) caught;
+		} else if (caught instanceof TagException exception){
 			formErrors.clear();
 			formErrors.showError(tagFieldSection, exception.getError().getMessage());
 		} else{
