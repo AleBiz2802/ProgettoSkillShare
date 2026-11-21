@@ -3,6 +3,8 @@ package it.unibo.profile;
 import java.util.ArrayList;
 import java.util.List;
 
+import it.unibo.adv.AdvRepository;
+import it.unibo.adv.Advert;
 import it.unibo.skill.Tag;
 import it.unibo.skill.TagError;
 import it.unibo.skill.TagException;
@@ -13,13 +15,16 @@ public class PersonalizationManager {
 
     private final UserAuthRepository userRepository;
     private final TagRepository tagRepository;
+    private final AdvRepository advRepository;
 
     public PersonalizationManager(
             UserAuthRepository userRepository,
-            TagRepository tagRepository) {
+            TagRepository tagRepository,
+            AdvRepository advRepository) {
 
         this.userRepository = userRepository;
         this.tagRepository = tagRepository;
+        this.advRepository = advRepository;
     }
 
     /**
@@ -67,7 +72,9 @@ public class PersonalizationManager {
      * @return il profilo aggiornato
      * @throws AuthException se l'utente non esiste
      * @throws ProfileException se i dati del profilo non sono validi
-     * @throws TagException se uno dei tag non è valido
+     * @throws TagException se uno dei tag non è valido oppure uno tag viene cercato di essere rimosso mentre viene utilizzato in una delle advert dell'utente
+     * 
+     * @implNote Aggiornamento viene fatto dopo il controllo delle tag rimosse 
      */
     public Utente updateProfile(String email, String bio, List<Tag> tags)
             throws AuthException, ProfileException, TagException {
@@ -117,13 +124,43 @@ public class PersonalizationManager {
             }
         }
 
-        List<Tag> savedTags = new ArrayList<>();
+        // Rilevamento delle tag rimosse grazie al confronto della lista delle tag originali con la lista modificata
+        List<Tag> originalTags = profile.getTag();
+        for (Tag originalTag : originalTags) {
+            boolean stillPresent = tagsToCheck.stream().anyMatch(tag ->
+                TagValidator.areEquivalent(originalTag.getName(),tag.getName())
+            );
 
+            if (!stillPresent) {
+                List<String> advertsUsingTag = getAdvertsUsingTag(originalTag, profile.getUsername());
+
+                if (!advertsUsingTag.isEmpty()) {
+                    throw new TagException(TagError.USED_IN_ANNOUNCEMENT);
+                }
+            }
+        }
+
+        List<Tag> savedTags = new ArrayList<>();
         for (Tag tag : tagsToCheck) {
             savedTags.add(tagRepository.findOrCreate(tag.getName()));
         }
-
         return userRepository.updateProfile(email, bio, savedTags);
+    }
+
+     /**
+     * Restituisce gli annunci di un utente che utilizzano il tag  
+     * @param tag tag da cercare
+     * @param username username dell'autore
+     * @return la lista delle Advert dell'utente che utilizano il tag
+     * @throws AuthException se la sessione e' scaduta
+    */
+    public List<String> getAdvertsUsingTag(Tag tag,String username) throws AuthException{
+        List<Advert> AdvertList =  advRepository.getAdvertsUsingTag(tag,username);
+        List<String> advIdList = new ArrayList<String>();
+        for(Advert adv : AdvertList){
+            advIdList.add(adv.getId());
+        }
+        return advIdList;
     }
 
 
