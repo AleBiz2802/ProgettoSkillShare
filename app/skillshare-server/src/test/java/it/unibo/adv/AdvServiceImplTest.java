@@ -27,6 +27,7 @@ class AdvServiceImplTest {
         field.setAccessible(true);
         field.set(service, perThreadRequest);
     }
+
     private void loginUser() {
         when(request.getSession(false)).thenReturn(session);
         when(session.getAttribute(anyString())).thenReturn(MAIL);
@@ -50,6 +51,7 @@ class AdvServiceImplTest {
 
         assertSame(savedAdv, service.publish(adv));
     }
+
     @Test
     void publish_noSession_delegatesToManagerWithNullEmail() throws Exception {
         when(request.getSession(false)).thenReturn(null);
@@ -58,6 +60,7 @@ class AdvServiceImplTest {
 
         verify(manager).publish(adv, null);
     }
+
     @Test
     void publish_nonCompliantAdvert_propagatesAdvException() throws Exception {
         loginUser();
@@ -66,6 +69,7 @@ class AdvServiceImplTest {
         AdvException thrown = assertThrows(AdvException.class, () -> service.publish(new Advert()));
         assertEquals(List.of(AdvError.TITLE_MISSING), thrown.getErrors());
     }
+
     @Test
     void getMyAdvs_authenticatedUser_returnsManagerAdverts() throws Exception {
         loginUser();
@@ -74,6 +78,7 @@ class AdvServiceImplTest {
 
         assertEquals(adverts, service.getMyAdvs());
     }
+
     @Test
     void getMyAdvs_noSession_delegatesToManagerWithNullEmail() throws Exception {
         when(request.getSession(false)).thenReturn(null);
@@ -81,4 +86,86 @@ class AdvServiceImplTest {
 
         verify(manager).getUserAdverts(null);
     }
+
+    @Test
+    void getMyAdvert_authenticatedUser_returnsOwnedAdvert() throws Exception {
+        loginUser();
+
+        Advert advert = new Advert();
+        advert.setId("adv-1");
+
+        when(manager.getMyAdvert("adv-1", MAIL)).thenReturn(advert);
+
+        assertSame(advert, service.getMyAdvert("adv-1"));
+        verify(manager).getMyAdvert("adv-1", MAIL);
+    }
+
+    @Test
+    void getMyAdvert_noSession_delegatesWithNullEmail() throws Exception {
+        when(request.getSession(false)).thenReturn(null);
+
+        service.getMyAdvert("adv-1");
+
+        verify(manager).getMyAdvert("adv-1", null);
+    }
+
+    @Test
+    void getMyAdvert_unknownOrOtherUserAdvert_propagatesAdvException() throws Exception {
+        loginUser();
+
+        when(manager.getMyAdvert("adv-1", MAIL)).thenThrow(new AdvException(List.of(AdvError.ADVERT_NOT_AVAILABLE)));
+
+        AdvException thrown = assertThrows(AdvException.class, () -> service.getMyAdvert("adv-1"));
+
+        assertEquals(List.of(AdvError.ADVERT_NOT_AVAILABLE), thrown.getErrors());
+    }
+
+    @Test
+    void updateAdvert_authenticatedUser_delegatesAndReturnsUpdatedAdvert() throws Exception {
+        loginUser();
+
+        Advert input = new Advert();
+        Advert updated = new Advert();
+        updated.setId("adv-1");
+
+        when(manager.modify("adv-1", MAIL, input)).thenReturn(updated);
+
+        assertSame(updated, service.updateAdvert("adv-1", input));
+        verify(manager).modify("adv-1", MAIL, input);
+    }
+
+    @Test
+    void updateAdvert_noSession_delegatesWithNullEmail() throws Exception {
+        when(request.getSession(false)).thenReturn(null);
+
+        Advert input = new Advert();
+        service.updateAdvert("adv-1", input);
+
+        verify(manager).modify("adv-1", null, input);
+    }
+
+    @Test
+    void updateAdvert_invalidAdvert_propagatesAdvException() throws Exception {
+        loginUser();
+
+        Advert input = new Advert();
+
+        when(manager.modify("adv-1", MAIL, input)).thenThrow(new AdvException(List.of(AdvError.TITLE_MISSING)));
+
+        AdvException thrown = assertThrows(AdvException.class, () -> service.updateAdvert("adv-1", input));
+
+        assertEquals(List.of(AdvError.TITLE_MISSING), thrown.getErrors());
+    }
+
+    @Test
+    void updateAdvert_nullAdvert_propagatesInvalidAdvert() throws Exception {
+        loginUser();
+
+        when(manager.modify("adv-1", MAIL, null)).thenThrow(new AdvException(List.of(AdvError.INVALID_ADVERT)));
+
+        AdvException thrown = assertThrows(AdvException.class, () -> service.updateAdvert("adv-1", null));
+
+        assertEquals(List.of(AdvError.INVALID_ADVERT), thrown.getErrors());
+    }
+
 }

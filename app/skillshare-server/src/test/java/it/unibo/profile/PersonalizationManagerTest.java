@@ -3,7 +3,9 @@ package it.unibo.profile;
 import it.unibo.skill.Tag;
 import it.unibo.skill.TagException;
 import it.unibo.skill.TagRepository;
+import it.unibo.DatabaseCore;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -22,10 +24,18 @@ public class PersonalizationManagerTest {
 
     @BeforeEach
     void setUp() {
+        DatabaseCore.enableTestMode();
+
         userRepository = mock(UserAuthRepository.class);
         tagRepository = mock(TagRepository.class);
 
         personalizationManager = new PersonalizationManager(userRepository, tagRepository);
+    }
+
+    @AfterEach
+    void tearDown() {
+        DatabaseCore.close();
+        DatabaseCore.disableTestMode();
     }
 
     /**
@@ -51,19 +61,18 @@ public class PersonalizationManagerTest {
      */
     @Test
     void updateProfile_bio500Caratteri_successo() throws Exception {
-
         Utente user = new Utente(EMAIL);
         String bio = "a".repeat(500);
 
         when(userRepository.getProfile(EMAIL)).thenReturn(user);
 
-        when(userRepository.updateProfile(EMAIL, bio, List.of())).thenReturn(user);
+        when(userRepository.updateProfileWithoutCommit(EMAIL, bio, List.of())).thenReturn(user);
 
         Utente result = personalizationManager.updateProfile(EMAIL, bio, List.of());
 
         assertSame(user, result);
 
-        verify(userRepository).updateProfile(EMAIL, bio, List.of());
+        verify(userRepository).updateProfileWithoutCommit(EMAIL, bio, List.of());
     }
 
     /**
@@ -92,18 +101,17 @@ public class PersonalizationManagerTest {
      */
     @Test
     void updateProfile_bioVuota_successo() throws Exception {
-
         Utente user = new Utente(EMAIL);
 
         when(userRepository.getProfile(EMAIL)).thenReturn(user);
 
-        when(userRepository.updateProfile(EMAIL, "", List.of())).thenReturn(user);
+        when(userRepository.updateProfileWithoutCommit(EMAIL, "", List.of())).thenReturn(user);
 
         Utente result = personalizationManager.updateProfile(EMAIL, "", List.of());
 
         assertSame(user, result);
 
-        verify(userRepository).updateProfile(EMAIL, "", List.of());
+        verify(userRepository).updateProfileWithoutCommit(EMAIL, "", List.of());
     }
 
     /**
@@ -112,7 +120,6 @@ public class PersonalizationManagerTest {
      */
     @Test
     void updateProfile_nuoviTag_successo() throws Exception {
-
         Utente user = new Utente(EMAIL);
 
         Tag javaInput = new Tag("Java");
@@ -123,20 +130,19 @@ public class PersonalizationManagerTest {
 
         when(userRepository.getProfile(EMAIL)).thenReturn(user);
 
-        when(tagRepository.findOrCreate("Java")).thenReturn(javaSaved);
+        when(tagRepository.findOrCreateWithoutCommit("Java")).thenReturn(javaSaved);
+        when(tagRepository.findOrCreateWithoutCommit("Python")).thenReturn(pythonSaved);
 
-        when(tagRepository.findOrCreate("Python")).thenReturn(pythonSaved);
-
-        when(userRepository.updateProfile(EMAIL, "Bio", List.of(javaSaved, pythonSaved))).thenReturn(user);
+        when(userRepository.updateProfileWithoutCommit(EMAIL, "Bio", List.of(javaSaved, pythonSaved))).thenReturn(user);
 
         Utente result = personalizationManager.updateProfile(EMAIL, "Bio", List.of(javaInput, pythonInput));
 
         assertSame(user, result);
 
-        verify(tagRepository).findOrCreate("Java");
-        verify(tagRepository).findOrCreate("Python");
+        verify(tagRepository).findOrCreateWithoutCommit("Java");
+        verify(tagRepository).findOrCreateWithoutCommit("Python");
 
-        verify(userRepository).updateProfile(EMAIL, "Bio", List.of(javaSaved, pythonSaved));
+        verify(userRepository).updateProfileWithoutCommit(EMAIL, "Bio", List.of(javaSaved, pythonSaved));
     }
 
     /**

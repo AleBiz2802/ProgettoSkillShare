@@ -8,15 +8,14 @@ import it.unibo.skill.TagError;
 import it.unibo.skill.TagException;
 import it.unibo.skill.TagRepository;
 import it.unibo.skill.TagValidator;
+import it.unibo.DatabaseCore;
 
 public class PersonalizationManager {
 
     private final UserAuthRepository userRepository;
     private final TagRepository tagRepository;
 
-    public PersonalizationManager(
-            UserAuthRepository userRepository,
-            TagRepository tagRepository) {
+    public PersonalizationManager(UserAuthRepository userRepository, TagRepository tagRepository) {
 
         this.userRepository = userRepository;
         this.tagRepository = tagRepository;
@@ -25,7 +24,7 @@ public class PersonalizationManager {
     /**
      * Imposta una nuova foto profilo.
      *
-     * @param email email dell'utente
+     * @param email    email dell'utente
      * @param fileName nome del nuovo file
      * @return il nome della foto precedente
      * @throws AuthException se l'utente non esiste
@@ -62,15 +61,14 @@ public class PersonalizationManager {
      * Aggiorna la biografia e i tag del profilo utente.
      *
      * @param email email dell'utente autenticato
-     * @param bio nuova biografia
-     * @param tags nuovi tag del profilo
+     * @param bio   nuova biografia
+     * @param tags  nuovi tag del profilo
      * @return il profilo aggiornato
-     * @throws AuthException se l'utente non esiste
+     * @throws AuthException    se l'utente non esiste
      * @throws ProfileException se i dati del profilo non sono validi
-     * @throws TagException se uno dei tag non è valido
+     * @throws TagException     se uno dei tag non è valido
      */
-    public Utente updateProfile(String email, String bio, List<Tag> tags)
-            throws AuthException, ProfileException, TagException {
+    public Utente updateProfile(String email, String bio, List<Tag> tags) throws AuthException, ProfileException, TagException {
 
         Utente profile = userRepository.getProfile(email);
 
@@ -108,22 +106,30 @@ public class PersonalizationManager {
         for (int i = 0; i < tagsToCheck.size(); i++) {
             for (int j = i + 1; j < tagsToCheck.size(); j++) {
 
-                if (TagValidator.areEquivalent(
-                        tagsToCheck.get(i).getName(),
-                        tagsToCheck.get(j).getName())) {
+                if (TagValidator.areEquivalent(tagsToCheck.get(i).getName(), tagsToCheck.get(j).getName())) {
 
                     throw new ProfileException(ProfileError.DUPLICATE_TAGS);
                 }
             }
         }
 
-        List<Tag> savedTags = new ArrayList<>();
 
-        for (Tag tag : tagsToCheck) {
-            savedTags.add(tagRepository.findOrCreate(tag.getName()));
-        }
+        return DatabaseCore.<Utente, TagException, AuthException>callInTransaction(() -> {
+            List<Tag> savedTags = new ArrayList<>();
 
-        return userRepository.updateProfile(email, bio, savedTags);
+            for (Tag tag : tagsToCheck) {
+                savedTags.add(tagRepository.findOrCreateWithoutCommit(tag.getName()));
+            }
+
+            Utente updated = userRepository.updateProfileWithoutCommit(email, bio, savedTags);
+
+            if (updated == null) {
+                throw new AuthException(AuthError.NOT_AUTHENTICATED);
+            }
+
+            return updated;
+        });
+
     }
 
 

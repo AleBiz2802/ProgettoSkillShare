@@ -1,5 +1,7 @@
 package it.unibo.profile;
 
+import it.unibo.DatabaseCore;
+
 /**Gestisce la logica di registrazione degli utenti.
  * <p>
  *     Coordina la validazione delle credenziali, l'hash della password e il salvataggio
@@ -30,26 +32,31 @@ public class RegistrationManager {
      *     <li>{@link AuthError#EMAIL_ALREADY_USED} se l'email è già registrata</li>
      * </ul>
      */
-    public Utente registra(String email, String password,String username) throws AuthException {
-        if(!CredentialValidator.isValidEmail(email))
+    public Utente registra(String email, String password, String username)
+            throws AuthException {
+
+        if (!CredentialValidator.isValidEmail(email))
             throw new AuthException(AuthError.INVALID_EMAIL);
 
         if (!CredentialValidator.isValidUsername(username))
             throw new AuthException(AuthError.INVALID_USERNAME);
 
-        if(!CredentialValidator.isCompliantPassword(password))
+        if (!CredentialValidator.isCompliantPassword(password))
             throw new AuthException(AuthError.INVALID_PASSWORD);
-
-        if (executor.usernameEsistente(username))
-            throw new AuthException(AuthError.USERNAME_ALREADY_USED);
 
         String passwordHash = PasswordHasher.hash(password.toCharArray());
         Utente profilo = new Utente(email);
         profilo.setUsername(username);
         StoredUser storedUser = new StoredUser(profilo, passwordHash);
 
-        if(!executor.salva(storedUser)) // Il controllo dell'email duplicata è atomico
-            throw new AuthException(AuthError.EMAIL_ALREADY_USED);
-        return executor.trovaPerEmail(email).getProfile();
+        synchronized (DatabaseCore.class) {
+            if (executor.usernameEsistente(username))
+                throw new AuthException(AuthError.USERNAME_ALREADY_USED);
+
+            if (!executor.salva(storedUser))
+                throw new AuthException(AuthError.EMAIL_ALREADY_USED);
+
+            return executor.trovaPerEmail(email).getProfile();
+        }
     }
 }

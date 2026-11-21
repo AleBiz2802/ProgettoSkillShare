@@ -9,27 +9,33 @@ import java.util.List;
 import java.util.concurrent.ConcurrentMap;
 import java.util.stream.Collectors;
 
-/**Repository degli annunci su MapDB.
+/**
+ * Repository degli annunci su MapDB.
+ *
  * @see AdvInterface
  */
 public class AdvRepository implements AdvInterface {
 
-    /**Restituisce la collezione degli annunci, indicizzata per identificativo.
+    /**
+     * Restituisce la collezione degli annunci, indicizzata per identificativo.
+     *
      * @return la collezione degli annunci
      * @implNote L'accesso diretto alla collezione non è consentito fuori dal package. Vi si accede con i metodi pubblici
      */
     protected ConcurrentMap<String, Advert> advs() {
-        return DatabaseCore.getDB()
-                .hashMap("adverts", Serializer.STRING, Serializer.JAVA)
-                .createOrOpen();
+        return DatabaseCore.getDB().hashMap("adverts", Serializer.STRING, Serializer.JAVA).createOrOpen();
     }
 
-    /** {@inheritDoc} */
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public void saveAdvert(Advert adv) {
-        saveAdvertWithoutCommit(adv);
-        DatabaseCore.commit();
+        DatabaseCore.runInTransaction(() -> {
+            saveAdvertWithoutCommit(adv);
+        });
     }
+
 
     public void saveAdvertWithoutCommit(Advert adv) {
         if (adv == null || adv.getId() == null || adv.getId().isBlank()) {
@@ -39,21 +45,22 @@ public class AdvRepository implements AdvInterface {
         advs().put(adv.getId(), adv);
     }
 
-    /**{@inheritDoc}*/
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public Advert searchAdvertById(String id) {
         if (id == null) return null;
         return advs().get(id);
     }
 
-    /** {@inheritDoc} */
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public List<Advert> getAdvertsByAuthor(String username) {
         if (username == null) return new ArrayList<>();
 
-        return advs().values().stream()
-                .filter(adv -> username.equals(adv.getAuthor()))
-                .sorted(Comparator.comparing(Advert::getPublicationDate, Comparator.nullsLast(Comparator.reverseOrder())))
-                .collect(Collectors.toCollection(ArrayList::new)); // .toCollection(() -> new ArrayList<>())
+        return advs().values().stream().filter(adv -> username.equals(adv.getAuthor())).sorted(Comparator.comparing(Advert::getPublicationDate, Comparator.nullsLast(Comparator.reverseOrder()))).collect(Collectors.toCollection(ArrayList::new)); // .toCollection(() -> new ArrayList<>())
     }
 }
