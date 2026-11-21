@@ -1,5 +1,6 @@
 package it.unibo.adv;
 
+import it.unibo.DatabaseCore;
 import it.unibo.profile.AuthError;
 import it.unibo.profile.AuthException;
 import it.unibo.profile.AuthenticationInterface;
@@ -22,6 +23,19 @@ public class AdvManager {
     private final AdvInterface adverts;         // Repository degli annunci
     private final AuthenticationInterface users;// Repository degli autori
     private final TagRepository tags;           // Catalogo dei tag: per la controprestazione
+
+    private void addRequestedTagsWithoutCommit(List<Tag> requestedSkills) {
+        for (Tag skill : requestedSkills) {
+            try {
+                tags.findOrCreateWithoutCommit(skill.getName());
+            } catch (TagException e) {
+                throw new IllegalStateException(
+                    "Tag già validato rifiutato dal catalogo: "
+                        + skill.getName(), e
+                );
+            }
+        }
+    }
 
     /**Costruisce un {@code AdvManager}
      *
@@ -91,5 +105,67 @@ public class AdvManager {
             Advert advert = adverts.searchAdvertById(advertId);
             System.out.println("TROVATO=" + advert);
             adverts.removeAdvert(advert);
+    /**
+     * Verifica che il proprietario dell'annuncio da modificare e la utente che sta cercando di fare la modifica siano coerenti
+     * @param id l'id dell'annuncio
+     * @param email la mail dell'utente per ritirare la username
+     * @return l'annuncio da modificare
+     * @throws AuthException con {@link AuthError#NOT_AUTHENTICATED}
+     * @throws AdvException con  {@link AdvError#ADVERT_NOT_AVAILABLE}
+     * 
+     * @implNote la email dell'utente viene preso dalla sessione in AdvserviceImpl e passata aquesto metodo
+     */
+    private Advert getOwnedAdvert(String id, Utente user) throws AdvException, AuthException{
+
+        Advert advert = adverts.searchAdvertById(id);
+
+        String username = user.getUsername();
+        if(advert == null || !username.equals(advert.getAuthor())){
+            throw new AdvException(List.of(AdvError.ADVERT_NOT_AVAILABLE));
+        }
+        return advert;
+
+    } 
+    
+    /**
+     * Modifica un anuncio normalizzando tutti i campi e poi riaggiustando i campi che prevengono dal server.
+     * @param id l'id dell'annuncio da modificare
+     * @param email la mail dell'utente per verificare la proprieta' dell'annuncio e prendere le sue tag
+     * @param updatedAdvert Advert con i campi modificati creati dall'utente
+     * @return l'annuncio da modificare
+     * @throws AuthException con {@link AuthError#NOT_AUTHENTICATED}
+     * @throws AdvException con {@link AdvError#ADVERT_NOT_AVAILABLE} o errori realtivi ai campi dell'advert
+     * @implNote l'email viene recuperata dalla sessione
+     */
+    public Advert modify(String id, String email,Advert updatedAdvert) throws AdvException, AuthException{
+
+        //Retrieve the user from the email
+        Utente author = users.requireProfile(email);
+       
+        // Retrieve the original advert and verify ownership
+        Advert original = getOwnedAdvert(id, author);
+
+        // Retrieve the authenticated user's profile tags
+        List<Tag> authorTags = author.getTag();
+        if (authorTags == null || authorTags.isEmpty())
+        throw new AdvException(List.of(AdvError.NO_PROFILE_TAGS));
+
+        //Validate and normalize the fields
+        List<AdvError> errors = AdvValidator.validate(updatedAdvert,authorTags);
+        if(!errors.isEmpty()){
+            throw new AdvException(errors);
+        }
+        Advert modifiedAdvert = AdvValidator.normalize(updatedAdvert);
+
+        //Replace the server side info with the original adverts's data
+        modifiedAdvert.setId(original.getId());
+        modifiedAdvert.setAuthor(original.getAuthor());
+        modifiedAdvert.setPublicationDate(original.getPublicationDate());
+
+        DatabaseCore.runInTransaction(() -> {
+            addRequestedTagsWithoutCommit(modifiedAdvert.getRequestedSkills());
+            adverts.saveAdvertWithoutCommit(modifiedAdvert);
+        });
+        return modifiedAdvert;
     }
 }

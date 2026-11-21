@@ -106,5 +106,47 @@ class AdvRepositoryTest {
         assertDoesNotThrow(() -> {
             repository.removeAdvert(advert("old", AUTHOR, 1000));
         });
+    void saveAdvertWithoutCommit_replacesExistingAdvert() {
+        Advert original = advert("id-1", AUTHOR, 1000);
+        repository.saveAdvert(original);
+
+        Advert modified = advert("id-1", AUTHOR, 1000);
+        modified.setTitle("Nuovo titolo");
+
+        repository.saveAdvertWithoutCommit(modified);
+
+        assertEquals(
+            "Nuovo titolo",
+            repository.searchAdvertById("id-1").getTitle()
+        );
+
+        assertEquals(1, repository.getAdvertsByAuthor(AUTHOR).size());
+    }
+
+    @Test
+    void saveAdvertWithoutCommit_rollbackRestoresOriginal() {
+        repository.saveAdvert(advert("id-1", AUTHOR, 1000));
+
+        Advert modified = advert("id-1", AUTHOR, 1000);
+        modified.setTitle("Nuovo titolo");
+
+        repository.saveAdvertWithoutCommit(modified);
+        DatabaseCore.getDB().rollback();
+
+        assertEquals(
+            "Ripetizioni",
+            repository.searchAdvertById("id-1").getTitle()
+        );
+    }
+
+    @Test
+    void saveAdvertWithoutCommit_invalidIdSavesNothing() {
+        assertThrows(IllegalArgumentException.class,
+            () -> repository.saveAdvertWithoutCommit(
+                advert(null, AUTHOR, 1000)
+            )
+        );
+
+        assertTrue(repository.getAdvertsByAuthor(AUTHOR).isEmpty());
     }
 }

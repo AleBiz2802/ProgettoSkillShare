@@ -27,11 +27,16 @@ public class AdvRepository implements AdvInterface {
     /** {@inheritDoc} */
     @Override
     public void saveAdvert(Advert adv) {
-        if (adv == null || adv.getId() == null || adv.getId().isBlank())
-            throw new IllegalArgumentException("L'annuncio e il suo identificativo sono obbligatori");
-            // Eccezione non gestita: non dovrebbe mai accadere (AdvManager costruisce l'annuncio)
-        advs().put(adv.getId(), adv);
+        saveAdvertWithoutCommit(adv);
         DatabaseCore.commit();
+    }
+
+    public void saveAdvertWithoutCommit(Advert adv) {
+        if (adv == null || adv.getId() == null || adv.getId().isBlank()) {
+            throw new IllegalArgumentException("L'annuncio e il suo identificativo sono obbligatori");
+        }
+
+        advs().put(adv.getId(), adv);
     }
 
     /**{@inheritDoc}*/

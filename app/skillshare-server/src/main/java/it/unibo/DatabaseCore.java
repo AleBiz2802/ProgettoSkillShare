@@ -88,4 +88,16 @@ public class DatabaseCore {
         }
         db = null;
     }
+
+    public static synchronized void runInTransaction(Runnable operation) {
+        DB database = getDB();
+
+        try {
+            operation.run();
+            database.commit();
+        } catch (RuntimeException | Error e) {
+            database.rollback();
+            throw e;
+        }
+    }
 }

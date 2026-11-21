@@ -24,13 +24,14 @@ class AdvManagerTest {
     private AdvRepository adverts;
     private TagRepository catalog;
     private AdvManager manager;
+    private RegistrationExecutor users;
 
     @BeforeEach
     void setUp() {
         DatabaseCore.enableTestMode();
         adverts = new AdvRepository();
         catalog = new TagRepository();
-        RegistrationExecutor users = new RegistrationExecutor();
+        users = new RegistrationExecutor();
         manager = new AdvManager(adverts, users, catalog);
         registerUser(users, MAIL, USERNAME, "Matematica", "Fisica");
     }
@@ -199,5 +200,75 @@ class AdvManagerTest {
                 List.of("toKeep"),
                 manager.getUserAdverts(MAIL).stream().map(Advert::getId).toList()
         );
+    void modify_validAdvert_preservesOriginalMetadata() throws Exception {
+        Date publicationDate = new Date(1000);
+        adverts.saveAdvert(storedAdvert("adv-1", USERNAME, publicationDate));
+
+        Advert updated = compliantAdvert();
+        updated.setTitle("  Nuovo   titolo ");
+        updated.setId("fake-id");
+        updated.setAuthor("fake-author");
+        updated.setPublicationDate(new Date(9000));
+
+        Advert result = manager.modify("adv-1", MAIL, updated);
+
+        assertEquals("adv-1", result.getId());
+        assertEquals(USERNAME, result.getAuthor());
+        assertEquals(publicationDate, result.getPublicationDate());
+        assertEquals("Nuovo titolo", result.getTitle());
+
+        Advert stored = adverts.searchAdvertById("adv-1");
+        assertEquals("Nuovo titolo", stored.getTitle());
+        assertEquals(1, adverts.getAdvertsByAuthor(USERNAME).size());
+    }
+    @Test
+    void modify_invalidAdvert_doesNotModifyDatabase() throws Exception {
+        adverts.saveAdvert(storedAdvert("adv-1", USERNAME, new Date(1000)));
+
+        Advert updated = compliantAdvert();
+        updated.setTitle("   ");
+        updated.setRequestedSkills(List.of(new Tag("Chitarra")));
+
+        assertThrows(AdvException.class,
+            () -> manager.modify("adv-1", MAIL, updated)
+        );
+
+        assertEquals("Ripetizioni",
+            adverts.searchAdvertById("adv-1").getTitle());
+
+        assertTrue(catalogNames("Chit").isEmpty());
+    }
+    @Test
+    void modify_saveFailure_rollsBackAdvertAndTags() throws Exception {
+        adverts.saveAdvert(storedAdvert("adv-1", USERNAME, new Date(1000)));
+
+        AdvRepository failingRepository = new AdvRepository() {
+            @Override
+            public void saveAdvertWithoutCommit(Advert adv) {
+                super.saveAdvertWithoutCommit(adv);
+                throw new IllegalStateException("Errore simulato");
+            }
+        };
+
+        AdvManager failingManager =
+            new AdvManager(failingRepository, users, catalog);
+
+        Advert updated = compliantAdvert();
+        updated.setTitle("Titolo modificato");
+        updated.setRequestedSkills(List.of(new Tag("Chitarra")));
+
+        catalog.suggest("a", List.of());
+        DatabaseCore.commit();
+
+        assertThrows(IllegalStateException.class,
+            () -> failingManager.modify("adv-1", MAIL, updated)
+        );
+
+        // Original advertisement is unchanged
+        assertEquals("Ripetizioni",
+            adverts.searchAdvertById("adv-1").getTitle());
+
+        // Newly requested tag was not persisted
+        assertTrue(catalogNames("Chit").isEmpty());
     }
 }
