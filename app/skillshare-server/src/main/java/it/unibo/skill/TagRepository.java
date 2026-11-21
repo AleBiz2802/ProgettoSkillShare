@@ -34,18 +34,26 @@ public class TagRepository{
      * @throws TagException se il nome del tag non rispetta i requisiti di formato
      */
     public Tag findOrCreate(String name) throws TagException{
-        TagError error = TagValidator.validate(name);
-        if (error != null) throw new TagException(error);
-
-        String normalizedTag = TagValidator.normalize(name);
-        String tagKey = key(normalizedTag);
-        Tag newTag = new Tag(normalizedTag);
-        Tag existentTag = tags().putIfAbsent(tagKey, newTag);
-
-        if (existentTag != null) return existentTag;
+        Tag tag = findOrCreateWithoutCommit(name);
         DatabaseCore.commit();
-        return newTag;
+        return tag;
     }
+
+    public Tag findOrCreateWithoutCommit(String name) throws TagException {
+            TagError error = TagValidator.validate(name);
+
+            if (error != null) {
+                throw new TagException(error);
+            }
+
+            String normalizedTag = TagValidator.normalize(name);
+            String tagKey = key(normalizedTag);
+
+            Tag newTag = new Tag(normalizedTag);
+            Tag existingTag = tags().putIfAbsent(tagKey, newTag);
+
+            return existingTag != null ? existingTag : newTag;
+        }
 
     /**
      * Restituisce una lista di {@value #TAG_LIST_SIZE} tag che iniziano con il prefisso specificato,

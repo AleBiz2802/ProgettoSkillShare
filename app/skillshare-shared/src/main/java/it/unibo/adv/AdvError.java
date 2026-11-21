@@ -18,7 +18,8 @@ public enum AdvError {
     INVALID_TIME_SLOT("Fascia oraria non supportata: inizio e fine devono essere nella stessa giornata, "
             + "a passi di " + SLOT_STEP_MINUTES + " minuti, con l'inizio prima della fine"),
     TIME_SLOT_DUPLICATE("Fascia oraria già impostata"),
-    NO_PROFILE_TAGS("Non puoi creare un annuncio senza tag di competenza nel profilo");
+    NO_PROFILE_TAGS("Non puoi creare un annuncio senza tag di competenza nel profilo"),
+    ADVERT_NOT_AVAILABLE("Annuncio non disponibile per la modifica.");
 
     private final String message;
 
