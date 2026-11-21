@@ -106,6 +106,8 @@ class AdvRepositoryTest {
         assertDoesNotThrow(() -> {
             repository.removeAdvert(advert("old", AUTHOR, 1000));
         });
+    }
+    @Test
     void saveAdvertWithoutCommit_replacesExistingAdvert() {
         Advert original = advert("id-1", AUTHOR, 1000);
         repository.saveAdvert(original);

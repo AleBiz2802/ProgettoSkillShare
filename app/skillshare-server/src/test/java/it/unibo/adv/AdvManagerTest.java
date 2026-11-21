@@ -200,6 +200,8 @@ class AdvManagerTest {
                 List.of("toKeep"),
                 manager.getUserAdverts(MAIL).stream().map(Advert::getId).toList()
         );
+    }
+    @Test
     void modify_validAdvert_preservesOriginalMetadata() throws Exception {
         Date publicationDate = new Date(1000);
         adverts.saveAdvert(storedAdvert("adv-1", USERNAME, publicationDate));

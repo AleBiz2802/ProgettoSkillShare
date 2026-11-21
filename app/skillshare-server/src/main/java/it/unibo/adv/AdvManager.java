@@ -103,8 +103,9 @@ public class AdvManager {
 
     public void  removeAdvert(String advertId) {
             Advert advert = adverts.searchAdvertById(advertId);
-            System.out.println("TROVATO=" + advert);
             adverts.removeAdvert(advert);
+    }
+
     /**
      * Verifica che il proprietario dell'annuncio da modificare e la utente che sta cercando di fare la modifica siano coerenti
      * @param id l'id dell'annuncio
