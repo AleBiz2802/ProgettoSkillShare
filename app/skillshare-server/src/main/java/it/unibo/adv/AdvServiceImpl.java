@@ -50,4 +50,9 @@ public class AdvServiceImpl extends RemoteServiceServlet implements AdvService {
     public List<Advert> getMyAdvs() throws AuthException {
         return new ArrayList<>(manager.getUserAdverts(UserSession.getEmail(getThreadLocalRequest())));
     }   // GWT-RPC serializza solo alcune liste concrete
+
+    @Override
+    public void removeAdvert(String advId){
+        this.manager.removeAdvert(advId);
+    }
 }

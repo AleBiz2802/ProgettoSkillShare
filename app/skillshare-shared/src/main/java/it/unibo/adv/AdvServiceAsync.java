@@ -10,4 +10,7 @@ public interface AdvServiceAsync {
 
     /** {@link AdvService#getMyAdvs()} */
     void getMyAdvs(AsyncCallback<List<Advert>> callback);
+
+    /** {@link AdvService#removeAdvert(String)} ()} */
+    void removeAdvert(String advId,AsyncCallback callback);
 }

@@ -23,4 +23,6 @@ public interface AdvService extends RemoteService {
      *@throws AuthException con {@code NOT_AUTHENTICATED} se l'utente non è autenticato
      */
     List<Advert> getMyAdvs() throws AuthException;
+
+    void removeAdvert(String advId) throws AdvException;
 }

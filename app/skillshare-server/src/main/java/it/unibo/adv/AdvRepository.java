@@ -51,4 +51,15 @@ public class AdvRepository implements AdvInterface {
                 .sorted(Comparator.comparing(Advert::getPublicationDate, Comparator.nullsLast(Comparator.reverseOrder())))
                 .collect(Collectors.toCollection(ArrayList::new)); // .toCollection(() -> new ArrayList<>())
     }
+    public void removeAdvert(Advert adv){
+        if (adv == null || adv.getId() == null || adv.getId().isBlank())
+            throw new IllegalArgumentException("Non è possibile eliminare l'annuncio");
+
+        if(advs().containsKey(adv.getId())){
+            advs().remove(adv.getId());
+            DatabaseCore.commit();
+        }else{
+            throw new IllegalArgumentException("L'annuncio non esiste");
+        }
+    }
 }

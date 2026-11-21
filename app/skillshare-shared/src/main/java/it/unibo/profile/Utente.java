@@ -7,7 +7,7 @@ import java.util.List;
 import it.unibo.skill.Tag;
 
 public class Utente implements Serializable {
-
+    private static final long serialVersionUID = 6529685098267757690L;
     private String email;
     private String username;
     private String bio;
@@ -82,4 +82,6 @@ public class Utente implements Serializable {
     public void setPrimoAccesso(Boolean primoAccesso){
         this.isPrimoAccesso = primoAccesso;
     }
+
+
 }

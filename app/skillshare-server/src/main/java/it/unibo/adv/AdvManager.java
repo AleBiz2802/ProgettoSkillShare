@@ -86,4 +86,10 @@ public class AdvManager {
                 findOrCreate() e quella di AdvValidator.validate(advert, authorTags) in publish()   */
         }
     }
+
+    public void  removeAdvert(String advertId) {
+            Advert advert = adverts.searchAdvertById(advertId);
+            System.out.println("TROVATO=" + advert);
+            adverts.removeAdvert(advert);
+    }
 }

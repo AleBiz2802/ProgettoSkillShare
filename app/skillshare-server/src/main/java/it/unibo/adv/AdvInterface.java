@@ -25,4 +25,6 @@ public interface AdvInterface {
      * @return gli annunci dell'autore, ordinati dal più recente; <br> lista vuota se l'autore non ha annunci o {@code username} è {@code null}
      */
     List<Advert> getAdvertsByAuthor(String username);
+
+    void removeAdvert(Advert adv);
 }

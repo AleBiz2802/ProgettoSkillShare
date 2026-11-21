@@ -23,7 +23,6 @@ public class MyAdvsGUI implements Page{
     }
     private final AdvServiceAsync advService = GWT.create(AdvService.class);
     private final Utente currentUser;
-
     private final FlowPanel advList = new FlowPanel();
     private final Label messageLabel = new Label();
     /** Messaggio e collegamento mostrati se il profilo non ha tag; creati una volta, visibili solo dopo il clic su Nuovo annuncio */
@@ -121,6 +120,19 @@ public class MyAdvsGUI implements Page{
         card.add(title);
         card.add(createTagRow("Competenze insegnate:", advert.getTaughtSkills()));
         card.add(createTagRow("Controprestazione:", advert.getRequestedSkills()));
+        // Bottone elimina (solo se l'annuncio è eliminabile)
+
+        Button deleteBtn = new Button("<span class=\"trash-icon\">🗑</span> Elimina");
+        deleteBtn.setStyleName("my-advs-delete-btn");
+        deleteBtn.setTitle("Elimina annuncio");
+        deleteBtn.addClickHandler(event -> {
+            DeleteAdvPopUp popUp = new DeleteAdvPopUp();
+            popUp.setAdv(advert);
+            popUp.setService(advService);
+            popUp.setOnDeleted(this::loadAdvs);
+            popUp.center();
+        });
+        card.add(deleteBtn);
 
         return card;
     }
