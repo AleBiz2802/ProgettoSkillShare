@@ -57,6 +57,7 @@ public class NewAdvGUI implements HasChanges, Page{
         case TAUGHT_SKILLS_MISSING, SKILL_NOT_IN_PROFILE, NO_PROFILE_TAGS -> taughtField;
         case REQUESTED_SKILLS_MISSING, INVALID_REQUESTED_SKILL -> requestedField;
         case AVAILABILITY_MISSING, TIME_SLOT_TOO_SHORT, INVALID_TIME_SLOT, TIME_SLOT_DUPLICATE -> availabilityField;
+        case ADVERT_NOT_AVAILABLE -> null; // Errore generale del modulo non associato ad un campo
     }, AdvError::getMessage);
     private final Button publishButton = new Button("Pubblica");
 
