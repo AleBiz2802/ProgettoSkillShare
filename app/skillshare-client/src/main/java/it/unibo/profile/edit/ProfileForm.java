@@ -50,6 +50,7 @@ public class ProfileForm extends Composite implements HasChanges{
 	}
 
 	private final Utente user;
+	private final Route successRoute;
 	private final PersonalizationServiceAsync personalizationService = GWT.create(PersonalizationService.class);
 	private TextArea bioField;
 	private FieldSection bioSection;
@@ -85,10 +86,12 @@ public class ProfileForm extends Composite implements HasChanges{
 	 * @param description    La stringa da utilizzare come descrizione
 	 * @param exitButtonText La stringa da utilizzare sul bottone utilizzato per uscire senza salvare
 	 * @param exitRoute      La route a cui verra' ridiretto l'utente una volta confermato l'uscita .
+	 * @param successRoute   La route a cui verra' ridiretto l'utente una volta salvate le modifiche.
 	 */
 
-	public ProfileForm(Utente user, String title, String description, String exitButtonText, Route exitRoute){
+	public ProfileForm(Utente user, String title, String description, String exitButtonText, Route exitRoute, Route successRoute){
 		this.user = user;
+		this.successRoute = successRoute;
 		FlowPanel mainPanel = new FlowPanel();
 		mainPanel.setStyleName("form");
 		mainPanel.addStyleName("form-page");
@@ -392,7 +395,7 @@ public class ProfileForm extends Composite implements HasChanges{
 		isSaving = false;
 
 		App.clearFormListener();
-		App.navigate(Route.VIEW_PROFILE);
+		App.navigate(successRoute);
 	}
 
 	private void saveFailed(Throwable caught){

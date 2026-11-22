@@ -36,7 +36,7 @@ public class ModifyProfileGUI implements Page{
 
 			@Override
 			public void onSuccess(Utente user){
-				ProfileForm profileForm = new ProfileForm(user, "Modifica profilo", "Aggiorna le informazioni del tuo profilo", "Esci", Route.HOME);
+				ProfileForm profileForm = new ProfileForm(user, "Modifica profilo", "Aggiorna le informazioni del tuo profilo", "Esci", Route.VIEW_PROFILE, Route.VIEW_PROFILE);
 				mainPanel.add(profileForm);
 			}
 

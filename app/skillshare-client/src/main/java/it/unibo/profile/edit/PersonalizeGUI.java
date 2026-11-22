@@ -35,7 +35,7 @@ public class PersonalizeGUI implements Page{
 
 			@Override
 			public void onSuccess(Utente user){
-				ProfileForm profileForm = new ProfileForm(user, "Personalizza il profilo", "Aggiungi una biografia, una foto e i tuoi tag", "Salta", Route.HOME);
+				ProfileForm profileForm = new ProfileForm(user, "Personalizza il profilo", "Aggiungi una biografia, una foto e i tuoi tag", "Salta", Route.HOME, Route.VIEW_PROFILE);
 				mainPanel.clear();
 				mainPanel.add(profileForm);
 			}
