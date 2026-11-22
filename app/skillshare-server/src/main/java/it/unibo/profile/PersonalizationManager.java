@@ -1,136 +1,115 @@
 package it.unibo.profile;
 
+import it.unibo.DatabaseCore;
+import it.unibo.adv.AdvRepository;
+import it.unibo.adv.Advert;
+import it.unibo.skill.*;
+
 import java.util.ArrayList;
 import java.util.List;
 
-import it.unibo.skill.Tag;
-import it.unibo.skill.TagError;
-import it.unibo.skill.TagException;
-import it.unibo.skill.TagRepository;
-import it.unibo.skill.TagValidator;
-import it.unibo.DatabaseCore;
+public class PersonalizationManager{
+	private final UserAuthRepository userRepository;
+	private final TagRepository tagRepository;
+	private final AdvRepository advRepository;
 
-public class PersonalizationManager {
+	public PersonalizationManager(UserAuthRepository userRepository, TagRepository tagRepository, AdvRepository advRepository){
 
-    private final UserAuthRepository userRepository;
-    private final TagRepository tagRepository;
+		this.userRepository = userRepository;
+		this.tagRepository = tagRepository;
+		this.advRepository = advRepository;
+	}
 
-    public PersonalizationManager(UserAuthRepository userRepository, TagRepository tagRepository) {
+	/**
+	 * Imposta una nuova foto profilo.
+	 * @param email    email dell'utente
+	 * @param fileName nome del nuovo file
+	 * @return il nome della foto precedente
+	 * @throws AuthException se l'utente non esiste
+	 */
+	public String setPhoto(String email, String fileName) throws AuthException{
+		checkUserExists(email);
+		return userRepository.setPhoto(email, fileName);
+	}
 
-        this.userRepository = userRepository;
-        this.tagRepository = tagRepository;
-    }
+	/**
+	 * Rimuove la foto profilo.
+	 * @param email email dell'utente
+	 * @return il nome della foto precedente
+	 * @throws AuthException se l'utente non esiste
+	 */
+	public String removePhoto(String email) throws AuthException{
+		checkUserExists(email);
+		return userRepository.removePhoto(email);
+	}
 
-    /**
-     * Imposta una nuova foto profilo.
-     *
-     * @param email    email dell'utente
-     * @param fileName nome del nuovo file
-     * @return il nome della foto precedente
-     * @throws AuthException se l'utente non esiste
-     */
-    public String setPhoto(String email, String fileName) throws AuthException {
+	/**
+	 * Aggiorna la biografia e i tag del profilo utente.
+	 * @param email email dell'utente autenticato
+	 * @param bio   nuova biografia
+	 * @param tags  nuovi tag del profilo
+	 * @return il profilo aggiornato
+	 * @throws AuthException    se l'utente non esiste
+	 * @throws ProfileException se i dati del profilo non sono validi
+	 * @throws TagException     se uno dei tag non è valido oppure si rimuove un tag usato in un annuncio dell'utente
+	 * @implNote Il controllo dei tag rimossi viene fatto prima dell'aggiornamento
+	 */
+	public User updateProfile(String email, String bio, List<Tag> tags) throws AuthException, ProfileException, TagException{
+		checkUserExists(email);
+		User profile = userRepository.getProfile(email);
+		ProfileError bioError = ProfileValidator.validateBio(bio);
+		if (bioError != null) throw new ProfileException(bioError);
 
-        User profile = userRepository.getProfile(email);
+		List<Tag> tagsToCheck;
+		if (tags == null) tagsToCheck = List.of();
+		else tagsToCheck = tags;
 
-        if (profile == null) {
-            throw new AuthException(AuthError.NOT_AUTHENTICATED);
-        }
+		for (Tag tag : tagsToCheck){
+			if (tag == null) throw new TagException(TagError.TOO_SHORT);
+			TagError tagError = TagValidator.validate(tag.getName());
+			if (tagError != null) throw new TagException(tagError);
+		}
+		for (int i = 0; i < tagsToCheck.size(); i++){
+			for (int j = i + 1; j < tagsToCheck.size(); j++){
+				if (TagValidator.areEquivalent(tagsToCheck.get(i).getName(), tagsToCheck.get(j).getName()))
+					throw new ProfileException(ProfileError.DUPLICATE_TAGS);
+			}
+		}
+		// Rilevamento dei tag rimossi confrontando la lista originale con quella modificata
+		for (Tag originalTag : profile.getTag()){
+			boolean stillPresent = tagsToCheck.stream().anyMatch(tag -> TagValidator.areEquivalent(originalTag.getName(), tag.getName()));
+			if (!stillPresent && !getAdvertsUsingTag(originalTag, profile.getUsername()).isEmpty())
+				throw new TagException(TagError.USED_IN_ANNOUNCEMENT);
+		}
 
-        return userRepository.setPhoto(email, fileName);
-    }
+		return DatabaseCore.<User, TagException, AuthException> callInTransaction(() -> {
+			List<Tag> savedTags = new ArrayList<>();
+			for (Tag tag : tagsToCheck){
+				savedTags.add(tagRepository.findOrCreateWithoutCommit(tag.getName()));
+			}
+			User updated = userRepository.updateProfileWithoutCommit(email, bio, savedTags);
+			if (updated == null) throw new AuthException(AuthError.NOT_AUTHENTICATED);
+			return updated;
+		});
 
-    /**
-     * Rimuove la foto profilo.
-     *
-     * @param email email dell'utente
-     * @return il nome della foto precedente
-     * @throws AuthException se l'utente non esiste
-     */
-    public String removePhoto(String email) throws AuthException {
+	}
 
-        User profile = userRepository.getProfile(email);
-
-        if (profile == null) {
-            throw new AuthException(AuthError.NOT_AUTHENTICATED);
-        }
-        return userRepository.removePhoto(email);
-    }
-
-    /**
-     * Aggiorna la biografia e i tag del profilo utente.
-     *
-     * @param email email dell'utente autenticato
-     * @param bio   nuova biografia
-     * @param tags  nuovi tag del profilo
-     * @return il profilo aggiornato
-     * @throws AuthException    se l'utente non esiste
-     * @throws ProfileException se i dati del profilo non sono validi
-     * @throws TagException     se uno dei tag non è valido
-     */
-    public User updateProfile(String email, String bio, List<Tag> tags) throws AuthException, ProfileException, TagException {
-
-        User profile = userRepository.getProfile(email);
-
-        if (profile == null) {
-            throw new AuthException(AuthError.NOT_AUTHENTICATED);
-        }
-
-        ProfileError bioError = ProfileValidator.validateBio(bio);
-
-        if (bioError != null) {
-            throw new ProfileException(bioError);
-        }
-
-        List<Tag> tagsToCheck;
-
-        if (tags == null) {
-            tagsToCheck = List.of();
-        } else {
-            tagsToCheck = tags;
-        }
-
-        for (Tag tag : tagsToCheck) {
-
-            if (tag == null) {
-                throw new TagException(TagError.TOO_SHORT);
-            }
-
-            TagError tagError = TagValidator.validate(tag.getName());
-
-            if (tagError != null) {
-                throw new TagException(tagError);
-            }
-        }
-
-        for (int i = 0; i < tagsToCheck.size(); i++) {
-            for (int j = i + 1; j < tagsToCheck.size(); j++) {
-
-                if (TagValidator.areEquivalent(tagsToCheck.get(i).getName(), tagsToCheck.get(j).getName())) {
-
-                    throw new ProfileException(ProfileError.DUPLICATE_TAGS);
-                }
-            }
-        }
-
-
-        return DatabaseCore.<User, TagException, AuthException>callInTransaction(() -> {
-            List<Tag> savedTags = new ArrayList<>();
-
-            for (Tag tag : tagsToCheck) {
-                savedTags.add(tagRepository.findOrCreateWithoutCommit(tag.getName()));
-            }
-
-            User updated =userRepository.updateProfileWithoutCommit(email, bio, savedTags);
-
-            if (updated == null) {
-                throw new AuthException(AuthError.NOT_AUTHENTICATED);
-            }
-
-            return updated;
-        });
-
-    }
-
-
+	/**
+	 * Restituisce gli id degli annunci di un utente che utilizzano il tag.
+	 * @param tag      tag da cercare
+	 * @param username username dell'autore
+	 * @return la lista degli id degli annunci dell'utente che utilizzano il tag
+	 */
+	public List<String> getAdvertsUsingTag(Tag tag, String username){
+		List<Advert> adverts = advRepository.getAdvertsUsingTag(tag, username);
+		List<String> advertIds = new ArrayList<>();
+		for (Advert advert : adverts){
+			advertIds.add(advert.getId());
+		}
+		return advertIds;
+	}
+	private void checkUserExists(String email) throws AuthException {
+		if (userRepository.getProfile(email) == null)
+			throw new AuthException(AuthError.NOT_AUTHENTICATED);
+	}
 }
