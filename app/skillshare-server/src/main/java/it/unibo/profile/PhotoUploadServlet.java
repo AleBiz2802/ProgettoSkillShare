@@ -5,6 +5,7 @@ import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
+import it.unibo.adv.AdvRepository;
 import it.unibo.skill.TagRepository;
 
 import jakarta.servlet.ServletException;
@@ -47,7 +48,8 @@ public class PhotoUploadServlet extends HttpServlet {
                 storage,
                 new PersonalizationManager(
                         userRepository,
-                        new TagRepository()
+                        new TagRepository(),
+                        new AdvRepository()
                 ),
                 userRepository
         );
