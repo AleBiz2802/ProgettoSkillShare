@@ -38,7 +38,7 @@ public class ProfileForm extends Composite implements HasChanges {
 
     private FileUpload photoUpload;
     private Button removePhotoButton;
-    private ProfilePhoto photoPreview;
+    private ProfileAvatar photoPreview;
     private FlowPanel photoPanel;
     private FormPanel photoForm;
     private FieldSection photoSection;
@@ -233,9 +233,7 @@ public class ProfileForm extends Composite implements HasChanges {
             errorBox.setShown(true);
         }
     }
-    /**
-     * Metodo che chiama il servizio RPC di {@link PerosnalizzationService}
-     */
+    /** Metodo che chiama il servizio RPC di {@code PerosnalizzationService} */
     private void saveProfileData() {
         personalizationService.updateProfile(bioField.getText(),new ArrayList<>(tagSection.getValue()),new AsyncCallback<Utente>() {
 
@@ -337,7 +335,7 @@ public class ProfileForm extends Composite implements HasChanges {
         bioField.addValueChangeHandler(event -> validateBiography());
 
         this.hasInitialPhoto = user.getFoto() != null && !user.getFoto().isEmpty();
-        this.photoPreview = new ProfilePhoto();
+        this.photoPreview = new ProfileAvatar();
         this.photoPreview.show(user);
 
         this.removePhotoButton = new Button("Rimuovi la foto");

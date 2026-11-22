@@ -11,20 +11,18 @@ public class ProfileView extends Composite{
 
     public ProfileView(Utente user){
         VerticalPanel panel = new VerticalPanel();
-
-        ProfilePhoto photo = new ProfilePhoto();
+        ProfileAvatar photo = new ProfileAvatar();
         photo.show(user);
 
         Label username = new Label(user.getUsername());
-
         Label biography = new Label(user.getBio() == null || user.getBio().isBlank() ? "Nessuna bio" : user.getBio());
 
         List<Tag> tags = user.getTag();
         StringBuilder tagText = new StringBuilder();
 
-        if (tags == null || tags.isEmpty()){
+        if (tags == null || tags.isEmpty())
             tagText.append("Nessun tag di competenza");
-        } else{
+        else {
             for (Tag tag : tags){
                 if (!tagText.isEmpty()){
                     tagText.append(", ");
