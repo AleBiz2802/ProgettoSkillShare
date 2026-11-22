@@ -23,7 +23,7 @@ import java.awt.image.BufferedImage;
 
 public class PhotoStorageTest {
 
-    private static final int MAX_BYTES = 10 * 1024 * 1024;
+    private static final int MAX_BYTES = PhotoUpload.MAX_BYTES;
 
     // JUnit creates a temporary directory for each test 
     @TempDir
