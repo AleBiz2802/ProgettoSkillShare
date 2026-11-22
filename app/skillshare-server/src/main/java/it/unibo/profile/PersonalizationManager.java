@@ -19,11 +19,7 @@ public class PersonalizationManager {
     private final TagRepository tagRepository;
     private final AdvRepository advRepository;
 
-    public PersonalizationManager(
-            UserAuthRepository userRepository,
-            TagRepository tagRepository,
-            AdvRepository advRepository) {
-
+    public PersonalizationManager(UserAuthRepository userRepository, TagRepository tagRepository, AdvRepository advRepository) {
         this.userRepository = userRepository;
         this.tagRepository = tagRepository;
         this.advRepository = advRepository;
@@ -54,77 +50,47 @@ public class PersonalizationManager {
 
     /**
      * Aggiorna la biografia e i tag del profilo utente.
-     *
      * @param email email dell'utente autenticato
      * @param bio nuova biografia
      * @param tags nuovi tag del profilo
      * @return il profilo aggiornato
      * @throws AuthException se l'utente non esiste
      * @throws ProfileException se i dati del profilo non sono validi
-     * @throws TagException se uno dei tag non è valido oppure uno tag viene cercato di essere rimosso mentre viene utilizzato in una delle advert dell'utente
-     *
+     * @throws TagException se si cerca di rimuovere un tag che è ancora in uso in uno degli annunci dell'utente, <br> oppure se il tag non è conforme
      * @implNote Aggiornamento viene fatto dopo il controllo delle tag rimosse
      */
-    public Utente updateProfile(String email, String bio, List<Tag> tags)
-            throws AuthException, ProfileException, TagException {
-
-        Utente profile = userRepository.getProfile(email);
-
-        if (profile == null) {
-            throw new AuthException(AuthError.NOT_AUTHENTICATED);
-        }
-
+    public User updateProfile(String email, String bio, List<Tag> tags) throws AuthException, ProfileException, TagException {
+		requireUser(email);
+		User profile = userRepository.getProfile(email);
         ProfileError bioError = ProfileValidator.validateBio(bio);
-
-        if (bioError != null) {
-            throw new ProfileException(bioError);
-        }
+		if (bioError != null) throw new ProfileException(bioError);
 
 		List<Tag> tagsToCheck;
 		if (tags == null) tagsToCheck = List.of();
 		else tagsToCheck = tags;
 
         for (Tag tag : tagsToCheck) {
-
-            if (tag == null) {
-                throw new TagException(TagError.TOO_SHORT);
-            }
-
+            if (tag == null) throw new TagException(TagError.TOO_SHORT);
             TagError tagError = TagValidator.validate(tag.getName());
-
-            if (tagError != null) {
-                throw new TagException(tagError);
-            }
+            if (tagError != null) throw new TagException(tagError);
         }
-
         for (int i = 0; i < tagsToCheck.size(); i++) {
             for (int j = i + 1; j < tagsToCheck.size(); j++) {
-
-                if (TagValidator.areEquivalent(
-                        tagsToCheck.get(i).getName(),
-                        tagsToCheck.get(j).getName())) {
-
-                    throw new ProfileException(ProfileError.DUPLICATE_TAGS);
-                }
+                if (TagValidator.areEquivalent(tagsToCheck.get(i).getName(), tagsToCheck.get(j).getName()))
+					throw new ProfileException(ProfileError.DUPLICATE_TAGS);
             }
         }
-
-        // Rilevamento delle tag rimosse grazie al confronto della lista delle tag originali con la lista modificata
+        // Rilevamento dei tag rimossi grazie al confronto della lista delle tag originali con la lista modificata
         List<Tag> originalTags = profile.getTag();
         for (Tag originalTag : originalTags) {
             boolean stillPresent = tagsToCheck.stream().anyMatch(tag ->
                 TagValidator.areEquivalent(originalTag.getName(),tag.getName())
             );
-
             if (!stillPresent) {
                 List<String> advertsUsingTag = getAdvertsUsingTag(originalTag, profile.getUsername());
-
-                if (!advertsUsingTag.isEmpty()) {
-                    throw new TagException(TagError.USED_IN_ANNOUNCEMENT);
-                }
+                if (!advertsUsingTag.isEmpty()) throw new TagException(TagError.USED_IN_ANNOUNCEMENT);
             }
         }
-
         List<Tag> savedTags = new ArrayList<>();
         for (Tag tag : tagsToCheck) {
             savedTags.add(tagRepository.findOrCreate(tag.getName()));

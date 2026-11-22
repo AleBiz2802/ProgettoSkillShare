@@ -190,7 +190,7 @@ public class PersonalizationManagerTest {
     @Test
     void getAdvertsUsingTag_tagUsed_returnsAdvertIds() throws Exception {
 
-        Utente user = new Utente(EMAIL);
+        User user = new User(EMAIL);
         user.setUsername("Mario");
 
         Tag tag = new Tag("Java");
@@ -217,7 +217,7 @@ public class PersonalizationManagerTest {
     void getAdvertsUsingTag_tagNotUsed_returnsEmptyList()
             throws Exception {
 
-        Utente user = new Utente(EMAIL);
+        User user = new User(EMAIL);
         user.setUsername("Mario");
 
         Tag tag = new Tag("Python");
@@ -236,7 +236,7 @@ public class PersonalizationManagerTest {
     @Test
     void updateProfile_removeUnusedTag_success() throws Exception {
 
-        Utente user = new Utente(EMAIL);
+        User user = new User(EMAIL);
         user.setUsername("Mario");
         user.replaceTag(List.of(
             new Tag("Java"),
@@ -259,7 +259,7 @@ public class PersonalizationManagerTest {
                 anyList()
         )).thenReturn(user);
 
-        Utente result = personalizationManager.updateProfile(
+        User result = personalizationManager.updateProfile(
             EMAIL,
             "Bio aggiornata",
             List.of(new Tag("Java"))
@@ -283,7 +283,7 @@ public class PersonalizationManagerTest {
     @Test
     void updateProfile_removeUsedTag_throwsTagException() throws Exception {
 
-        Utente user = new Utente(EMAIL);
+        User user = new User(EMAIL);
         user.setUsername("Mario");
         user.replaceTag(List.of(
             new Tag("Java"),
@@ -327,7 +327,7 @@ public class PersonalizationManagerTest {
     @Test
     void updateProfile_nullTags_checksRemovedTags() throws Exception {
 
-        Utente user = new Utente(EMAIL);
+        User user = new User(EMAIL);
         user.setUsername("Mario");
         user.replaceTag(List.of(new Tag("Java")));
 
