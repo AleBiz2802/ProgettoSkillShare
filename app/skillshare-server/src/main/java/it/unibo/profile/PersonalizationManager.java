@@ -31,7 +31,7 @@ public class PersonalizationManager {
      */
     public String setPhoto(String email, String fileName) throws AuthException {
 
-        Utente profile = userRepository.getProfile(email);
+        User profile = userRepository.getProfile(email);
 
         if (profile == null) {
             throw new AuthException(AuthError.NOT_AUTHENTICATED);
@@ -49,7 +49,7 @@ public class PersonalizationManager {
      */
     public String removePhoto(String email) throws AuthException {
 
-        Utente profile = userRepository.getProfile(email);
+        User profile = userRepository.getProfile(email);
 
         if (profile == null) {
             throw new AuthException(AuthError.NOT_AUTHENTICATED);
@@ -68,9 +68,9 @@ public class PersonalizationManager {
      * @throws ProfileException se i dati del profilo non sono validi
      * @throws TagException     se uno dei tag non è valido
      */
-    public Utente updateProfile(String email, String bio, List<Tag> tags) throws AuthException, ProfileException, TagException {
+    public User updateProfile(String email, String bio, List<Tag> tags) throws AuthException, ProfileException, TagException {
 
-        Utente profile = userRepository.getProfile(email);
+        User profile = userRepository.getProfile(email);
 
         if (profile == null) {
             throw new AuthException(AuthError.NOT_AUTHENTICATED);
@@ -114,14 +114,14 @@ public class PersonalizationManager {
         }
 
 
-        return DatabaseCore.<Utente, TagException, AuthException>callInTransaction(() -> {
+        return DatabaseCore.<User, TagException, AuthException>callInTransaction(() -> {
             List<Tag> savedTags = new ArrayList<>();
 
             for (Tag tag : tagsToCheck) {
                 savedTags.add(tagRepository.findOrCreateWithoutCommit(tag.getName()));
             }
 
-            Utente updated = userRepository.updateProfileWithoutCommit(email, bio, savedTags);
+            User updated =userRepository.updateProfileWithoutCommit(email, bio, savedTags);
 
             if (updated == null) {
                 throw new AuthException(AuthError.NOT_AUTHENTICATED);

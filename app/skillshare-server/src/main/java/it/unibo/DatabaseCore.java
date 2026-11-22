@@ -71,7 +71,7 @@ public class DatabaseCore {
 
                 newDb.hashMap("tags", Serializer.STRING, Serializer.JAVA).createOrOpen();
 
-                newDb.hashMap("utenti", Serializer.STRING, Serializer.JAVA).createOrOpen();
+                newDb.hashMap("users", Serializer.STRING, Serializer.JAVA).createOrOpen();
 
                 newDb.commit();
 

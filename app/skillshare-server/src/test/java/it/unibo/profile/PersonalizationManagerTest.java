@@ -61,14 +61,14 @@ public class PersonalizationManagerTest {
      */
     @Test
     void updateProfile_bio500Caratteri_successo() throws Exception {
-        Utente user = new Utente(EMAIL);
+        User user = new User(EMAIL);
         String bio = "a".repeat(500);
 
         when(userRepository.getProfile(EMAIL)).thenReturn(user);
 
         when(userRepository.updateProfileWithoutCommit(EMAIL, bio, List.of())).thenReturn(user);
 
-        Utente result = personalizationManager.updateProfile(EMAIL, bio, List.of());
+        User result = personalizationManager.updateProfile(EMAIL, bio, List.of());
 
         assertSame(user, result);
 
@@ -82,7 +82,7 @@ public class PersonalizationManagerTest {
     @Test
     void updateProfile_bio501Caratteri_lanciaProfileException() {
 
-        Utente user = new Utente(EMAIL);
+        User user = new User(EMAIL);
         String bio = "a".repeat(501);
 
         when(userRepository.getProfile(EMAIL)).thenReturn(user);
@@ -101,13 +101,13 @@ public class PersonalizationManagerTest {
      */
     @Test
     void updateProfile_bioVuota_successo() throws Exception {
-        Utente user = new Utente(EMAIL);
+        User user = new User(EMAIL);
 
         when(userRepository.getProfile(EMAIL)).thenReturn(user);
 
         when(userRepository.updateProfileWithoutCommit(EMAIL, "", List.of())).thenReturn(user);
 
-        Utente result = personalizationManager.updateProfile(EMAIL, "", List.of());
+        User result = personalizationManager.updateProfile(EMAIL, "", List.of());
 
         assertSame(user, result);
 
@@ -120,7 +120,7 @@ public class PersonalizationManagerTest {
      */
     @Test
     void updateProfile_nuoviTag_successo() throws Exception {
-        Utente user = new Utente(EMAIL);
+        User user = new User(EMAIL);
 
         Tag javaInput = new Tag("Java");
         Tag pythonInput = new Tag("Python");
@@ -135,7 +135,7 @@ public class PersonalizationManagerTest {
 
         when(userRepository.updateProfileWithoutCommit(EMAIL, "Bio", List.of(javaSaved, pythonSaved))).thenReturn(user);
 
-        Utente result = personalizationManager.updateProfile(EMAIL, "Bio", List.of(javaInput, pythonInput));
+        User result = personalizationManager.updateProfile(EMAIL, "Bio", List.of(javaInput, pythonInput));
 
         assertSame(user, result);
 
@@ -152,7 +152,7 @@ public class PersonalizationManagerTest {
     @Test
     void updateProfile_tagNonValido_lanciaTagException() {
 
-        Utente user = new Utente(EMAIL);
+        User user = new User(EMAIL);
 
         when(userRepository.getProfile(EMAIL)).thenReturn(user);
 
@@ -170,7 +170,7 @@ public class PersonalizationManagerTest {
     @Test
     void updateProfile_tagEquivalenti_lanciaProfileException() {
 
-        Utente user = new Utente(EMAIL);
+        User user = new User(EMAIL);
 
         when(userRepository.getProfile(EMAIL)).thenReturn(user);
 

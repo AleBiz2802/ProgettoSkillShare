@@ -10,7 +10,7 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import it.unibo.profile.RegistrationExecutor;
 import it.unibo.profile.StoredUser;
-import it.unibo.profile.Utente;
+import it.unibo.profile.User;
 
 import org.mapdb.Serializer;
 
@@ -111,7 +111,7 @@ public class DataBaseCoreTest {
             }
         });
 
-        Utente profile = new Utente("concurrent@test.it");
+        User profile = new User("concurrent@test.it");
         profile.setUsername("concurrentUser");
 
         StoredUser user = new StoredUser(profile, "passwordHash");
@@ -120,7 +120,7 @@ public class DataBaseCoreTest {
             try {
                 secondStarted.countDown();
 
-                boolean saved = new RegistrationExecutor().salva(user);
+                boolean saved = new RegistrationExecutor().save(user);
 
                 assertTrue(saved, "Registrazione non riuscita");
 
@@ -166,7 +166,7 @@ public class DataBaseCoreTest {
         assertNull(values().get("first"));
 
         // La registrazione concorrente è stata confermata.
-        assertNotNull(new RegistrationExecutor().trovaPerEmail("concurrent@test.it"));
+        assertNotNull(new RegistrationExecutor().findByEmail("concurrent@test.it"));
     }
 
 
