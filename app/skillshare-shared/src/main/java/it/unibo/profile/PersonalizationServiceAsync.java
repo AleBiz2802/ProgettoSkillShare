@@ -11,4 +11,6 @@ public interface PersonalizationServiceAsync {
     void updateProfile(String bio, List<Tag> tags, AsyncCallback<User> callback);
 
     void removePhoto(AsyncCallback<User> callback);
+
+    void getAdvertsUsingTag(Tag tag, AsyncCallback<List<String>> callback);
 }

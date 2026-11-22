@@ -32,4 +32,13 @@ public interface PersonalizationService extends RemoteService {
      */
     User removePhoto() throws AuthException, ProfileException, TagException;
 
+     /**
+     * Fa vedere tutte le advert dell'utente che include il tag definito.
+     * @param tag  il tag da cercare
+     * @return La lista dell'advert dell'utente che contiene la tag
+     * @throws AuthException se l'utente non è autenticato
+     */
+    List<String> getAdvertsUsingTag(Tag tag) throws AuthException;
+
+
 }
