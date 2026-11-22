@@ -5,18 +5,17 @@ import it.unibo.DatabaseCore;
 /**Gestisce la logica di registrazione degli utenti.
  * <p>
  *     Coordina la validazione delle credenziali, l'hash della password e il salvataggio
- *     dell'utente tramite {@link RegistrationExecutor}.
+ *     dell'utente tramite {@link UserRepository}.
  * </p>
  */
 public class RegistrationManager {
-
-    private final RegistrationExecutor executor;
+    private final UserRepository userRepository;
 
     /**Crea il gestore della registrazione utilizzando il repository indicato.
-     * @param executor della registrazione utenti
+     * @param userRepository repository degli utenti
      */
-    public RegistrationManager(RegistrationExecutor executor){
-        this.executor = executor;
+    public RegistrationManager(UserRepository userRepository){
+        this.userRepository = userRepository;
     }
 
     /**Registra un nuovo utente
@@ -32,9 +31,7 @@ public class RegistrationManager {
      *     <li>{@link AuthError#EMAIL_ALREADY_USED} se l'email è già registrata</li>
      * </ul>
      */
-    public User register(String email, String password, String username)
-            throws AuthException {
-
+    public User register(String email, String password, String username) throws AuthException {
         if (!CredentialValidator.isValidEmail(email))
             throw new AuthException(AuthError.INVALID_EMAIL);
 
@@ -50,13 +47,13 @@ public class RegistrationManager {
         StoredUser storedUser = new StoredUser(profile, passwordHash);
 
         synchronized (DatabaseCore.class) {
-            if (executor.usernameExists(username))
+            if (userRepository.usernameExists(username))
                 throw new AuthException(AuthError.USERNAME_ALREADY_USED);
 
-            if (!executor.save(storedUser))
+            if (!userRepository.save(storedUser))
                 throw new AuthException(AuthError.EMAIL_ALREADY_USED);
 
-            return executor.findByEmail(email).getProfile();
+            return userRepository.findByEmail(email).getProfile();
         }
     }
 }

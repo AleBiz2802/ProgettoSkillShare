@@ -3,7 +3,7 @@ package it.unibo.adv;
 import it.unibo.DatabaseCore;
 import it.unibo.profile.AuthError;
 import it.unibo.profile.AuthException;
-import it.unibo.profile.RegistrationExecutor;
+import it.unibo.profile.UserRepository;
 import it.unibo.profile.StoredUser;
 import it.unibo.profile.User;
 import it.unibo.skill.Tag;
@@ -24,14 +24,14 @@ class AdvManagerTest {
     private AdvRepository adverts;
     private TagRepository catalog;
     private AdvManager manager;
-    private RegistrationExecutor users;
+    private UserRepository users;
 
     @BeforeEach
     void setUp() {
         DatabaseCore.enableTestMode();
         adverts = new AdvRepository();
         catalog = new TagRepository();
-        users = new RegistrationExecutor();
+        users = new UserRepository();
         manager = new AdvManager(adverts, users, catalog);
         registerUser(users, MAIL, USERNAME, "Matematica", "Fisica");
     }
@@ -52,7 +52,7 @@ class AdvManagerTest {
         return catalog.suggest(prefix, List.of()).stream().map(Tag::getName).toList();
     }
 
-    private static void registerUser(RegistrationExecutor users, String mail, String username, String... tagNames) {
+    private static void registerUser(UserRepository users, String mail, String username, String... tagNames) {
         User profile = new User(mail);
         profile.setUsername(username);
         users.save(new StoredUser(profile, "pwdHash"));
@@ -115,7 +115,7 @@ class AdvManagerTest {
 
     @Test
     void publish_profileWithoutTags_throwsAdvExceptionAndSavesNothing() {
-        registerUser(new RegistrationExecutor(), "luca@email.it", "luca.v");
+        registerUser(new UserRepository(), "luca@email.it", "luca.v");
         AdvException thrown = assertThrows(AdvException.class, () -> manager.publish(compliantAdvert(), "luca@email.it"));
 
         assertEquals(List.of(AdvError.NO_PROFILE_TAGS), thrown.getErrors());
@@ -282,7 +282,7 @@ class AdvManagerTest {
     }
 
     @Test
-    void getMyAdvert_otherUserAdvert_throwsAdvException() throws Exception {
+    void getMyAdvert_otherUserAdvert_throwsAdvException(){
         adverts.saveAdvert(storedAdvert("adv-1", "altroUtente", new Date(1000)));
 
         AdvException thrown = assertThrows(AdvException.class, () -> manager.getMyAdvert("adv-1", MAIL));
@@ -298,7 +298,7 @@ class AdvManagerTest {
     }
 
     @Test
-    void modify_nullAdvert_throwsAdvExceptionAndDoesNotModifyDatabase() throws Exception {
+    void modify_nullAdvert_throwsAdvExceptionAndDoesNotModifyDatabase(){
 
         adverts.saveAdvert(storedAdvert("adv-1", USERNAME, new Date(1000)));
 

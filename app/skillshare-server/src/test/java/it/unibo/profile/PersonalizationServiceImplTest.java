@@ -27,16 +27,12 @@ class PersonalizationServiceImplTest {
     private static final String EMAIL = "prova@email.it";
     private PersonalizationManager personalizationManager;
     private PersonalizationServiceImpl personalizationService;
-    private UserAuthRepository userRepository;
+    private UserRepository userRepository;
     private PhotoStorage photoStorage;
-    private AdvRepository advRepository;
-
-    private HttpSession currentSession;
+	private HttpSession currentSession;
 
     private HttpSession newSession() {
-
         HttpSession session = mock(HttpSession.class);
-
         Map<String, Object> sessionAttributes = new HashMap<>();
 
         doAnswer(answer -> {
@@ -48,11 +44,7 @@ class PersonalizationServiceImplTest {
 
         doAnswer(answer -> {
             sessionAttributes.clear();
-
-            if (currentSession == session) {
-                currentSession = null;
-            }
-
+            if (currentSession == session) currentSession = null;
             return null;
         }).when(session).invalidate();
 
@@ -60,11 +52,8 @@ class PersonalizationServiceImplTest {
     }
 
     private static void injectRequest(PersonalizationServiceImpl personalizationService, HttpServletRequest request) throws Exception {
-
         ThreadLocal<HttpServletRequest> perThreadRequest = new ThreadLocal<>();
-
         perThreadRequest.set(request);
-
         Field field = AbstractRemoteServiceServlet.class.getDeclaredField("perThreadRequest");
 
         field.setAccessible(true);
@@ -73,26 +62,22 @@ class PersonalizationServiceImplTest {
 
     @BeforeEach
     void setUp() throws Exception {
-
         personalizationManager = mock(PersonalizationManager.class);
-        userRepository = mock(UserAuthRepository.class);
+        userRepository = mock(UserRepository.class);
         photoStorage = mock(PhotoStorage.class);
-        advRepository = mock(AdvRepository.class);
+		AdvRepository advRepository = mock(AdvRepository.class);
 
 		HttpServletRequest request = mock(HttpServletRequest.class);
-        currentSession = null;
 
+        currentSession = null;
         when(request.getSession(false)).thenAnswer(invocation -> currentSession);
 
-        personalizationService = new PersonalizationServiceImpl(personalizationManager, userRepository, photoStorage,advRepository);
-
+        personalizationService = new PersonalizationServiceImpl(personalizationManager, userRepository, photoStorage);
         injectRequest(personalizationService, request);
     }
 
     private void loginUser() {
-
         currentSession = newSession();
-
         UserSession.setEmail(currentSession, EMAIL);
     }
 
@@ -102,13 +87,9 @@ class PersonalizationServiceImplTest {
      */
     @Test
     void updateProfile_noSession_lanciaAuthException() throws Exception {
-
         when(personalizationManager.updateProfile(null, "Bio", List.of())).thenThrow(new AuthException(AuthError.NOT_AUTHENTICATED));
-
         AuthException exception = assertThrows(AuthException.class, () -> personalizationService.updateProfile("Bio", List.of()));
-
         assertEquals(AuthError.NOT_AUTHENTICATED, exception.getError());
-
         verify(personalizationManager).updateProfile(null, "Bio", List.of());
     }
 
@@ -118,7 +99,6 @@ class PersonalizationServiceImplTest {
      */
     @Test
     void updateProfile_sessionWithoutEmail_lanciaAuthException() throws Exception {
-
         currentSession = newSession();
 
         when(personalizationManager.updateProfile(null, "Bio", List.of())).thenThrow(new AuthException(AuthError.NOT_AUTHENTICATED));

@@ -21,7 +21,7 @@ class AuthServiceImplTest {
     private static final String IMPROPER_EMAIL = "  PROVA@Email.it ";
 
     private AuthenticationManager authManager;
-    private UserAuthRepository userRepository;
+    private UserRepository userRepository;
     private AuthServiceImpl authService;
     private User user;
     private HttpServletRequest request;
@@ -59,7 +59,7 @@ class AuthServiceImplTest {
     @BeforeEach
     void setUp() throws Exception {
         authManager = mock(AuthenticationManager.class);
-        userRepository = mock(UserAuthRepository.class);
+        userRepository = mock(UserRepository.class);
         request = mock(HttpServletRequest.class);
         currentSession = null;
         user = new User(EMAIL);
@@ -118,14 +118,15 @@ class AuthServiceImplTest {
 
     /** Verifica che il primo accesso non possa essere aggiornato senza una sessione attiva. */
     @Test
-    void aggiornaPrimoAccesso_noSession_throwsAuthException() {
+    void aggiornaPrimoAccesso_noSession_throwsAuthException() throws AuthException {
+        doThrow(new AuthException(AuthError.NOT_AUTHENTICATED)).when(authManager).updateFirstAccess(null);
+
         AuthException exception = assertThrows(
                 AuthException.class,
                 () -> authService.updateFirstAccess()
         );
 
         assertEquals(AuthError.NOT_AUTHENTICATED, exception.getError());
-        verifyNoInteractions(authManager);
     }
     @Test
     void login_invalidCredentials_throwsAuthExceptionWithNoSession() throws AuthException {

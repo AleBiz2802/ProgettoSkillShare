@@ -19,12 +19,11 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 public class PhotoUploadServletTest {
-
     private static final String EMAIL = "prova@email.it";
 
     private PhotoStorage storage;
     private PersonalizationManager manager;
-    private UserAuthRepository userRepository;
+    private UserRepository userRepository;
     private PhotoUploadServlet servlet;
 
     private HttpServletRequest req;
@@ -37,7 +36,7 @@ public class PhotoUploadServletTest {
     void setUp() throws Exception {
         storage = mock(PhotoStorage.class);
         manager = mock(PersonalizationManager.class);
-        userRepository = mock(UserAuthRepository.class);
+        userRepository = mock(UserRepository.class);
 
         req = mock(HttpServletRequest.class);
         resp = mock(HttpServletResponse.class);

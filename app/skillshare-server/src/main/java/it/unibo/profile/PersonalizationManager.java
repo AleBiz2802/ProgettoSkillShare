@@ -9,12 +9,11 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class PersonalizationManager{
-	private final UserAuthRepository userRepository;
+	private final UserRepository userRepository;
 	private final TagRepository tagRepository;
 	private final AdvRepository advRepository;
 
-	public PersonalizationManager(UserAuthRepository userRepository, TagRepository tagRepository, AdvRepository advRepository){
-
+	public PersonalizationManager(UserRepository userRepository, TagRepository tagRepository, AdvRepository advRepository){
 		this.userRepository = userRepository;
 		this.tagRepository = tagRepository;
 		this.advRepository = advRepository;
@@ -28,7 +27,7 @@ public class PersonalizationManager{
 	 * @throws AuthException se l'utente non esiste
 	 */
 	public String setPhoto(String email, String fileName) throws AuthException{
-		checkUserExists(email);
+		userRepository.requireProfile(email);
 		return userRepository.setPhoto(email, fileName);
 	}
 
@@ -39,7 +38,7 @@ public class PersonalizationManager{
 	 * @throws AuthException se l'utente non esiste
 	 */
 	public String removePhoto(String email) throws AuthException{
-		checkUserExists(email);
+		userRepository.requireProfile(email);
 		return userRepository.removePhoto(email);
 	}
 
@@ -55,8 +54,7 @@ public class PersonalizationManager{
 	 * @implNote Il controllo dei tag rimossi viene fatto prima dell'aggiornamento
 	 */
 	public User updateProfile(String email, String bio, List<Tag> tags) throws AuthException, ProfileException, TagException{
-		checkUserExists(email);
-		User profile = userRepository.getProfile(email);
+		User profile = userRepository.requireProfile(email);
 		ProfileError bioError = ProfileValidator.validateBio(bio);
 		if (bioError != null) throw new ProfileException(bioError);
 
@@ -107,9 +105,5 @@ public class PersonalizationManager{
 			advertIds.add(advert.getId());
 		}
 		return advertIds;
-	}
-	private void checkUserExists(String email) throws AuthException {
-		if (userRepository.getProfile(email) == null)
-			throw new AuthException(AuthError.NOT_AUTHENTICATED);
 	}
 }

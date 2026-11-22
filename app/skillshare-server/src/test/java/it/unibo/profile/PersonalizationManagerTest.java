@@ -22,7 +22,7 @@ public class PersonalizationManagerTest {
     private static final String EMAIL = "prova@email.it";
 
     private PersonalizationManager personalizationManager;
-    private UserAuthRepository userRepository;
+    private UserRepository userRepository;
     private TagRepository tagRepository;
     private AdvRepository advRepository;
 
@@ -30,7 +30,7 @@ public class PersonalizationManagerTest {
     void setUp() {
         DatabaseCore.enableTestMode();
 
-        userRepository = mock(UserAuthRepository.class);
+        userRepository = mock(UserRepository.class);
         tagRepository = mock(TagRepository.class);
         advRepository = mock(AdvRepository.class);
 
@@ -48,15 +48,15 @@ public class PersonalizationManagerTest {
      * un errore di autenticazione.
      */
     @Test
-    void updateProfile_utenteNonEsistente_lanciaAuthException() {
+    void updateProfile_utenteNonEsistente_lanciaAuthException() throws Exception {
 
-        when(userRepository.getProfile(EMAIL)).thenReturn(null);
+        when(userRepository.requireProfile(EMAIL)).thenThrow(new AuthException(AuthError.NOT_AUTHENTICATED));
 
         AuthException exception = assertThrows(AuthException.class, () -> personalizationManager.updateProfile(EMAIL, "Bio valida", List.of()));
 
         assertEquals(AuthError.NOT_AUTHENTICATED, exception.getError());
 
-        verify(userRepository).getProfile(EMAIL);
+        verify(userRepository).requireProfile(EMAIL);
         verifyNoInteractions(tagRepository);
     }
 
@@ -69,7 +69,7 @@ public class PersonalizationManagerTest {
         User user = new User(EMAIL);
         String bio = "a".repeat(500);
 
-        when(userRepository.getProfile(EMAIL)).thenReturn(user);
+        when(userRepository.requireProfile(EMAIL)).thenReturn(user);
 
         when(userRepository.updateProfileWithoutCommit(EMAIL, bio, List.of())).thenReturn(user);
 
@@ -85,12 +85,12 @@ public class PersonalizationManagerTest {
      * venga rifiutata senza modificare il profilo.
      */
     @Test
-    void updateProfile_bio501Caratteri_lanciaProfileException() {
+    void updateProfile_bio501Caratteri_lanciaProfileException() throws Exception {
 
         User user = new User(EMAIL);
         String bio = "a".repeat(501);
 
-        when(userRepository.getProfile(EMAIL)).thenReturn(user);
+        when(userRepository.requireProfile(EMAIL)).thenReturn(user);
 
         ProfileException exception = assertThrows(ProfileException.class, () -> personalizationManager.updateProfile(EMAIL, bio, List.of()));
 
@@ -108,7 +108,7 @@ public class PersonalizationManagerTest {
     void updateProfile_bioVuota_successo() throws Exception {
         User user = new User(EMAIL);
 
-        when(userRepository.getProfile(EMAIL)).thenReturn(user);
+        when(userRepository.requireProfile(EMAIL)).thenReturn(user);
 
         when(userRepository.updateProfileWithoutCommit(EMAIL, "", List.of())).thenReturn(user);
 
@@ -133,7 +133,7 @@ public class PersonalizationManagerTest {
         Tag javaSaved = new Tag("Java");
         Tag pythonSaved = new Tag("Python");
 
-        when(userRepository.getProfile(EMAIL)).thenReturn(user);
+        when(userRepository.requireProfile(EMAIL)).thenReturn(user);
 
         when(tagRepository.findOrCreateWithoutCommit("Java")).thenReturn(javaSaved);
         when(tagRepository.findOrCreateWithoutCommit("Python")).thenReturn(pythonSaved);
@@ -155,11 +155,11 @@ public class PersonalizationManagerTest {
      * TagException senza creare tag e senza modificare il profilo.
      */
     @Test
-    void updateProfile_tagNonValido_lanciaTagException() {
+    void updateProfile_tagNonValido_lanciaTagException() throws Exception {
 
         User user = new User(EMAIL);
 
-        when(userRepository.getProfile(EMAIL)).thenReturn(user);
+        when(userRepository.requireProfile(EMAIL)).thenReturn(user);
 
         assertThrows(TagException.class, () -> personalizationManager.updateProfile(EMAIL, "Bio", List.of(new Tag("ab"))));
 
@@ -173,11 +173,11 @@ public class PersonalizationManagerTest {
      * senza creare tag e senza modificare il profilo.
      */
     @Test
-    void updateProfile_tagEquivalenti_lanciaProfileException() {
+    void updateProfile_tagEquivalenti_lanciaProfileException() throws Exception {
 
         User user = new User(EMAIL);
 
-        when(userRepository.getProfile(EMAIL)).thenReturn(user);
+        when(userRepository.requireProfile(EMAIL)).thenReturn(user);
 
         ProfileException exception = assertThrows(ProfileException.class, () -> personalizationManager.updateProfile(EMAIL, "Bio", List.of(new Tag("Java"), new Tag("JAVA"))));
 
@@ -186,6 +186,28 @@ public class PersonalizationManagerTest {
         verifyNoInteractions(tagRepository);
 
         verify(userRepository, never()).updateProfile(anyString(), anyString(), anyList());
+    }
+
+    @Test
+    void setPhoto_unknownUser_throwsAuthException() throws Exception {
+        when(userRepository.requireProfile(EMAIL)).thenThrow(new AuthException(AuthError.NOT_AUTHENTICATED));
+
+        AuthException exception = assertThrows(AuthException.class,
+                () -> personalizationManager.setPhoto(EMAIL, "foto.jpg"));
+
+        assertEquals(AuthError.NOT_AUTHENTICATED, exception.getError());
+        verify(userRepository, never()).setPhoto(anyString(), anyString());
+    }
+
+    @Test
+    void removePhoto_unknownUser_throwsAuthException() throws Exception {
+        when(userRepository.requireProfile(EMAIL)).thenThrow(new AuthException(AuthError.NOT_AUTHENTICATED));
+
+        AuthException exception = assertThrows(AuthException.class,
+                () -> personalizationManager.removePhoto(EMAIL));
+
+        assertEquals(AuthError.NOT_AUTHENTICATED, exception.getError());
+        verify(userRepository, never()).removePhoto(anyString());
     }
 
     @Test
@@ -222,7 +244,7 @@ public class PersonalizationManagerTest {
 
         Tag javaSaved = new Tag("Java");
 
-        when(userRepository.getProfile(EMAIL)).thenReturn(user);
+        when(userRepository.requireProfile(EMAIL)).thenReturn(user);
         when(advRepository.getAdvertsUsingTag(any(Tag.class), eq("Mario"))).thenReturn(List.of());
         when(tagRepository.findOrCreateWithoutCommit("Java")).thenReturn(javaSaved);
         when(userRepository.updateProfileWithoutCommit(EMAIL, "Bio", List.of(javaSaved))).thenReturn(user);
@@ -235,7 +257,7 @@ public class PersonalizationManagerTest {
     }
 
     @Test
-    void updateProfile_removeUsedTag_throwsTagException() {
+    void updateProfile_removeUsedTag_throwsTagException() throws Exception {
         User user = new User(EMAIL);
         user.setUsername("Mario");
         user.replaceTag(List.of(new Tag("Java"), new Tag("Python")));
@@ -243,7 +265,7 @@ public class PersonalizationManagerTest {
         Advert advert = new Advert();
         advert.setId("adv-1");
 
-        when(userRepository.getProfile(EMAIL)).thenReturn(user);
+        when(userRepository.requireProfile(EMAIL)).thenReturn(user);
         when(advRepository.getAdvertsUsingTag(any(Tag.class), eq("Mario"))).thenReturn(List.of(advert));
 
         TagException exception = assertThrows(TagException.class,
@@ -255,7 +277,7 @@ public class PersonalizationManagerTest {
     }
 
     @Test
-    void updateProfile_nullTagsWithUsedTag_throwsTagException() {
+    void updateProfile_nullTagsWithUsedTag_throwsTagException() throws Exception {
         User user = new User(EMAIL);
         user.setUsername("Mario");
         user.replaceTag(List.of(new Tag("Java")));
@@ -263,7 +285,7 @@ public class PersonalizationManagerTest {
         Advert advert = new Advert();
         advert.setId("adv-1");
 
-        when(userRepository.getProfile(EMAIL)).thenReturn(user);
+        when(userRepository.requireProfile(EMAIL)).thenReturn(user);
         when(advRepository.getAdvertsUsingTag(any(Tag.class), eq("Mario"))).thenReturn(List.of(advert));
 
         TagException exception = assertThrows(TagException.class,

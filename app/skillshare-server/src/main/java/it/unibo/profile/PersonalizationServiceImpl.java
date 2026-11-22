@@ -10,29 +10,18 @@ import it.unibo.skill.TagRepository;
 import java.util.List;
 
 public class PersonalizationServiceImpl extends RemoteServiceServlet implements PersonalizationService{
-
 	private final PersonalizationManager personalizationManager;
 	private final PhotoStorage photoStorage;
-	private final UserAuthRepository userRepository;
-	private final AdvRepository advRepository;
+	private final UserRepository userRepository;
 
 	public PersonalizationServiceImpl(){
-		this(new UserAuthRepository(), new TagRepository(), new PhotoStorage(PhotoStorage.defaultDir()), new AdvRepository());
+		this(new UserRepository(), new TagRepository(), new PhotoStorage(PhotoStorage.defaultDir()), new AdvRepository());
 	}
 
-	private PersonalizationServiceImpl(UserAuthRepository userRepository, TagRepository tagRepository, PhotoStorage photoStorage, AdvRepository advRepository){
+	private PersonalizationServiceImpl(UserRepository userRepository, TagRepository tagRepository, PhotoStorage photoStorage, AdvRepository advRepository){
 		this.personalizationManager = new PersonalizationManager(userRepository, tagRepository, advRepository);
 		this.userRepository = userRepository;
 		this.photoStorage = photoStorage;
-		this.advRepository = advRepository;
-	}
-
-	/**
-	 * Costruttore per i test esistenti.
-	 * @param personalizationManager manager da utilizzare
-	 */
-	PersonalizationServiceImpl(PersonalizationManager personalizationManager){
-		this(personalizationManager, new UserAuthRepository(), new PhotoStorage(PhotoStorage.defaultDir()), new AdvRepository());
 	}
 
 	/**
@@ -41,11 +30,10 @@ public class PersonalizationServiceImpl extends RemoteServiceServlet implements 
 	 * @param userRepository         repository degli utenti
 	 * @param photoStorage           storage delle immagini
 	 */
-	PersonalizationServiceImpl(PersonalizationManager personalizationManager, UserAuthRepository userRepository, PhotoStorage photoStorage, AdvRepository advRepository){
+	PersonalizationServiceImpl(PersonalizationManager personalizationManager, UserRepository userRepository, PhotoStorage photoStorage){
 		this.personalizationManager = personalizationManager;
 		this.userRepository = userRepository;
 		this.photoStorage = photoStorage;
-		this.advRepository = advRepository;
 	}
 
 	/**
