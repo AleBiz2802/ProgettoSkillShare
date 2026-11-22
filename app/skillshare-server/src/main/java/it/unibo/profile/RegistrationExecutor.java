@@ -8,73 +8,61 @@ import java.util.concurrent.ConcurrentMap;
  * Estende {@link UserAuthRepository} per fornire la scrittura alla collezione di utenti.
  */
 
-public class RegistrationExecutor extends UserAuthRepository {
+public class RegistrationExecutor extends UserAuthRepository{
 
-    
-    /**
-     * Verifica se lo username è già utilizzato
-     * da un altro utente.
-     *
-     * @param username username da verificare
-     * @return true se lo username esiste già
-     */
-    public boolean usernameEsistente(String username) {
+	/**
+	 * Verifica se lo username è già utilizzato
+	 * da un altro utente.
+	 * @param username username da verificare
+	 * @return true se lo username esiste già
+	 */
+	public boolean usernameExists(String username){
+		if (username == null) return false;
+		String name = username.trim();
+		for (StoredUser storedUser : users().values()){
+			if (storedUser == null ||
+					storedUser.getProfile() == null){
+				continue;
+			}
+			String storedUsername = storedUser.getProfile().getUsername();
 
-        if (username == null) {
-            return false;
-        }
+			if (storedUsername != null &&
+					storedUsername.trim().equalsIgnoreCase(name)){
+				return true;
+			}
+		}
+		return false;
+	}
 
-        String nome = username.trim();
+	/**
+	 * Salva un nuovo utente se l'email non è già presente.
+	 * @param storedUser utente da salvare
+	 * @return <b>true</b> se l'utente è stato salvato, <br> <b>false</b> se l'email è già presente, è vuota o se i dati sono {@code null}
+	 * @implNote L'email viene normalizzata; l'inserimento è atomico.
+	 */
+	public boolean save(StoredUser storedUser){
+		if (storedUser == null || storedUser.getProfile() == null || storedUser.getProfile().getEmail() == null)
+			return false;
 
-        for (StoredUser storedUser : users().values()) {
+		String normalizedEmail = normalizeEmail(storedUser.getProfile().getEmail());
+		if (normalizedEmail.isEmpty()) return false;
 
-            if (storedUser == null ||
-                storedUser.getProfile() == null) {
-                continue;
-            }
+		ConcurrentMap<String, StoredUser> storedUsers = users();
 
-            String usernameSalvato =
-                storedUser.getProfile().getUsername();
+		// Crea un profilo con email normalizzata
+		User normalizedProfile = new User(normalizedEmail);
+		normalizedProfile.setUsername(storedUser.getProfile().getUsername());
+		normalizedProfile.setBio(storedUser.getProfile().getBio());
+		normalizedProfile.setPhoto(storedUser.getProfile().getPhoto());
 
-            if (usernameSalvato != null &&
-                usernameSalvato.trim().equalsIgnoreCase(nome)) {
-                return true;
-            }
-        }
+		// Mantiene l'hash della password solo lato server
+		StoredUser normalizedStoredUser = new StoredUser(normalizedProfile, storedUser.getPasswordHash());
 
-        return false;
-    }
+		// Inserimento atomico per evitare duplicati
+		StoredUser existing = storedUsers.putIfAbsent(normalizedEmail, normalizedStoredUser);
 
-    /**
-     * Salva un nuovo utente se l'email non è già presente.
-     *
-     * @param utente utente da salvare
-     * @return <b>true</b> se l'utente è stato salvato, <br> <b>false</b> se l'email è già presente, è vuota o se i dati sono {@code null}
-     * @implNote L'email viene normalizzata; l'inserimento è atomico.
-     */
-    public boolean salva(StoredUser utente) {
-        if (utente == null || utente.getProfile() == null || utente.getProfile().getEmail() == null)
-            return false;
-
-        String emailNormalizzata = normalizzaEmail(utente.getProfile().getEmail());
-        if (emailNormalizzata.isEmpty()) return false;
-
-        ConcurrentMap<String, StoredUser> utenti = users();
-
-        // Crea un profilo con email normalizzata
-        Utente profiloNormalizzato = new Utente(emailNormalizzata);
-        profiloNormalizzato.setUsername(utente.getProfile().getUsername());
-        profiloNormalizzato.setBio(utente.getProfile().getBio());
-        profiloNormalizzato.setFoto(utente.getProfile().getFoto());
-
-        // Mantiene l'hash della password solo lato server
-        StoredUser utenteNormalizzato = new StoredUser(profiloNormalizzato, utente.getPasswordHash());
-
-        // Inserimento atomico per evitare duplicati
-        StoredUser precedente = utenti.putIfAbsent(emailNormalizzata, utenteNormalizzato);
-
-        if (precedente != null) return false;
-        DatabaseCore.commit();
-        return true;
-    }
+		if (existing != null) return false;
+		DatabaseCore.commit();
+		return true;
+	}
 }

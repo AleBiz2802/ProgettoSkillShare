@@ -5,7 +5,7 @@ import it.unibo.profile.AuthError;
 import it.unibo.profile.AuthException;
 import it.unibo.profile.RegistrationExecutor;
 import it.unibo.profile.StoredUser;
-import it.unibo.profile.Utente;
+import it.unibo.profile.User;
 import it.unibo.skill.Tag;
 import it.unibo.skill.TagRepository;
 import org.junit.jupiter.api.AfterEach;
@@ -50,9 +50,9 @@ class AdvManagerTest {
         return catalog.suggest(prefix, List.of()).stream().map(Tag::getName).toList();
     }
     private static void registerUser(RegistrationExecutor users, String mail, String username, String... tagNames) {
-        Utente profile = new Utente(mail);
+        User profile = new User(mail);
         profile.setUsername(username);
-        users.salva(new StoredUser(profile, "pwdHash"));
+        users.save(new StoredUser(profile, "pwdHash"));
 
         List<Tag> tags = new java.util.ArrayList<>();
         for (String tagName : tagNames) {
@@ -204,7 +204,7 @@ class AdvManagerTest {
         assertEquals(1, adverts.getAdvertsByAuthor(USERNAME).size());
     }
     @Test
-    void modify_invalidAdvert_doesNotModifyDatabase() throws Exception {
+    void modify_invalidAdvert_doesNotModifyDatabase() {
         adverts.saveAdvert(storedAdvert("adv-1", USERNAME, new Date(1000)));
 
         Advert updated = compliantAdvert();
@@ -221,7 +221,7 @@ class AdvManagerTest {
         assertTrue(catalogNames("Chit").isEmpty());
     }
     @Test
-    void modify_saveFailure_rollsBackAdvertAndTags() throws Exception {
+    void modify_saveFailure_rollsBackAdvertAndTags(){
         adverts.saveAdvert(storedAdvert("adv-1", USERNAME, new Date(1000)));
 
         AdvRepository failingRepository = new AdvRepository() {

@@ -9,7 +9,7 @@ import it.unibo.Page;
 import it.unibo.Route;
 import it.unibo.profile.AuthService;
 import it.unibo.profile.AuthServiceAsync;
-import it.unibo.profile.Utente;
+import it.unibo.profile.User;
 
 /**
  * Gestisce la pagina di personalizzazione iniziale del profilo
@@ -34,7 +34,7 @@ public class PersonalizeGUI implements Page{
 		authService.currentUser(new AsyncCallback<>(){
 
 			@Override
-			public void onSuccess(Utente user){
+			public void onSuccess(User user){
 				ProfileForm profileForm = new ProfileForm(user, "Personalizza il profilo", "Aggiungi una biografia, una foto e i tuoi tag", "Salta", Route.HOME, Route.VIEW_PROFILE);
 				mainPanel.clear();
 				mainPanel.add(profileForm);

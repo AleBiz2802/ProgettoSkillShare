@@ -41,10 +41,7 @@ public class TagRepository{
 
     public Tag findOrCreateWithoutCommit(String name) throws TagException {
             TagError error = TagValidator.validate(name);
-
-            if (error != null) {
-                throw new TagException(error);
-            }
+            if (error != null) throw new TagException(error);
 
             String normalizedTag = TagValidator.normalize(name);
             String tagKey = key(normalizedTag);
@@ -66,11 +63,11 @@ public class TagRepository{
         if (prefix == null || prefix.trim().isEmpty()) return List.of();
 
         String prefixKey = key(prefix);
-        List<Tag> esclusi = excludedTags == null ? List.of() : excludedTags;
+        List<Tag> excluded = excludedTags == null ? List.of() : excludedTags;
 
         return tags().entrySet().stream()
                 .filter(entry -> entry.getKey().startsWith(prefixKey))
-                .filter(entry -> esclusi.stream().noneMatch(tag ->
+                .filter(entry -> excluded.stream().noneMatch(tag ->
                         key(tag.getName()).equals(entry.getKey())))
                 .sorted(Map.Entry.comparingByKey()).limit(TAG_LIST_SIZE).map(Map.Entry::getValue).toList();
     }

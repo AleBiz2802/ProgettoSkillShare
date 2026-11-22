@@ -8,7 +8,7 @@ import it.unibo.skill.Tag;
 
 public interface PersonalizationServiceAsync {
 
-    void updateProfile(String bio, List<Tag> tags, AsyncCallback<Utente> callback);
+    void updateProfile(String bio, List<Tag> tags, AsyncCallback<User> callback);
 
-    void removePhoto(AsyncCallback<Utente> callback);
+    void removePhoto(AsyncCallback<User> callback);
 }

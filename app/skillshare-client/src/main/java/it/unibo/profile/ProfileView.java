@@ -18,7 +18,7 @@ import java.util.List;
  */
 public class ProfileView extends Composite{
 
-    public ProfileView(Utente user){
+    public ProfileView(User user){
         ProfileAvatar avatar = new ProfileAvatar();
         avatar.addStyleName("profile-view-avatar");
         avatar.show(user);

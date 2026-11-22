@@ -11,9 +11,9 @@ public class ProfileGUI implements Page {
     static {
         StyleInjector.inject(ProfileViewResources.INSTANCE.css().getText());
     }
-	private final Utente currentUser;
+	private final User currentUser;
 
-    public ProfileGUI(Utente currentUser) {
+    public ProfileGUI(User currentUser) {
         this.currentUser = currentUser;
     }
 

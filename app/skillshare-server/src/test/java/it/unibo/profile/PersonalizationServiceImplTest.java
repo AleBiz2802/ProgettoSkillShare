@@ -20,17 +20,12 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 class PersonalizationServiceImplTest {
-
     private static final String EMAIL = "prova@email.it";
-
     private PersonalizationManager personalizationManager;
     private PersonalizationServiceImpl personalizationService;
-
     private UserAuthRepository userRepository;
     private PhotoStorage photoStorage;
-
-    private HttpServletRequest request;
-    private HttpSession currentSession;
+	private HttpSession currentSession;
 
     private HttpSession newSession() {
 
@@ -77,7 +72,7 @@ class PersonalizationServiceImplTest {
         userRepository = mock(UserAuthRepository.class);
         photoStorage = mock(PhotoStorage.class);
 
-        request = mock(HttpServletRequest.class);
+		HttpServletRequest request = mock(HttpServletRequest.class);
         currentSession = null;
 
         when(request.getSession(false)).thenAnswer(invocation -> currentSession);
@@ -139,11 +134,11 @@ class PersonalizationServiceImplTest {
 
         List<Tag> tags = List.of(new Tag("Java"), new Tag("Python"));
 
-        Utente updatedUser = new Utente(EMAIL);
+        User updatedUser = new User(EMAIL);
 
         when(personalizationManager.updateProfile(EMAIL, "Bio", tags)).thenReturn(updatedUser);
 
-        Utente result = personalizationService.updateProfile("Bio", tags);
+        User result = personalizationService.updateProfile("Bio", tags);
 
         assertSame(updatedUser, result);
 
@@ -191,17 +186,17 @@ class PersonalizationServiceImplTest {
 
         loginUser();
 
-        Utente updatedUser = new Utente(EMAIL);
-        updatedUser.setFoto(null);
+        User updatedUser = new User(EMAIL);
+        updatedUser.setPhoto(null);
 
         when(personalizationManager.removePhoto(EMAIL)).thenReturn("vecchia-foto.jpg");
 
         when(userRepository.getProfile(EMAIL)).thenReturn(updatedUser);
 
-        Utente result = personalizationService.removePhoto();
+        User result = personalizationService.removePhoto();
 
         assertSame(updatedUser, result);
-        assertNull(result.getFoto());
+        assertNull(result.getPhoto());
 
         verify(personalizationManager).removePhoto(EMAIL);
         verify(photoStorage).delete("vecchia-foto.jpg");
@@ -217,16 +212,16 @@ class PersonalizationServiceImplTest {
 
         loginUser();
 
-        Utente updatedUser = new Utente(EMAIL);
+        User updatedUser = new User(EMAIL);
 
         when(personalizationManager.removePhoto(EMAIL)).thenReturn(null);
 
         when(userRepository.getProfile(EMAIL)).thenReturn(updatedUser);
 
-        Utente result = personalizationService.removePhoto();
+        User result = personalizationService.removePhoto();
 
         assertSame(updatedUser, result);
-        assertNull(result.getFoto());
+        assertNull(result.getPhoto());
 
         verifyNoInteractions(photoStorage);
     }

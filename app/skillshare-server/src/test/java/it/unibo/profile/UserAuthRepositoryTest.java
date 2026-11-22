@@ -13,13 +13,10 @@ import java.util.Locale;
 import static org.junit.jupiter.api.Assertions.*;
 
 public class UserAuthRepositoryTest {
-
     private UserAuthRepository authRepo;
-    private RegistrationExecutor regExecutor;
 
-    private final String email = "alessio@email.it";
-    private final String password = "alessio2802#";
-    private final String USERNAME = "Alessio";
+	private final String email = "alessio@email.it";
+	private final String USERNAME = "Alessio";
 
     private StoredUser user;
 
@@ -27,13 +24,14 @@ public class UserAuthRepositoryTest {
     void setUp() {
         DatabaseCore.enableTestMode();
         authRepo = new UserAuthRepository();
-        regExecutor = new RegistrationExecutor();
+		RegistrationExecutor regExecutor = new RegistrationExecutor();
 
-        Utente profile = new Utente(email);
+        User profile = new User(email);
         profile.setUsername(USERNAME);
-        user = new StoredUser(profile, PasswordHasher.hash(password.toCharArray()));
+		String password = "alessio2802#";
+	    user = new StoredUser(profile, PasswordHasher.hash(password.toCharArray()));
 
-        regExecutor.salva(user);
+        regExecutor.save(user);
     }
 
     @AfterEach
@@ -45,7 +43,7 @@ public class UserAuthRepositoryTest {
     @Test
     void trovaUtenteEsistente() {
 
-        StoredUser userFound = authRepo.trovaPerEmail(email);
+        StoredUser userFound = authRepo.findByEmail(email);
 
         assertNotNull(userFound);
 
@@ -59,23 +57,23 @@ public class UserAuthRepositoryTest {
     @Test
     void emailNormalizzata() {
 
-        assertNotNull(authRepo.trovaPerEmail("  ALESSIO@Email.it  "));
+        assertNotNull(authRepo.findByEmail("  ALESSIO@Email.it  "));
     }
 
     @Test
     void utenteInesistente() {
 
-        assertNull(authRepo.trovaPerEmail("non.esiste@email.it"));
+        assertNull(authRepo.findByEmail("non.esiste@email.it"));
     }
 
     @Test
     void emailNullOVuota() {
 
-        assertNull(authRepo.trovaPerEmail(null));
+        assertNull(authRepo.findByEmail(null));
 
-        assertNull(authRepo.trovaPerEmail(""));
+        assertNull(authRepo.findByEmail(""));
 
-        assertNull(authRepo.trovaPerEmail("   "));
+        assertNull(authRepo.findByEmail("   "));
     }
 
     @Test
@@ -111,7 +109,7 @@ public class UserAuthRepositoryTest {
     @Test
     void updateProfile_modificaBio_successo() {
 
-        Utente result = authRepo.updateProfile(email, "Biografia modificata", List.of());
+        User result = authRepo.updateProfile(email, "Biografia modificata", List.of());
 
         assertNotNull(result);
 
@@ -123,7 +121,7 @@ public class UserAuthRepositoryTest {
 
         authRepo.updateProfile(email, "Biografia precedente", List.of());
 
-        Utente result = authRepo.updateProfile(email, "", List.of());
+        User result = authRepo.updateProfile(email, "", List.of());
 
         assertNotNull(result);
 
@@ -135,7 +133,7 @@ public class UserAuthRepositoryTest {
 
         authRepo.updateProfile(email, "", List.of(new Tag("Java"), new Tag("Python")));
 
-        Utente result = authRepo.updateProfile(email, "", List.of(new Tag("Java"), new Tag("SQL")));
+        User result = authRepo.updateProfile(email, "", List.of(new Tag("Java"), new Tag("SQL")));
 
         assertNotNull(result);
 
@@ -153,7 +151,7 @@ public class UserAuthRepositoryTest {
 
         authRepo.updateProfile(email, "", List.of(new Tag("Java")));
 
-        Utente result = authRepo.updateProfile(email, "", List.of());
+        User result = authRepo.updateProfile(email, "", List.of());
 
         assertNotNull(result);
 
@@ -163,7 +161,7 @@ public class UserAuthRepositoryTest {
     @Test
     void updateProfile_utenteInesistente_returnsNull() {
 
-        Utente result = authRepo.updateProfile("non.esiste@email.it", "Bio", List.of());
+        User result = authRepo.updateProfile("non.esiste@email.it", "Bio", List.of());
 
         assertNull(result);
     }
@@ -185,7 +183,7 @@ public class UserAuthRepositoryTest {
 
         assertNull(oldPhoto);
 
-        assertEquals("nuova-foto.jpg", authRepo.getProfile(email).getFoto());
+        assertEquals("nuova-foto.jpg", authRepo.getProfile(email).getPhoto());
     }
 
     @Test
@@ -197,7 +195,7 @@ public class UserAuthRepositoryTest {
 
         assertEquals("vecchia-foto.jpg", oldPhoto);
 
-        assertEquals("nuova-foto.jpg", authRepo.getProfile(email).getFoto());
+        assertEquals("nuova-foto.jpg", authRepo.getProfile(email).getPhoto());
     }
 
     @Test
@@ -217,7 +215,7 @@ public class UserAuthRepositoryTest {
 
         assertEquals("foto.jpg", oldPhoto);
 
-        assertNull(authRepo.getProfile(email).getFoto());
+        assertNull(authRepo.getProfile(email).getPhoto());
     }
 
     @Test
@@ -227,7 +225,7 @@ public class UserAuthRepositoryTest {
 
         assertNull(oldPhoto);
 
-        assertNull(authRepo.getProfile(email).getFoto());
+        assertNull(authRepo.getProfile(email).getPhoto());
     }
 
     @Test
@@ -241,16 +239,16 @@ public class UserAuthRepositoryTest {
     @Test
     void usernameEsistente_returnsTrue() {
 
-        Utente profile = authRepo.trovaPerEmail(email).getProfile();
+        User profile = authRepo.findByEmail(email).getProfile();
 
         profile.setUsername("Alessio");
 
-        assertTrue(authRepo.usernameEsistente("alessio"));
+        assertTrue(authRepo.usernameExists("alessio"));
     }
 
     @Test
     void usernameNonEsistente_returnsFalse() {
 
-        assertFalse(authRepo.usernameEsistente("usernameNuovo"));
+        assertFalse(authRepo.usernameExists("usernameNuovo"));
     }
 }

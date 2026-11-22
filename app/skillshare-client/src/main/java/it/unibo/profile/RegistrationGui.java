@@ -116,7 +116,7 @@ public class RegistrationGui implements Page{
             }
 
             @Override
-            public void onSuccess(Utente user){
+            public void onSuccess(User user){
                 resultMessage.setText("Registrazione riuscita: " + user.getEmail());
             }
         });

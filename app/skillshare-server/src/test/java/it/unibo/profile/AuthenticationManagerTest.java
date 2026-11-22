@@ -38,7 +38,7 @@ public class AuthenticationManagerTest {
     String hashPassword = PasswordHasher.hash(password.toCharArray());
 
     /** Utente di prova, già registrato nel repository simulato. */
-    StoredUser utente = new StoredUser(new Utente(email), hashPassword);
+    StoredUser utente = new StoredUser(new User(email), hashPassword);
 
     /**
      * Prepara l'ambiente di test prima di ogni caso: crea il mock del
@@ -58,9 +58,9 @@ public class AuthenticationManagerTest {
      */
     @Test
     void successo() throws AuthException {
-        when(authRepo.trovaPerEmail(email)).thenReturn(utente);
+        when(authRepo.findByEmail(email)).thenReturn(utente);
 
-        Utente risultato = authManager.login(email, password);
+        User risultato = authManager.login(email, password);
 
         assertEquals(utente.getProfile(), risultato);
     }
@@ -71,7 +71,7 @@ public class AuthenticationManagerTest {
      */
     @Test
     void credenzialiErrate() {
-        when(authRepo.trovaPerEmail(email)).thenReturn(utente);
+        when(authRepo.findByEmail(email)).thenReturn(utente);
 
         assertThrows(AuthException.class,
                 () -> authManager.login(email, "passwordSbagliata1#"));
@@ -83,7 +83,7 @@ public class AuthenticationManagerTest {
      */
     @Test
     void utenteInesistente() {
-        when(authRepo.trovaPerEmail(EmailNonEsistente)).thenReturn(null);
+        when(authRepo.findByEmail(EmailNonEsistente)).thenReturn(null);
 
         assertThrows(AuthException.class,
                 () -> authManager.login(EmailNonEsistente, password));
