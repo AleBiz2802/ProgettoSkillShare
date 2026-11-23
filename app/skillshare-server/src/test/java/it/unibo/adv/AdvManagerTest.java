@@ -196,6 +196,26 @@ class AdvManagerTest {
     }
 
     @Test
+    void removeAdvertFailedTest(){
+        assertThrows(IllegalArgumentException.class, () -> {
+            manager.removeAdvert(null);
+        });
+    }
+    @Test
+    void removeAdvertConfirmedTest() throws Exception {
+        adverts.saveAdvert(storedAdvert("toRemove", USERNAME, new Date(1000)));
+        adverts.saveAdvert(storedAdvert("toKeep", USERNAME, new Date(2000)));
+
+        manager.removeAdvert("toRemove");
+
+        assertNull(adverts.searchAdvertById("toRemove"));   // l'annuncio è stato rimosso
+        assertNotNull(adverts.searchAdvertById("toKeep"));  // l'altro annuncio resta
+        assertEquals(
+                List.of("toKeep"),
+                manager.getUserAdverts(MAIL).stream().map(Advert::getId).toList()
+        );
+    }
+    @Test
     void modify_validAdvert_preservesOriginalMetadata() throws Exception {
         Date publicationDate = new Date(1000);
         adverts.saveAdvert(storedAdvert("adv-1", USERNAME, publicationDate));

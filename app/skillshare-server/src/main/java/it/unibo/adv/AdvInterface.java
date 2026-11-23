@@ -36,4 +36,6 @@ public interface AdvInterface {
      * @return la lista delle Advert dell'utente che utilizano il tag
     */
     List<Advert> getAdvertsUsingTag(Tag tag, String username);
+
+    void removeAdvert(Advert adv);
 }

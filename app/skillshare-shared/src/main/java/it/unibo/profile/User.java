@@ -7,7 +7,6 @@ import java.util.List;
 import it.unibo.skill.Tag;
 
 public class User implements Serializable {
-
     private String email;
     private String username;
     private String bio;

@@ -97,6 +97,19 @@ class AdvRepositoryTest {
         assertTrue(repository.getAdvertsByAuthor(null).isEmpty());
     }
     @Test
+    void removeAdvertFailedTest(){
+        assertThrows(IllegalArgumentException.class, () -> {
+            repository.removeAdvert(new Advert());
+        });
+    }
+    @Test
+    void removeAdvertConfirmedTest(){
+        repository.saveAdvert(advert("old", AUTHOR, 1000));
+        assertDoesNotThrow(() -> {
+            repository.removeAdvert(advert("old", AUTHOR, 1000));
+        });
+    }
+    @Test
     void saveAdvertWithoutCommit_replacesExistingAdvert() {
         Advert original = advert("id-1", AUTHOR, 1000);
         repository.saveAdvert(original);

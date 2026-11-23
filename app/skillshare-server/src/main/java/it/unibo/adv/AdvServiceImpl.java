@@ -69,4 +69,9 @@ public class AdvServiceImpl extends RemoteServiceServlet implements AdvService {
         return manager.modify(id, UserSession.getEmail(getThreadLocalRequest()), advert);
     }
 
+
+    @Override
+    public void removeAdvert(String advId){
+        this.manager.removeAdvert(advId);
+    }
 }

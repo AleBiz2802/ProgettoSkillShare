@@ -168,4 +168,16 @@ class AdvServiceImplTest {
         assertEquals(List.of(AdvError.INVALID_ADVERT), thrown.getErrors());
     }
 
+    @Test
+    void removeAdvert_validId_delegatesToManager() {
+        service.removeAdvert("advId");
+
+        verify(manager).removeAdvert("advId");
+    }
+    @Test
+    void removeAdvert_managerThrows_propagatesException() {
+        doThrow(new IllegalArgumentException()).when(manager).removeAdvert(null);
+
+        assertThrows(IllegalArgumentException.class, () -> service.removeAdvert(null));
+    }
 }

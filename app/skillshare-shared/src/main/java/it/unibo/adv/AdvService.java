@@ -21,7 +21,6 @@ public interface AdvService extends RemoteService {
 
     /**
      * Restituisce gli annunci dell'utente autenticato.
-     *
      * @return gli annunci dell'utente, ordinati dal più recente
      * @throws AuthException se l'utente non è autenticato
      */
@@ -47,4 +46,6 @@ public interface AdvService extends RemoteService {
      * @throws AdvException  se l'annuncio non è disponibile o i dati non sono validi
      */
     Advert updateAdvert(String id, Advert advert) throws AuthException, AdvException;
+
+    void removeAdvert(String advId) throws AdvException;
 }
