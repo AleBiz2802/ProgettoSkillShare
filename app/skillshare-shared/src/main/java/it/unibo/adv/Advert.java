@@ -13,8 +13,6 @@ import java.util.List;
  * <p> Le regole di normalizzazione e di conformità dei campi sono quelle dell'{@link AdvValidator}. </p>
  */
 public class Advert implements Serializable {
-    private static final long serialVersionUID = 6529685098267757691L;
-
     private String id;
     private String author; //  username dell'autore
     private String title;
