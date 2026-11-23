@@ -1,4 +1,4 @@
-package it.unibo;
+package it.unibo.database;
 
 /**
  * È un {@link TransactionRunner} che esegue le operazioni nella transazione del database MapDB.

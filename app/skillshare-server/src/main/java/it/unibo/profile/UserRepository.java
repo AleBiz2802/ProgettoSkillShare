@@ -1,6 +1,7 @@
 package it.unibo.profile;
 
-import it.unibo.DatabaseCore;
+import it.unibo.database.DatabaseCore;
+import it.unibo.database.TransactionRunner;
 import it.unibo.skill.Tag;
 
 import org.mapdb.Serializer;
@@ -11,7 +12,7 @@ import java.util.concurrent.ConcurrentMap;
 
 /**
  * Repository degli utenti su MapDB: legge e scrive la collezione {@code users} e normalizza le email.
- * @implNote Le scritture non aprono transazioni né fanno commit: se ne occupa il manager con {@link it.unibo.TransactionRunner}.
+ * @implNote Le scritture non aprono transazioni né fanno commit: se ne occupa il manager con {@link TransactionRunner}.
  * @see AuthenticationInterface
  */
 public class UserRepository implements AuthenticationInterface{

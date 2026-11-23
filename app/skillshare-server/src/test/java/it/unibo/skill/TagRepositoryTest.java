@@ -1,6 +1,6 @@
 package it.unibo.skill;
 
-import it.unibo.DatabaseCore;
+import it.unibo.database.DatabaseCore;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;

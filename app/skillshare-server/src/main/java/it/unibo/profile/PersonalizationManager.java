@@ -1,6 +1,6 @@
 package it.unibo.profile;
 
-import it.unibo.TransactionRunner;
+import it.unibo.database.TransactionRunner;
 import it.unibo.adv.AdvRepository;
 import it.unibo.adv.Advert;
 import it.unibo.skill.*;

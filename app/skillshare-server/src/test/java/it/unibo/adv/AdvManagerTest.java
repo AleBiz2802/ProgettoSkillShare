@@ -1,7 +1,7 @@
 package it.unibo.adv;
 
-import it.unibo.DatabaseCore;
-import it.unibo.DatabaseTransactionRunner;
+import it.unibo.database.DatabaseCore;
+import it.unibo.database.DatabaseTransactionRunner;
 import it.unibo.profile.AuthError;
 import it.unibo.profile.AuthException;
 import it.unibo.profile.UserRepository;

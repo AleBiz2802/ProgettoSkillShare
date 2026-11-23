@@ -5,7 +5,7 @@ import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
-import it.unibo.DatabaseTransactionRunner;
+import it.unibo.database.DatabaseTransactionRunner;
 import it.unibo.adv.AdvRepository;
 import it.unibo.skill.TagRepository;
 

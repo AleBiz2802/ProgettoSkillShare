@@ -1,6 +1,7 @@
 package it.unibo.skill;
 
-import it.unibo.DatabaseCore;
+import it.unibo.database.DatabaseCore;
+import it.unibo.database.TransactionRunner;
 import org.mapdb.Serializer;
 
 import java.util.List;
@@ -12,7 +13,7 @@ import static it.unibo.skill.TagValidator.key;
 /**
  * Repository dei tag su MapDB.
  * <p> I tag sono indicizzati per nome normalizzato. </p>
- * @implNote Le scritture non aprono transazioni né fanno commit: se ne occupa il manager con {@link it.unibo.TransactionRunner}.
+ * @implNote Le scritture non aprono transazioni né fanno commit: se ne occupa il manager con {@link TransactionRunner}.
  */
 public class TagRepository {
     private static final int TAG_LIST_SIZE = 9;

@@ -2,7 +2,7 @@ package it.unibo.profile;
 
 import com.google.gwt.user.server.rpc.jakarta.RemoteServiceServlet;
 
-import it.unibo.DatabaseTransactionRunner;
+import it.unibo.database.DatabaseTransactionRunner;
 import it.unibo.adv.AdvRepository;
 import it.unibo.skill.Tag;
 import it.unibo.skill.TagException;

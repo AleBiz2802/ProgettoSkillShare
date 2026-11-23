@@ -1,7 +1,7 @@
 package it.unibo.adv;
 
 import com.google.gwt.user.server.rpc.jakarta.RemoteServiceServlet;
-import it.unibo.DatabaseTransactionRunner;
+import it.unibo.database.DatabaseTransactionRunner;
 import it.unibo.profile.AuthException;
 import it.unibo.profile.UserRepository;
 import it.unibo.profile.UserSession;

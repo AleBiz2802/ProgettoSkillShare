@@ -1,4 +1,4 @@
-package it.unibo;
+package it.unibo.database;
 
 import org.mapdb.DB;
 import org.mapdb.DBMaker;

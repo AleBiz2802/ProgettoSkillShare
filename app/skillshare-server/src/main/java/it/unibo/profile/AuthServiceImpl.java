@@ -1,8 +1,8 @@
 package it.unibo.profile;
 
 import com.google.gwt.user.server.rpc.jakarta.RemoteServiceServlet;
-import it.unibo.DatabaseTransactionRunner;
-import it.unibo.TransactionRunner;
+import it.unibo.database.DatabaseTransactionRunner;
+import it.unibo.database.TransactionRunner;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 

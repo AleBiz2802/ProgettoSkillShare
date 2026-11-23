@@ -1,6 +1,6 @@
 package it.unibo.profile;
 
-import it.unibo.TransactionRunner;
+import it.unibo.database.TransactionRunner;
 
 /**
  * Gestisce la logica di autenticazione degli utenti.

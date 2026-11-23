@@ -1,6 +1,6 @@
 package it.unibo.adv;
 
-import it.unibo.DatabaseCore;
+import it.unibo.database.DatabaseCore;
 import it.unibo.skill.Tag;
 
 import org.junit.jupiter.api.AfterEach;

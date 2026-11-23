@@ -1,7 +1,7 @@
 
 package it.unibo.profile;
 
-import it.unibo.DatabaseTransactionRunner;
+import it.unibo.database.DatabaseTransactionRunner;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

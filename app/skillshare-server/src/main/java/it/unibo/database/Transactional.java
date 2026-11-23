@@ -1,4 +1,4 @@
-package it.unibo;
+package it.unibo.database;
 
 /**
  * Operazione da eseguire in una transazione.

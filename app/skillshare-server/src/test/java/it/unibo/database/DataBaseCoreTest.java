@@ -1,4 +1,4 @@
-package it.unibo;
+package it.unibo.database;
 
 import it.unibo.profile.StoredUser;
 import it.unibo.profile.User;
