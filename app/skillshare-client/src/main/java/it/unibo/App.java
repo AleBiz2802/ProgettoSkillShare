@@ -32,7 +32,7 @@ public class App implements EntryPoint {
             clearFormListener();
             currentPage = newPage;
 
-            mostraPagina(newPage);
+            showPage(newPage);
         });
         // Avvisa l'utente se chiude o aggiorna la pagina con modifiche non salvate
         Window.addWindowClosingHandler(event -> {
@@ -40,7 +40,7 @@ public class App implements EntryPoint {
                 event.setMessage("Ci sono modifiche non salvate. Vuoi uscire senza salvarle?");
         });
         currentPage = Route.fromToken(History.getToken());
-        mostraPagina(currentPage);
+        showPage(currentPage);
     }
 
     /**
@@ -71,7 +71,7 @@ public class App implements EntryPoint {
         currentPage = page;
 
         History.newItem(page.token(), false);
-        mostraPagina(page);
+        showPage(page);
     }
 
     /**
@@ -88,19 +88,19 @@ public class App implements EntryPoint {
         return false;
     }
 
-    private static void mostraPagina(Route pagina) {
-        if (!pagina.requiresLogin()) {
-            pagina.create(null).show();
+    private static void showPage(Route page) {
+        if (!page.requiresLogin()) {
+            page.create(null).show();
             return;
         }
         AuthServiceAsync auth = GWT.create(AuthService.class);
         auth.currentUser(new AsyncCallback<>(){
             @Override
-            public void onSuccess(Utente user){
+            public void onSuccess(User user){
                 if (user == null)
                     showLogin();
                 else
-                    pagina.create(user).show();
+                    page.create(user).show();
             }
             @Override
             public void onFailure(Throwable caught){

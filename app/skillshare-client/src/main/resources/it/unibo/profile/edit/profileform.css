@@ -1,0 +1,35 @@
+/* Intestazione: titolo e descrizione ravvicinati */
+.profile-form-header h1 {
+	margin-bottom: 8px;
+}
+.profile-form-header .form-subtitle {
+	margin-bottom: 40px;
+	text-align: center;
+}
+.profile-form-photo {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 12px 20px;
+}
+.profile-form-avatar {
+	border-radius: 50%;
+	object-fit: cover;
+}
+.profile-form-file {
+	display: none;
+}
+.profile-form-photo-controls {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 8px;
+}
+.profile-form-photo-controls .btn,
+.profile-form-exit {
+	padding-inline: 0.5em;
+	margin-left: -0.5em;
+}
+.profile-form-exit {
+	margin-right: auto;
+}

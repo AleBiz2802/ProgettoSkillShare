@@ -5,6 +5,7 @@ import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
+import it.unibo.adv.AdvRepository;
 import it.unibo.skill.TagRepository;
 
 import jakarta.servlet.ServletException;
@@ -18,199 +19,192 @@ import jakarta.servlet.http.Part;
  * e dell'aggiornamento del relativo riferimento nel database.
  */
 public class PhotoUploadServlet extends HttpServlet {
+	private final PhotoStorage storage;
+	private final PersonalizationManager personalizationManager;
+	private final UserRepository userRepository;
 
-    private static final String FIELD_NAME = "foto";
-    private static final long MAX_BYTES = PhotoStorage.MAX_BYTES;
+	public PhotoUploadServlet() {
+		this(
+				new PhotoStorage(PhotoStorage.defaultDir()),
+				new UserRepository()
+		);
+	}
 
-    private final PhotoStorage storage;
-    private final PersonalizationManager personalizationManager;
-    private final UserAuthRepository userRepository;
+	private PhotoUploadServlet(PhotoStorage storage, UserRepository userRepository) {
+		this(
+				storage,
+				new PersonalizationManager(
+						userRepository,
+						new TagRepository(),
+						new AdvRepository()
+				),
+				userRepository
+		);
+	}
 
-    private void sendProfileError( HttpServletResponse resp,ProfileError error,int status) throws IOException {
-        resp.setStatus(status);
-        resp.getWriter().write(error.name());
-    }
+	PhotoUploadServlet(
+			PhotoStorage storage,
+			PersonalizationManager personalizationManager,
+			UserRepository userRepository) {
 
-    private void sendAuthError( HttpServletResponse resp,AuthError error,int status) throws IOException {
-        resp.setStatus(status);
-        resp.getWriter().write(error.name());
-    }
+		this.storage = storage;
+		this.personalizationManager = personalizationManager;
+		this.userRepository = userRepository;
+	}
 
-    public PhotoUploadServlet() {
-        this(
-                new PhotoStorage(PhotoStorage.defaultDir()),
-                new UserAuthRepository()
-        );
-    }
+	/**
+	 * Riceve la foto caricata dall'utente, la salva sul server
+	 * e aggiorna il riferimento alla foto nel database.
+	 */
+	@Override
+	protected void doPost(
+			HttpServletRequest req,
+			HttpServletResponse resp) throws IOException {
 
-    private PhotoUploadServlet(
-            PhotoStorage storage,
-            UserAuthRepository userRepository) {
+		resp.setContentType("text/html;charset=UTF-8");
 
-        this(
-                storage,
-                new PersonalizationManager(
-                        userRepository,
-                        new TagRepository()
-                ),
-                userRepository
-        );
-    }
+		String email = UserSession.getEmail(req);
 
-    PhotoUploadServlet(
-            PhotoStorage storage,
-            PersonalizationManager personalizationManager,
-            UserAuthRepository userRepository) {
+		User loggedUser = userRepository.getProfile(email);
 
-        this.storage = storage;
-        this.personalizationManager = personalizationManager;
-        this.userRepository = userRepository;
-    }
+		if (loggedUser == null) {
+			sendAuthError(resp, AuthError.NOT_AUTHENTICATED,HttpServletResponse.SC_UNAUTHORIZED);
+			return;
+		}
 
-    /**
-     * Riceve la foto caricata dall'utente, la salva sul server
-     * e aggiorna il riferimento alla foto nel database.
-     */
-    @Override
-    protected void doPost(
-            HttpServletRequest req,
-            HttpServletResponse resp) throws IOException {
+		Part part;
 
-        resp.setContentType("text/html;charset=UTF-8");
+		try {
+			part = req.getPart(PhotoUpload.FIELD_NAME);
 
-        String email = UserSession.getEmail(req);
+		} catch (IllegalStateException | ServletException e) {
+			resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+			resp.getWriter().write("ERROR: upload non valido");
+			return;
+		}
 
-        Utente loggedUser = userRepository.getProfile(email);
+		if (part == null || part.getSize() == 0) {
+			resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+			resp.getWriter().write("ERROR: nessun file");
+			return;
+		}
+		if (part.getSize() > PhotoUpload.MAX_BYTES) {
+			sendProfileError(resp,ProfileError.IMAGE_TOO_LARGE, HttpServletResponse.SC_REQUEST_ENTITY_TOO_LARGE );
+			return;
+		}
 
-        if (loggedUser == null) {
-            sendAuthError(resp, AuthError.NOT_AUTHENTICATED,HttpServletResponse.SC_UNAUTHORIZED);
-            return;
-        }
+		String newName;
 
-        Part part;
+		try (InputStream in = part.getInputStream()) {
+			newName = storage.save(in);
 
-        try {
-            part = req.getPart(FIELD_NAME);
+		}
+		catch (IllegalArgumentException e) {
+			ProfileError error;
 
-        } catch (IllegalStateException | ServletException e) {
-            resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-            resp.getWriter().write("ERROR: upload non valido");
-            return;
-        }
+			try {
+				error = ProfileError.valueOf(e.getMessage());
+			} catch (IllegalArgumentException ex) {
+				resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+				resp.getWriter().write("ERROR: file non valido");
+				return;
+			}
 
-        if (part == null || part.getSize() == 0) {
-            resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-            resp.getWriter().write("ERROR: nessun file");
-            return;
-        }
-        if (part.getSize() > MAX_BYTES) {
-            sendProfileError(resp,ProfileError.IMAGE_TOO_LARGE, HttpServletResponse.SC_REQUEST_ENTITY_TOO_LARGE );
-            return;
-        }
+			int status = error == ProfileError.IMAGE_TOO_LARGE ?
+					HttpServletResponse.SC_REQUEST_ENTITY_TOO_LARGE : HttpServletResponse.SC_BAD_REQUEST;
+			sendProfileError(resp, error, status);
+			return;
+		}
+		catch (IOException e) {
+			getServletContext().log("Errore upload foto", e);
 
-        String newName;
+			resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+			resp.getWriter().write("ERROR: impossibile salvare la foto");
+			return;
+		}
 
-        try (InputStream in = part.getInputStream()) {
-            newName = storage.save(in);
+		String oldPhoto;
 
-        }
-        catch (IllegalArgumentException e) {
-            ProfileError error;
+		try {
+			oldPhoto = personalizationManager.setPhoto(email, newName);
 
-            try {
-                error = ProfileError.valueOf(e.getMessage());
-            } catch (IllegalArgumentException ex) {
-                resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-                resp.getWriter().write("ERROR: file non valido");
-                return;
-            }
+		} catch (AuthException e) {
+			storage.delete(newName);
+			sendAuthError(resp, AuthError.NOT_AUTHENTICATED,HttpServletResponse.SC_UNAUTHORIZED);
+			return;
 
-            int status = error == ProfileError.IMAGE_TOO_LARGE? HttpServletResponse.SC_REQUEST_ENTITY_TOO_LARGE
-            : HttpServletResponse.SC_BAD_REQUEST;
-            sendProfileError(resp, error, status);
-            return;
-        }
-        catch (IOException e) {
-            getServletContext().log("Errore upload foto", e);
+		} catch (RuntimeException e) {
+			storage.delete(newName);
 
-            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
-            resp.getWriter().write("ERROR: impossibile salvare la foto");
-            return;
-        }
+			getServletContext().log(
+					"Errore aggiornamento profilo",
+					e
+			);
 
-        String oldPhoto;
+			resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+			resp.getWriter().write("ERROR: salvataggio non riuscito");
+			return;
+		}
 
-        try {
-            oldPhoto = personalizationManager.setPhoto(email, newName);
+		if (oldPhoto != null && !oldPhoto.equals(newName)) {
+			storage.delete(oldPhoto);
+		}
 
-        } catch (AuthException e) {
-            storage.delete(newName);
-            sendAuthError(resp, AuthError.NOT_AUTHENTICATED,HttpServletResponse.SC_UNAUTHORIZED);
-            return;
+		resp.getWriter().write(PhotoUpload.SUCCESS);
+	}
 
-        } catch (RuntimeException e) {
-            storage.delete(newName);
+	/**
+	 * Recupera la foto profilo dell'utente autenticato tramite
+	 * {@link PhotoStorage}.
+	 * Se la foto esiste, la invia al client.
+	 */
+	@Override
+	protected void doGet(
+			HttpServletRequest req,
+			HttpServletResponse resp) throws IOException {
 
-            getServletContext().log(
-                    "Errore aggiornamento profilo",
-                    e
-            );
+		String email = UserSession.getEmail(req);
 
-            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
-            resp.getWriter().write("ERROR: salvataggio non riuscito");
-            return;
-        }
+		User loggedUser = userRepository.getProfile(email);
 
-        if (oldPhoto != null && !oldPhoto.equals(newName)) {
-            storage.delete(oldPhoto);
-        }
+		if (loggedUser == null) {
+			sendAuthError(resp, AuthError.NOT_AUTHENTICATED,HttpServletResponse.SC_UNAUTHORIZED);
+			return;
+		}
 
-        resp.getWriter().write("UPLOAD_SUCCESS");
-    }
+		String photoName = loggedUser.getPhoto();
 
-    /**
-     * Recupera la foto profilo dell'utente autenticato tramite
-     * {@link PhotoStorage}.
-     * Se la foto esiste, la invia al client.
-     */
-    @Override
-    protected void doGet(
-            HttpServletRequest req,
-            HttpServletResponse resp) throws IOException {
+		if (photoName == null || photoName.trim().isEmpty()) {
+			resp.sendError(HttpServletResponse.SC_NOT_FOUND);
+			return;
+		}
 
-        String email = UserSession.getEmail(req);
+		Path photoPath = storage.resolve(photoName);
 
-        Utente loggedUser = userRepository.getProfile(email);
+		if (photoPath == null) {
+			resp.sendError(HttpServletResponse.SC_NOT_FOUND);
+			return;
+		}
 
-        if (loggedUser == null) {
-            sendAuthError(resp, AuthError.NOT_AUTHENTICATED,HttpServletResponse.SC_UNAUTHORIZED);
-            return;
-        }
+		resp.setContentType(
+				PhotoStorage.contentTypeOf(photoName)
+		);
 
-        String photoName = loggedUser.getFoto();
+		resp.setHeader("Cache-Control", "no-store");
+		resp.setHeader("X-Content-Type-Options", "nosniff");
 
-        if (photoName == null || photoName.trim().isEmpty()) {
-            resp.sendError(HttpServletResponse.SC_NOT_FOUND);
-            return;
-        }
+		Files.copy(
+				photoPath,
+				resp.getOutputStream()
+		);
+	}
+	private void sendProfileError( HttpServletResponse resp,ProfileError error,int status) throws IOException {
+		resp.setStatus(status);
+		resp.getWriter().write(error.name());
+	}
 
-        Path photoPath = storage.resolve(photoName);
-
-        if (photoPath == null) {
-            resp.sendError(HttpServletResponse.SC_NOT_FOUND);
-            return;
-        }
-
-        resp.setContentType(
-                PhotoStorage.contentTypeOf(photoName)
-        );
-
-        resp.setHeader("Cache-Control", "no-store");
-        resp.setHeader("X-Content-Type-Options", "nosniff");
-
-        Files.copy(
-                photoPath,
-                resp.getOutputStream()
-        );
-    }
+	private void sendAuthError( HttpServletResponse resp,AuthError error,int status) throws IOException {
+		resp.setStatus(status);
+		resp.getWriter().write(error.name());
+	}
 }

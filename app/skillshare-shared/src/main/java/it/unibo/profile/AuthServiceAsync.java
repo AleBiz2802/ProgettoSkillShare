@@ -7,16 +7,16 @@ public interface AuthServiceAsync {
             String email,
             String password,
             String username,
-            AsyncCallback<Utente> callback
+            AsyncCallback<User> callback
     );
 
     void login(
             String email,
             String password,
-            AsyncCallback<Utente> callback
+            AsyncCallback<User> callback
     );
 
-    void aggiornaPrimoAccesso(
+    void updateFirstAccess(
             AsyncCallback<Void> callback
     );
     
@@ -26,6 +26,6 @@ public interface AuthServiceAsync {
     );
 
     void currentUser(
-            AsyncCallback<Utente> callback
+            AsyncCallback<User> callback
     );
 }

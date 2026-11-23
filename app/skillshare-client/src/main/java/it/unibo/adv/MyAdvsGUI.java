@@ -8,7 +8,7 @@ import it.unibo.App;
 import it.unibo.Page;
 import it.unibo.Route;
 import it.unibo.form.ErrorBox;
-import it.unibo.profile.Utente;
+import it.unibo.profile.User;
 import it.unibo.skill.Tag;
 import it.unibo.skill.TagChips;
 
@@ -22,7 +22,8 @@ public class MyAdvsGUI implements Page{
         StyleInjector.inject(MyAdvsResources.INSTANCE.css().getText());
     }
     private final AdvServiceAsync advService = GWT.create(AdvService.class);
-    private final Utente currentUser;
+    private final User currentUser;
+
     private final FlowPanel advList = new FlowPanel();
     private final Label messageLabel = new Label();
     /** Messaggio e collegamento mostrati se il profilo non ha tag; creati una volta, visibili solo dopo il clic su Nuovo annuncio */
@@ -32,7 +33,7 @@ public class MyAdvsGUI implements Page{
      * Costruisce la pagina per l'utente autenticato.
      * @param user utente autenticato
      */
-    public MyAdvsGUI(Utente user){
+    public MyAdvsGUI(User user){
         this.currentUser = user;
         profileTagsError.addLink("Modifica profilo", () -> App.navigate(Route.MODIFY_PROFILE));
     }

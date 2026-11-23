@@ -6,20 +6,20 @@ import java.util.List;
 
 import it.unibo.skill.Tag;
 
-public class Utente implements Serializable {
+public class User implements Serializable {
     private static final long serialVersionUID = 6529685098267757690L;
     private String email;
     private String username;
     private String bio;
-    private String foto;
+    private String photo;
     private List<Tag> tagList = new ArrayList<>();
-    private Boolean isPrimoAccesso = true;
+    private Boolean firstAccess = true;
 
     @SuppressWarnings("unused")
-    public Utente() {
+    public User() {
     }
 
-    public Utente(String email) {
+    public User(String email) {
         this.email = email;
     }
 
@@ -35,12 +35,12 @@ public class Utente implements Serializable {
         return bio;
     }
 
-    public String getFoto() {
-        return foto;
+    public String getPhoto() {
+        return photo;
     }
-    
-    public Boolean getPrimoAccesso(){
-        return isPrimoAccesso;
+
+    public Boolean getFirstAccess(){
+        return firstAccess;
     }
 
     public List<Tag> getTag(){
@@ -49,39 +49,34 @@ public class Utente implements Serializable {
 
     /** Setter */
     public void setEmail(String email) {
-
         this.email = email;
     }
 
     public void setUsername(String username) {
-
         this.username = username;
     }
 
 
     public void setBio(String bio) {
-
         this.bio = bio;
     }
 
-    public void setFoto(String foto) {
-        this.foto = foto;
+    public void setPhoto(String photo) {
+        this.photo = photo;
     }
 
-    public void setTag(Tag oggettoTag){
-        this.tagList.add(oggettoTag);
+    public void setTag(Tag tag){
+        this.tagList.add(tag);
     }
     /**
      * Sostituisce la lista delle competenze dell'utente.
-     * @param nuovaLista la lista aggiornata
+     * @param newList la lista aggiornata
      */
-    public void replaceTag(List<Tag> nuovaLista){
-        this.tagList = new ArrayList<>(nuovaLista);
-    }
-    
-    public void setPrimoAccesso(Boolean primoAccesso){
-        this.isPrimoAccesso = primoAccesso;
+    public void replaceTag(List<Tag> newList){
+        this.tagList = new ArrayList<>(newList);
     }
 
-
+    public void setFirstAccess(Boolean firstAccess){
+        this.firstAccess = firstAccess;
+    }
 }

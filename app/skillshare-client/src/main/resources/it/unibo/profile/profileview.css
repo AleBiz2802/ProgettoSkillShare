@@ -1,0 +1,27 @@
+/* Intestazione: avatar, nome utente e biografia centrati */
+.profile-view-header {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	margin: 40px 0;
+}
+.profile-view-header h1 {
+	max-width: 100%;
+	margin: 16px 0 8px;
+	overflow-wrap: anywhere;
+}
+.profile-view-avatar {
+	border-radius: 50%;
+	object-fit: cover;
+}
+.profile-view-bio {
+	max-width: 100%;
+	text-align: center;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+.profile-view-back {
+	padding-inline: 0.5em;
+	margin-left: -0.5em;
+	margin-right: auto;
+}

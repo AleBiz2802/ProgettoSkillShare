@@ -2,7 +2,7 @@ package it.unibo.adv;
 
 import com.google.gwt.user.server.rpc.jakarta.RemoteServiceServlet;
 import it.unibo.profile.AuthException;
-import it.unibo.profile.UserAuthRepository;
+import it.unibo.profile.UserRepository;
 import it.unibo.profile.UserSession;
 import it.unibo.skill.TagRepository;
 
@@ -12,27 +12,27 @@ import java.util.List;
 /**
  * Implementazione server del servizio di accesso agli annunci.
  * <p>
- *     Riceve le chiamate RPC dal client e delega la logica applicativa
- *     alle classi dedicate, mantenendo la servlet semplice e funzionale.
+ * Riceve le chiamate RPC dal client e delega la logica applicativa
+ * alle classi dedicate, mantenendo la servlet semplice e funzionale.
  * </p>
  */
 public class AdvServiceImpl extends RemoteServiceServlet implements AdvService {
     private final AdvManager manager;
 
-    /**Costruttore usato dal server.
-     * <p>
-     *     Crea l'{@link AdvManager} con i repository di annunci, utenti e tag
-     * </p>
+    /**
+     * Costruttore usato dal server.
+     * <p> Crea l'{@link AdvManager} con i repository di annunci, utenti e tag </p>
      */
     public AdvServiceImpl() {
-       this.manager = new AdvManager(new AdvRepository(), new UserAuthRepository(), new TagRepository());
+        this.manager = new AdvManager(new AdvRepository(), new UserRepository(), new TagRepository());
     }
 
-    /**Costruttore usato nei test.
+    /**
+     * Costruttore usato nei test.
      * <p> Permette di iniettare un {@link AdvManager} mockato. </p>
      */
-    AdvServiceImpl(AdvManager manager){
-        this.manager=manager;
+    AdvServiceImpl(AdvManager manager) {
+        this.manager = manager;
     }
 
     /**{@inheritDoc}
@@ -50,6 +50,25 @@ public class AdvServiceImpl extends RemoteServiceServlet implements AdvService {
     public List<Advert> getMyAdvs() throws AuthException {
         return new ArrayList<>(manager.getUserAdverts(UserSession.getEmail(getThreadLocalRequest())));
     }   // GWT-RPC serializza solo alcune liste concrete
+
+
+    /**{@inheritDoc}
+     * @implNote Recupera l'email dalla sessione e delega
+     * a {@link AdvManager#getMyAdvert(String, String)}.
+     */
+    @Override
+    public Advert getMyAdvert(String id) throws AuthException, AdvException {
+        return manager.getMyAdvert(id, UserSession.getEmail(getThreadLocalRequest()));
+    }
+
+    /**{@inheritDoc}
+     * @implNote Recupera l'email dalla sessione e delega a {@link AdvManager#modify(String, String, Advert)}.
+     */
+    @Override
+    public Advert updateAdvert(String id, Advert advert) throws AuthException, AdvException {
+        return manager.modify(id, UserSession.getEmail(getThreadLocalRequest()), advert);
+    }
+
 
     @Override
     public void removeAdvert(String advId){

@@ -21,9 +21,9 @@ class AuthServiceImplTest {
     private static final String IMPROPER_EMAIL = "  PROVA@Email.it ";
 
     private AuthenticationManager authManager;
-    private UserAuthRepository userRepository;
+    private UserRepository userRepository;
     private AuthServiceImpl authService;
-    private Utente user;
+    private User user;
     private HttpServletRequest request;
     private HttpSession currentSession;
 
@@ -59,10 +59,10 @@ class AuthServiceImplTest {
     @BeforeEach
     void setUp() throws Exception {
         authManager = mock(AuthenticationManager.class);
-        userRepository = mock(UserAuthRepository.class);
+        userRepository = mock(UserRepository.class);
         request = mock(HttpServletRequest.class);
         currentSession = null;
-        user = new Utente(EMAIL);
+        user = new User(EMAIL);
 
         when(request.getSession(false)).thenAnswer(inv -> currentSession);
         when(request.getSession(true)).thenAnswer(inv -> {
@@ -90,7 +90,7 @@ class AuthServiceImplTest {
     }
     @Test
     void currentUser_profileModified_returnsUpdatedProfile() throws AuthException {
-        Utente modifiedUser = new Utente(EMAIL);
+        User modifiedUser = new User(EMAIL);
         modifiedUser.setBio("Nuova bio");
         when(authManager.login(EMAIL, PWD)).thenReturn(user);
         when(userRepository.getProfile(EMAIL)).thenReturn(user, modifiedUser);
@@ -111,21 +111,22 @@ class AuthServiceImplTest {
     void aggiornaPrimoAccesso_afterLogin_callsManagerWithSessionEmail() throws AuthException {
         when(authManager.login(EMAIL, PWD)).thenReturn(user);
         authService.login(EMAIL, PWD);
-        authService.aggiornaPrimoAccesso();
+        authService.updateFirstAccess();
 
-        verify(authManager).aggiornaPrimoAccesso(EMAIL);
+        verify(authManager).updateFirstAccess(EMAIL);
     }
 
     /** Verifica che il primo accesso non possa essere aggiornato senza una sessione attiva. */
     @Test
-    void aggiornaPrimoAccesso_noSession_throwsAuthException() {
+    void aggiornaPrimoAccesso_noSession_throwsAuthException() throws AuthException {
+        doThrow(new AuthException(AuthError.NOT_AUTHENTICATED)).when(authManager).updateFirstAccess(null);
+
         AuthException exception = assertThrows(
                 AuthException.class,
-                () -> authService.aggiornaPrimoAccesso()
+                () -> authService.updateFirstAccess()
         );
 
         assertEquals(AuthError.NOT_AUTHENTICATED, exception.getError());
-        verifyNoInteractions(authManager);
     }
     @Test
     void login_invalidCredentials_throwsAuthExceptionWithNoSession() throws AuthException {

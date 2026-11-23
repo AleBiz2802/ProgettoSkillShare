@@ -6,10 +6,10 @@ import it.unibo.adv.NewAdvGUI;
 import it.unibo.adv.MyAdvsGUI;
 import it.unibo.profile.HomeGUI;
 import it.unibo.profile.LogInGUI;
-import it.unibo.profile.ModifyProfileGUI;
-import it.unibo.profile.PersonalizeGUI;
 import it.unibo.profile.ProfileGUI;
-import it.unibo.profile.Utente;
+import it.unibo.profile.User;
+import it.unibo.profile.edit.ModifyProfileGUI;
+import it.unibo.profile.edit.PersonalizeGUI;
 
 /**
  * Pagine raggiungibili dell'applicazione, ciascuna con la factory della propria schermata.
@@ -25,14 +25,14 @@ public enum Route {
     MY_ADVS(MyAdvsGUI::new),
     VIEW_PROFILE(ProfileGUI::new);
 
-    private final Function<Utente, Page> factory;
+    private final Function<User, Page> factory;
     private final boolean requiresLogin;
 
-    Route(Function<Utente, Page> factory) {
+    Route(Function<User, Page> factory) {
         this(factory, true);
     }
 
-    Route(Function<Utente, Page> factory, boolean requiresLogin) {
+    Route(Function<User, Page> factory, boolean requiresLogin) {
         this.factory = factory;
         this.requiresLogin = requiresLogin;
     }
@@ -48,7 +48,7 @@ public enum Route {
      * @param user utente autenticato, oppure {@code null} per le rotte che non richiedono il login
      * @return la schermata da mostrare
      */
-    public Page create(Utente user) {
+    public Page create(User user) {
         return factory.apply(user);
     }
 

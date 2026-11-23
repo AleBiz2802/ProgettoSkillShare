@@ -12,19 +12,19 @@ public interface AuthenticationInterface {
      * @param email email da cercare
      * @return l'<b>utente</b> trovato, <br> <b>null</b> se non esiste o se {@code email} è {@code null} o vuota
      */
-    StoredUser trovaPerEmail(String email);
+    StoredUser findByEmail(String email);
 
     /**Recupera il profilo di un utente autenticato tramite email.
-     * @param email email dell'utente, normalizzata come in {@link #trovaPerEmail(String)}
+     * @param email email dell'utente, normalizzata come in {@link #findByEmail(String)}
      * @return il profilo dell'utente
      * @throws AuthException con {@link AuthError#NOT_AUTHENTICATED} se {@code email} è {@code null}, vuota o l'utente non esiste
      */
-    Utente requireProfile(String email) throws AuthException;
+    User requireProfile(String email) throws AuthException;
 
 /**Aggiorna lo stato del primoAccesso.
      *
      * @param email email da cercare
-     * @param primoAccesso stato nuovo dell'accesso
+     * @param firstAccess stato nuovo dell'accesso
      */
-    void aggiornaPrimoAccesso(String email, boolean primoAccesso) throws AuthException;
+    void updateFirstAccess(String email, boolean firstAccess) throws AuthException;
 }

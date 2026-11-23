@@ -1,6 +1,8 @@
 package it.unibo.adv;
 
 import it.unibo.DatabaseCore;
+import it.unibo.skill.Tag;
+
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -150,5 +152,67 @@ class AdvRepositoryTest {
         );
 
         assertTrue(repository.getAdvertsByAuthor(AUTHOR).isEmpty());
+    }
+
+    @Test
+    void getAdvertsUsingTag_tagUsed_returnsMatchingAdverts() {
+        Advert adv1 = advert("id-1", AUTHOR, 1000);
+        adv1.setTaughtSkills(List.of(new Tag("Java")));
+
+        Advert adv2 = advert("id-2", AUTHOR, 2000);
+        adv2.setTaughtSkills(List.of(new Tag("Python")));
+
+        repository.saveAdvert(adv1);
+        repository.saveAdvert(adv2);
+
+        List<Advert> result =
+            repository.getAdvertsUsingTag(new Tag("Java"), AUTHOR);
+
+        assertEquals(List.of("id-1"), getAllId(result));
+    }
+
+    @Test
+    void getAdvertsUsingTag_equivalentTag_returnsMatchingAdvert() {
+        Advert adv = advert("id-1", AUTHOR, 1000);
+        adv.setTaughtSkills(List.of(new Tag("Caffè")));
+
+        repository.saveAdvert(adv);
+
+        List<Advert> result =
+            repository.getAdvertsUsingTag(new Tag("CAFFE"), AUTHOR);
+
+        assertEquals(List.of("id-1"), getAllId(result));
+    }
+
+    @Test
+    void getAdvertsUsingTag_otherAuthor_excluded() {
+        Advert ownAdvert = advert("id-1", AUTHOR, 1000);
+        ownAdvert.setTaughtSkills(List.of(new Tag("Java")));
+
+        Advert otherAdvert = advert("id-2", "altroUtente", 2000);
+        otherAdvert.setTaughtSkills(List.of(new Tag("Java")));
+
+        repository.saveAdvert(ownAdvert);
+        repository.saveAdvert(otherAdvert);
+
+        List<Advert> result =
+            repository.getAdvertsUsingTag(new Tag("Java"), AUTHOR);
+
+        assertEquals(List.of("id-1"), getAllId(result));
+    }
+
+    @Test
+    void getAdvertsUsingTag_tagOnlyRequested_returnsEmptyList() {
+        Advert adv = advert("id-1", AUTHOR, 1000);
+
+        adv.setTaughtSkills(List.of(new Tag("Python")));
+        adv.setRequestedSkills(List.of(new Tag("Java")));
+
+        repository.saveAdvert(adv);
+
+        List<Advert> result =
+            repository.getAdvertsUsingTag(new Tag("Java"), AUTHOR);
+
+        assertTrue(result.isEmpty());
     }
 }

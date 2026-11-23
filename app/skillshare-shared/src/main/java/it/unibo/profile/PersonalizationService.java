@@ -20,7 +20,7 @@ public interface PersonalizationService extends RemoteService {
      * @throws ProfileException            se i dati del profilo non sono validi
      * @throws it.unibo.skill.TagException se uno dei tag non è valido
      */
-    Utente updateProfile(String bio, List<Tag> tags) throws AuthException, ProfileException, it.unibo.skill.TagException;
+    User updateProfile(String bio, List<Tag> tags) throws AuthException, ProfileException, TagException;
 
     /**
      * Rimuove la foto profilo dell'utente autenticato.
@@ -30,6 +30,15 @@ public interface PersonalizationService extends RemoteService {
      * @throws ProfileException se si verifica un errore del profilo
      * @throws TagException     se si verifica un errore relativo ai tag
      */
-    Utente removePhoto() throws AuthException, ProfileException, TagException;
+    User removePhoto() throws AuthException, ProfileException, TagException;
+
+     /**
+     * Fa vedere tutte le advert dell'utente che include il tag definito.
+     * @param tag  il tag da cercare
+     * @return La lista dell'advert dell'utente che contiene la tag
+     * @throws AuthException se l'utente non è autenticato
+     */
+    List<String> getAdvertsUsingTag(Tag tag) throws AuthException;
+
 
 }

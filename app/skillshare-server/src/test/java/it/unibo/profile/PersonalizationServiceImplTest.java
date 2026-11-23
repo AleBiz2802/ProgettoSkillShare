@@ -2,7 +2,9 @@ package it.unibo.profile;
 
 import com.google.gwt.user.server.rpc.jakarta.AbstractRemoteServiceServlet;
 
+import it.unibo.adv.AdvRepository;
 import it.unibo.skill.Tag;
+import it.unibo.skill.TagError;
 import it.unibo.skill.TagException;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -17,25 +19,20 @@ import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
 
 class PersonalizationServiceImplTest {
-
     private static final String EMAIL = "prova@email.it";
-
     private PersonalizationManager personalizationManager;
     private PersonalizationServiceImpl personalizationService;
-
-    private UserAuthRepository userRepository;
+    private UserRepository userRepository;
     private PhotoStorage photoStorage;
-
-    private HttpServletRequest request;
-    private HttpSession currentSession;
+	private HttpSession currentSession;
 
     private HttpSession newSession() {
-
         HttpSession session = mock(HttpSession.class);
-
         Map<String, Object> sessionAttributes = new HashMap<>();
 
         doAnswer(answer -> {
@@ -47,11 +44,7 @@ class PersonalizationServiceImplTest {
 
         doAnswer(answer -> {
             sessionAttributes.clear();
-
-            if (currentSession == session) {
-                currentSession = null;
-            }
-
+            if (currentSession == session) currentSession = null;
             return null;
         }).when(session).invalidate();
 
@@ -59,11 +52,8 @@ class PersonalizationServiceImplTest {
     }
 
     private static void injectRequest(PersonalizationServiceImpl personalizationService, HttpServletRequest request) throws Exception {
-
         ThreadLocal<HttpServletRequest> perThreadRequest = new ThreadLocal<>();
-
         perThreadRequest.set(request);
-
         Field field = AbstractRemoteServiceServlet.class.getDeclaredField("perThreadRequest");
 
         field.setAccessible(true);
@@ -72,25 +62,22 @@ class PersonalizationServiceImplTest {
 
     @BeforeEach
     void setUp() throws Exception {
-
         personalizationManager = mock(PersonalizationManager.class);
-        userRepository = mock(UserAuthRepository.class);
+        userRepository = mock(UserRepository.class);
         photoStorage = mock(PhotoStorage.class);
+		AdvRepository advRepository = mock(AdvRepository.class);
 
-        request = mock(HttpServletRequest.class);
+		HttpServletRequest request = mock(HttpServletRequest.class);
+
         currentSession = null;
-
         when(request.getSession(false)).thenAnswer(invocation -> currentSession);
 
         personalizationService = new PersonalizationServiceImpl(personalizationManager, userRepository, photoStorage);
-
         injectRequest(personalizationService, request);
     }
 
     private void loginUser() {
-
         currentSession = newSession();
-
         UserSession.setEmail(currentSession, EMAIL);
     }
 
@@ -100,13 +87,9 @@ class PersonalizationServiceImplTest {
      */
     @Test
     void updateProfile_noSession_lanciaAuthException() throws Exception {
-
         when(personalizationManager.updateProfile(null, "Bio", List.of())).thenThrow(new AuthException(AuthError.NOT_AUTHENTICATED));
-
         AuthException exception = assertThrows(AuthException.class, () -> personalizationService.updateProfile("Bio", List.of()));
-
         assertEquals(AuthError.NOT_AUTHENTICATED, exception.getError());
-
         verify(personalizationManager).updateProfile(null, "Bio", List.of());
     }
 
@@ -116,7 +99,6 @@ class PersonalizationServiceImplTest {
      */
     @Test
     void updateProfile_sessionWithoutEmail_lanciaAuthException() throws Exception {
-
         currentSession = newSession();
 
         when(personalizationManager.updateProfile(null, "Bio", List.of())).thenThrow(new AuthException(AuthError.NOT_AUTHENTICATED));
@@ -139,11 +121,11 @@ class PersonalizationServiceImplTest {
 
         List<Tag> tags = List.of(new Tag("Java"), new Tag("Python"));
 
-        Utente updatedUser = new Utente(EMAIL);
+        User updatedUser = new User(EMAIL);
 
         when(personalizationManager.updateProfile(EMAIL, "Bio", tags)).thenReturn(updatedUser);
 
-        Utente result = personalizationService.updateProfile("Bio", tags);
+        User result = personalizationService.updateProfile("Bio", tags);
 
         assertSame(updatedUser, result);
 
@@ -191,17 +173,17 @@ class PersonalizationServiceImplTest {
 
         loginUser();
 
-        Utente updatedUser = new Utente(EMAIL);
-        updatedUser.setFoto(null);
+        User updatedUser = new User(EMAIL);
+        updatedUser.setPhoto(null);
 
         when(personalizationManager.removePhoto(EMAIL)).thenReturn("vecchia-foto.jpg");
 
         when(userRepository.getProfile(EMAIL)).thenReturn(updatedUser);
 
-        Utente result = personalizationService.removePhoto();
+        User result = personalizationService.removePhoto();
 
         assertSame(updatedUser, result);
-        assertNull(result.getFoto());
+        assertNull(result.getPhoto());
 
         verify(personalizationManager).removePhoto(EMAIL);
         verify(photoStorage).delete("vecchia-foto.jpg");
@@ -217,16 +199,16 @@ class PersonalizationServiceImplTest {
 
         loginUser();
 
-        Utente updatedUser = new Utente(EMAIL);
+        User updatedUser = new User(EMAIL);
 
         when(personalizationManager.removePhoto(EMAIL)).thenReturn(null);
 
         when(userRepository.getProfile(EMAIL)).thenReturn(updatedUser);
 
-        Utente result = personalizationService.removePhoto();
+        User result = personalizationService.removePhoto();
 
         assertSame(updatedUser, result);
-        assertNull(result.getFoto());
+        assertNull(result.getPhoto());
 
         verifyNoInteractions(photoStorage);
     }
@@ -280,5 +262,91 @@ class PersonalizationServiceImplTest {
         assertThrows(AuthException.class, () -> personalizationService.removePhoto());
 
         verifyNoInteractions(photoStorage, userRepository);
+    }
+
+    @Test
+    void getAdvertsUsingTag_validSession_returnsAdvertIds() throws Exception {
+        loginUser();
+
+        Tag tag = new Tag("Java");
+        User user = new User(EMAIL);
+        user.setUsername("Mario");
+
+        when(userRepository.requireProfile(EMAIL)).thenReturn(user);
+
+        List<String> advertIds = List.of("adv-1", "adv-2");
+
+        when(personalizationManager.getAdvertsUsingTag(tag, "Mario"))
+                .thenReturn(advertIds);
+
+        List<String> result = personalizationService.getAdvertsUsingTag(tag);
+
+        assertEquals(advertIds, result);
+        verify(personalizationManager).getAdvertsUsingTag(tag, "Mario");
+    }
+
+    @Test
+    void getAdvertsUsingTag_noAdverts_returnsEmptyList() throws Exception {
+        loginUser();
+        User user = new User(EMAIL);
+        Tag tag = new Tag("Python");
+        user.setUsername("Mario");
+
+        when(userRepository.requireProfile(EMAIL)).thenReturn(user);
+
+        when(personalizationManager.getAdvertsUsingTag(tag, "Mario"))
+                .thenReturn(List.of());
+
+        List<String> result = personalizationService.getAdvertsUsingTag(tag);
+
+        assertTrue(result.isEmpty());
+        verify(personalizationManager).getAdvertsUsingTag(tag, "Mario");
+    }
+
+    @Test
+    void getAdvertsUsingTag_noSession_throwsAuthException()
+            throws Exception {
+
+        Tag tag = new Tag("Java");
+
+        when(userRepository.requireProfile(null))
+            .thenThrow(new AuthException(AuthError.NOT_AUTHENTICATED));
+
+        AuthException exception = assertThrows(
+            AuthException.class,
+            () -> personalizationService.getAdvertsUsingTag(tag)
+        );
+
+        assertEquals(
+            AuthError.NOT_AUTHENTICATED,
+            exception.getError()
+        );
+
+        verify(userRepository).requireProfile(null);
+        verifyNoInteractions(personalizationManager);
+    }
+
+    @Test
+    void updateProfile_tagUsedInAdvert_propagatesTagException()
+            throws Exception {
+
+        loginUser();
+
+        List<Tag> updatedTags = List.of(new Tag("Python"));
+
+        when(personalizationManager.updateProfile(EMAIL, "Bio", updatedTags))
+                .thenThrow(new TagException(
+                        TagError.USED_IN_ANNOUNCEMENT
+                ));
+
+        TagException exception = assertThrows(
+                TagException.class,
+                () -> personalizationService.updateProfile("Bio", updatedTags)
+        );
+
+        assertEquals(
+                TagError.USED_IN_ANNOUNCEMENT,
+                exception.getError()
+        );
     }
 }
