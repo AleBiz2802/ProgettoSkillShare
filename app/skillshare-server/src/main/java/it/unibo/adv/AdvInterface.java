@@ -2,6 +2,8 @@ package it.unibo.adv;
 
 import java.util.List;
 
+import it.unibo.skill.Tag;
+
 /**Accesso agli annunci salvati.
  * <p>Usato da {@link AdvManager} per salvare e recuperare gli annunci.</p>
  */
@@ -27,4 +29,11 @@ public interface AdvInterface {
      * @return gli annunci dell'autore, ordinati dal più recente; <br> lista vuota se l'autore non ha annunci o {@code username} è {@code null}
      */
     List<Advert> getAdvertsByAuthor(String username);
+
+    /** Restituisce gli annunci di un utente che utilizzano il tag
+     * @param tag tag da cercare
+     * @param username username dell'autore
+     * @return la lista delle Advert dell'utente che utilizano il tag
+    */
+    List<Advert> getAdvertsUsingTag(Tag tag, String username);
 }

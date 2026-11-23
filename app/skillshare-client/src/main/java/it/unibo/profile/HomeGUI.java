@@ -1,4 +1,3 @@
-
 package it.unibo.profile;
 
 import com.google.gwt.core.client.GWT;
@@ -9,114 +8,81 @@ import it.unibo.App;
 import it.unibo.Page;
 import it.unibo.Route;
 
-public class HomeGUI implements Page {
+public class HomeGUI implements Page{
 
-    /** Servizio RPC usato per comunicare con il server */
-    private final AuthServiceAsync authService = GWT.create(AuthService.class);
+	/** Servizio RPC usato per comunicare con il server */
+	private final AuthServiceAsync authService = GWT.create(AuthService.class);
 
-    @Override
-    public void show() {
+	@Override
+	public void show(){
+		RootPanel.get().clear();
+		HTML title = new HTML("<h1>Benvenuto: </h1>");
+		Button logoutButton = new Button("Esci");
+		logoutButton.setVisible(false);
 
-        RootPanel.get().clear();
+		Button myAdvsButton = new Button("I miei annunci");
+		myAdvsButton.setStyleName("btn");
+		myAdvsButton.addStyleName("btn-primary");
+		myAdvsButton.setVisible(false);
 
-        HTML title = new HTML("<h1>Benvenuto: </h1>");
+		myAdvsButton.addClickHandler(event -> App.navigate(Route.MY_ADVS));
 
-        Button logoutButton = new Button("Esci");
-        logoutButton.setVisible(false);
+		ProfileAvatar profileFoto = new ProfileAvatar();
+		profileFoto.addStyleName("profile-logo");
+		profileFoto.setAction("Vai al tuo profilo", () -> App.navigate(Route.VIEW_PROFILE));
 
-        Button myAdvsButton = new Button("I miei annunci");
-        myAdvsButton.setStyleName("btn");
-        myAdvsButton.addStyleName("btn-primary");
-        myAdvsButton.setVisible(false);
+		Label resultMessage = new Label();
 
-        myAdvsButton.addClickHandler(
-                event -> App.navigate(Route.MY_ADVS)
-        );
+		VerticalPanel mainPanel = new VerticalPanel();
+		mainPanel.setSpacing(10);
 
-        ProfilePhoto profileFoto = new ProfilePhoto();
-        profileFoto.addStyleName("profile-logo");
-        profileFoto.addClickHandler(
-                event -> App.navigate(Route.VIEW_PROFILE)
-        );
+		mainPanel.add(title);
+		mainPanel.add(resultMessage);
+		mainPanel.add(logoutButton);
+		mainPanel.add(profileFoto);
+		mainPanel.add(myAdvsButton);
 
-        Label resultMessage = new Label();
+		RootPanel.get().add(mainPanel);
 
-        VerticalPanel mainPanel = new VerticalPanel();
-        mainPanel.setSpacing(10);
+		authService.currentUser(new AsyncCallback<>(){
 
-        mainPanel.add(title);
-        mainPanel.add(resultMessage);
-        mainPanel.add(logoutButton);
-        mainPanel.add(profileFoto);
-        mainPanel.add(myAdvsButton);
+			@Override
+			public void onFailure(Throwable caught){
+				if (App.redirectIfSessionExpired(caught)) return;
+				if (caught instanceof AuthException authException){
+					resultMessage.setText("Errore: " + authException.getError().getMessage());
+				} else{
+					resultMessage.setText("Si è verificato un errore, riprova più tardi");
+				}
+			}
 
-        RootPanel.get().add(mainPanel);
+			@Override
+			public void onSuccess(Utente user){
+				if (user == null){
+					App.navigate(Route.LOGIN);
+					return;
+				}
+				title.setHTML("<h1>Benvenuto: </h1>" + user.getEmail());
+				logoutButton.setVisible(true);
+				myAdvsButton.setVisible(true);
+				profileFoto.show(user);
+			}
+		});
+		logoutButton.addClickHandler(event -> authService.logout(new AsyncCallback<>(){
 
-        authService.currentUser(new AsyncCallback<>() {
+			@Override
+			public void onFailure(Throwable caught){
+				if (App.redirectIfSessionExpired(caught)) return;
 
-            @Override
-            public void onFailure(Throwable caught) {
+				if (caught instanceof AuthException authException)
+					resultMessage.setText("Errore durante il logout: " + authException.getError().getMessage());
+				else resultMessage.setText("Impossibile effettuare il logout, riprova più tardi");
+			}
 
-                if (App.redirectIfSessionExpired(caught)) {
-                    return;
-                }
-
-                if (caught instanceof AuthException authException) {
-                    resultMessage.setText(
-                            "Errore: " + authException.getError().getMessage()
-                    );
-                } else {
-                    resultMessage.setText(
-                            "Si è verificato un errore, riprova più tardi"
-                    );
-                }
-            }
-
-            @Override
-            public void onSuccess(Utente user) {
-
-                if (user == null) {
-                    App.navigate(Route.LOGIN);
-                    return;
-                }
-
-                title.setHTML("<h1>Benvenuto: </h1>" + user.getEmail());
-
-                logoutButton.setVisible(true);
-                myAdvsButton.setVisible(true);
-
-                profileFoto.show(user);
-            }
-        });
-
-        logoutButton.addClickHandler(event -> {
-
-            authService.logout(new AsyncCallback<Void>() {
-
-                @Override
-                public void onFailure(Throwable caught) {
-
-                    if (App.redirectIfSessionExpired(caught)) {
-                        return;
-                    }
-
-                    if (caught instanceof AuthException authException) {
-                        resultMessage.setText(
-                                "Errore durante il logout: "
-                                        + authException.getError().getMessage()
-                        );
-                    } else {
-                        resultMessage.setText(
-                                "Impossibile effettuare il logout, riprova più tardi"
-                        );
-                    }
-                }
-
-                @Override
-                public void onSuccess(Void result) {
-                    App.navigate(Route.LOGIN);
-                }
-            });
-        });
-    }
+			@Override
+			public void onSuccess(Void result){
+				App.navigate(Route.LOGIN);
+			}
+		}));
+	}
 }

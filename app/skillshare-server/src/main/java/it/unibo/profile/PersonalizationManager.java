@@ -3,22 +3,26 @@ package it.unibo.profile;
 import java.util.ArrayList;
 import java.util.List;
 
+import it.unibo.DatabaseCore;
+import it.unibo.adv.AdvRepository;
+import it.unibo.adv.Advert;
 import it.unibo.skill.Tag;
 import it.unibo.skill.TagError;
 import it.unibo.skill.TagException;
 import it.unibo.skill.TagRepository;
 import it.unibo.skill.TagValidator;
-import it.unibo.DatabaseCore;
 
 public class PersonalizationManager {
 
     private final UserAuthRepository userRepository;
     private final TagRepository tagRepository;
+    private final AdvRepository advRepository;
 
-    public PersonalizationManager(UserAuthRepository userRepository, TagRepository tagRepository) {
+    public PersonalizationManager(UserAuthRepository userRepository, TagRepository tagRepository, AdvRepository advRepository) {
 
         this.userRepository = userRepository;
         this.tagRepository = tagRepository;
+        this.advRepository = advRepository;
     }
 
     /**
@@ -54,6 +58,7 @@ public class PersonalizationManager {
         if (profile == null) {
             throw new AuthException(AuthError.NOT_AUTHENTICATED);
         }
+
         return userRepository.removePhoto(email);
     }
 
@@ -66,13 +71,14 @@ public class PersonalizationManager {
      * @return il profilo aggiornato
      * @throws AuthException    se l'utente non esiste
      * @throws ProfileException se i dati del profilo non sono validi
-     * @throws TagException     se uno dei tag non è valido
+     * @throws TagException     se un tag non è valido o se un tag rimosso
+     *                          è utilizzato in un annuncio dell'utente
+     * @implNote Il controllo dei tag rimossi e il salvataggio
+     * avvengono nella stessa transazione.
      */
     public Utente updateProfile(String email, String bio, List<Tag> tags) throws AuthException, ProfileException, TagException {
 
-        Utente profile = userRepository.getProfile(email);
-
-        if (profile == null) {
+        if (userRepository.getProfile(email) == null) {
             throw new AuthException(AuthError.NOT_AUTHENTICATED);
         }
 
@@ -82,13 +88,7 @@ public class PersonalizationManager {
             throw new ProfileException(bioError);
         }
 
-        List<Tag> tagsToCheck;
-
-        if (tags == null) {
-            tagsToCheck = List.of();
-        } else {
-            tagsToCheck = tags;
-        }
+        List<Tag> tagsToCheck = tags == null ? List.of() : tags;
 
         for (Tag tag : tagsToCheck) {
 
@@ -113,8 +113,30 @@ public class PersonalizationManager {
             }
         }
 
-
         return DatabaseCore.<Utente, TagException, AuthException>callInTransaction(() -> {
+
+            Utente profile = userRepository.getProfile(email);
+
+            if (profile == null) {
+                throw new AuthException(AuthError.NOT_AUTHENTICATED);
+            }
+
+            List<Tag> originalTags = profile.getTag();
+
+            if (originalTags == null) {
+                originalTags = List.of();
+            }
+
+            for (Tag originalTag : originalTags) {
+
+                boolean stillPresent = tagsToCheck.stream().anyMatch(tag -> TagValidator.areEquivalent(originalTag.getName(), tag.getName()));
+
+                if (!stillPresent && !getAdvertsUsingTag(originalTag, profile.getUsername()).isEmpty()) {
+
+                    throw new TagException(TagError.USED_IN_ANNOUNCEMENT);
+                }
+            }
+
             List<Tag> savedTags = new ArrayList<>();
 
             for (Tag tag : tagsToCheck) {
@@ -129,8 +151,25 @@ public class PersonalizationManager {
 
             return updated;
         });
-
     }
 
+    /**
+     * Restituisce gli identificativi degli annunci di un utente
+     * che utilizzano il tag.
+     *
+     * @param tag      tag da cercare
+     * @param username username dell'autore
+     * @return gli identificativi degli annunci che utilizzano il tag
+     */
+    public List<String> getAdvertsUsingTag(Tag tag, String username) throws AuthException {
 
+        List<Advert> adverts = advRepository.getAdvertsUsingTag(tag, username);
+        List<String> advertIds = new ArrayList<>();
+
+        for (Advert advert : adverts) {
+            advertIds.add(advert.getId());
+        }
+
+        return advertIds;
+    }
 }

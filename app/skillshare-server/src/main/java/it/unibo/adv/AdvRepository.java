@@ -1,6 +1,9 @@
 package it.unibo.adv;
 
 import it.unibo.DatabaseCore;
+import it.unibo.skill.Tag;
+import it.unibo.skill.TagValidator;
+
 import org.mapdb.Serializer;
 
 import java.util.ArrayList;
@@ -62,5 +65,21 @@ public class AdvRepository implements AdvInterface {
         if (username == null) return new ArrayList<>();
 
         return advs().values().stream().filter(adv -> username.equals(adv.getAuthor())).sorted(Comparator.comparing(Advert::getPublicationDate, Comparator.nullsLast(Comparator.reverseOrder()))).collect(Collectors.toCollection(ArrayList::new)); // .toCollection(() -> new ArrayList<>())
+    }
+    /** {@inheritDoc} */
+    @Override
+    public List<Advert> getAdvertsUsingTag(Tag tag, String username){
+        List<Advert> advertsWithTag = new ArrayList<Advert>();
+        if (tag == null || tag.getName() == null) {
+            return advertsWithTag;
+            }
+        List<Advert> usersAdverts = getAdvertsByAuthor(username);
+        for (Advert adv : usersAdverts){
+            if (adv.getTaughtSkills() != null && adv.getTaughtSkills().stream().anyMatch(t ->
+                t != null && t.getName() != null && TagValidator.areEquivalent(t.getName(),tag.getName()))) {
+                    advertsWithTag.add(adv);
+        }
+        }
+        return advertsWithTag;
     }
 }
