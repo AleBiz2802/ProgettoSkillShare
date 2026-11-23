@@ -1,7 +1,6 @@
 package it.unibo.adv;
 
 import it.unibo.database.DatabaseCore;
-import it.unibo.database.TransactionRunner;
 import it.unibo.skill.Tag;
 import it.unibo.skill.TagValidator;
 
@@ -15,7 +14,7 @@ import java.util.stream.Collectors;
 
 /**
  * Repository degli annunci su MapDB.
- * @implNote Le scritture non aprono transazioni né fanno commit: se ne occupa il manager con {@link TransactionRunner}.
+ * @implNote Le scritture non aprono transazioni né fanno commit: se ne occupa il manager con {@link it.unibo.database.TransactionRunner}.
  * @see AdvInterface
  */
 public class AdvRepository implements AdvInterface{

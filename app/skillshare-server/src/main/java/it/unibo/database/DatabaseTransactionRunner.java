@@ -2,6 +2,7 @@ package it.unibo.database;
 
 /**
  * È un {@link TransactionRunner} che esegue le operazioni nella transazione del database MapDB.
+ * <p>In particolare è un <i>Adapter</i> che ha i <i>Manager</i> come client</p>
  * @see DatabaseCore#callInTransaction(Transactional)
  */
 public class DatabaseTransactionRunner implements TransactionRunner {

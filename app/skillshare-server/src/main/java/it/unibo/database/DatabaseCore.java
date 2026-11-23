@@ -104,7 +104,7 @@ public class DatabaseCore{
 	 * @throws E2                    se l'operazione fallisce, dopo il rollback
 	 * @implNote Il lock è rientrante: una transazione già aperta può essere solo di questo thread.
 	 */
-	public static synchronized <T, E1 extends Exception, E2 extends Exception> T callInTransaction(Transactional<T, E1, E2> operation) throws E1, E2{
+	static synchronized <T, E1 extends Exception, E2 extends Exception> T callInTransaction(Transactional<T, E1, E2> operation) throws E1, E2{
 		if (transactionOpen)
 			throw new IllegalStateException("Transazione già aperta: le transazioni annidate non sono ammesse");
 		DB database = getDB();
