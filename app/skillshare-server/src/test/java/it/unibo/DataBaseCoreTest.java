@@ -8,7 +8,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
-import it.unibo.profile.RegistrationExecutor;
+import it.unibo.profile.UserRepository;
 import it.unibo.profile.StoredUser;
 import it.unibo.profile.User;
 
@@ -39,9 +39,7 @@ public class DataBaseCoreTest {
     void runInTransaction_success_commitsChanges() {
         values(); // Initialize map before transaction
 
-        DatabaseCore.runInTransaction(() -> {
-            values().put("key", "value");
-        });
+        DatabaseCore.runInTransaction(() -> values().put("key", "value"));
 
         // Close and reopen is unnecessary for this in-memory test.
         assertEquals("value", values().get("key"));
@@ -120,7 +118,7 @@ public class DataBaseCoreTest {
             try {
                 secondStarted.countDown();
 
-                boolean saved = new RegistrationExecutor().save(user);
+                boolean saved = new UserRepository().save(user);
 
                 assertTrue(saved, "Registrazione non riuscita");
 
@@ -166,7 +164,7 @@ public class DataBaseCoreTest {
         assertNull(values().get("first"));
 
         // La registrazione concorrente è stata confermata.
-        assertNotNull(new RegistrationExecutor().findByEmail("concurrent@test.it"));
+        assertNotNull(new UserRepository().findByEmail("concurrent@test.it"));
     }
 
 

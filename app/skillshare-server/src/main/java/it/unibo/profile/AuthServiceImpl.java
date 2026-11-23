@@ -15,26 +15,26 @@ import jakarta.servlet.http.HttpSession;
 public class AuthServiceImpl extends RemoteServiceServlet implements AuthService{
 	private final AuthenticationManager authManager;
 	private final RegistrationManager registrationManager;
-	private final UserAuthRepository userRepository;
+	private final UserRepository userRepository;
 
 	/**
 	 * Costruttore usato dal server.
 	 * <p>
-	 * Crea il {@link RegistrationManager} con il repository usato per salvare gli utenti
-	 * e l'{@link AuthenticationManager} con il repository usato per leggere gli utenti.
+	 * Crea il {@link RegistrationManager} e l'{@link AuthenticationManager}
+	 * con lo stesso {@link UserRepository}, usato anche per leggere il profilo dell'utente in sessione.
 	 * </p>
 	 */
 	public AuthServiceImpl(){
-		this.registrationManager = new RegistrationManager(new RegistrationExecutor());
-		this.userRepository = new UserAuthRepository();
+		this.userRepository = new UserRepository();
+		this.registrationManager = new RegistrationManager(userRepository);
 		this.authManager = new AuthenticationManager(userRepository);
 	}
 
 	/**
 	 * Costruttore usato nei test.
-	 * <p> Permette di iniettare un AuthenticationManager, un RegistrationManager e uno UserAuthRepository mockati. </p>
+	 * <p> Permette di iniettare un AuthenticationManager, un RegistrationManager e uno UserRepository mockati. </p>
 	 */
-	AuthServiceImpl(RegistrationManager registrationManager, AuthenticationManager authenticationManager, UserAuthRepository userRepository){
+	AuthServiceImpl(RegistrationManager registrationManager, AuthenticationManager authenticationManager, UserRepository userRepository){
 		this.authManager = authenticationManager;
 		this.registrationManager = registrationManager;
 		this.userRepository = userRepository;
@@ -79,9 +79,6 @@ public class AuthServiceImpl extends RemoteServiceServlet implements AuthService
 	/** {@inheritDoc} */
 	@Override
 	public void updateFirstAccess() throws AuthException{
-		String email = UserSession.getEmail(getThreadLocalRequest());
-		if (email == null) throw new AuthException(AuthError.NOT_AUTHENTICATED);
-
-		authManager.updateFirstAccess(email);
+		authManager.updateFirstAccess(UserSession.getEmail(getThreadLocalRequest()));
 	}
 }

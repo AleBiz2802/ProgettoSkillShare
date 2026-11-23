@@ -21,29 +21,16 @@ import jakarta.servlet.http.Part;
 public class PhotoUploadServlet extends HttpServlet {
 	private final PhotoStorage storage;
 	private final PersonalizationManager personalizationManager;
-	private final UserAuthRepository userRepository;
-
-	private void sendProfileError( HttpServletResponse resp,ProfileError error,int status) throws IOException {
-		resp.setStatus(status);
-		resp.getWriter().write(error.name());
-	}
-
-	private void sendAuthError( HttpServletResponse resp,AuthError error,int status) throws IOException {
-		resp.setStatus(status);
-		resp.getWriter().write(error.name());
-	}
+	private final UserRepository userRepository;
 
 	public PhotoUploadServlet() {
 		this(
 				new PhotoStorage(PhotoStorage.defaultDir()),
-				new UserAuthRepository()
+				new UserRepository()
 		);
 	}
 
-	private PhotoUploadServlet(
-			PhotoStorage storage,
-			UserAuthRepository userRepository) {
-
+	private PhotoUploadServlet(PhotoStorage storage, UserRepository userRepository) {
 		this(
 				storage,
 				new PersonalizationManager(
@@ -58,7 +45,7 @@ public class PhotoUploadServlet extends HttpServlet {
 	PhotoUploadServlet(
 			PhotoStorage storage,
 			PersonalizationManager personalizationManager,
-			UserAuthRepository userRepository) {
+			UserRepository userRepository) {
 
 		this.storage = storage;
 		this.personalizationManager = personalizationManager;
@@ -210,5 +197,14 @@ public class PhotoUploadServlet extends HttpServlet {
 				photoPath,
 				resp.getOutputStream()
 		);
+	}
+	private void sendProfileError( HttpServletResponse resp,ProfileError error,int status) throws IOException {
+		resp.setStatus(status);
+		resp.getWriter().write(error.name());
+	}
+
+	private void sendAuthError( HttpServletResponse resp,AuthError error,int status) throws IOException {
+		resp.setStatus(status);
+		resp.getWriter().write(error.name());
 	}
 }
