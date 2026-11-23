@@ -48,5 +48,3 @@ public class PersonalizeGUI implements Page{
 
 	}
 }
-
-

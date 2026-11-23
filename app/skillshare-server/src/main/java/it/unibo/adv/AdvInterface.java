@@ -30,7 +30,7 @@ public interface AdvInterface {
      */
     List<Advert> getAdvertsByAuthor(String username);
 
-    /** Restituisce gli annunci di un utente che utilizzano il tag  
+    /** Restituisce gli annunci di un utente che utilizzano il tag
      * @param tag tag da cercare
      * @param username username dell'autore
      * @return la lista delle Advert dell'utente che utilizano il tag
