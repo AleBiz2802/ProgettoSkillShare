@@ -1,6 +1,6 @@
 package it.unibo.adv;
 
-import it.unibo.DatabaseCore;
+import it.unibo.database.DatabaseCore;
 import it.unibo.skill.Tag;
 
 import org.junit.jupiter.api.AfterEach;
@@ -98,26 +98,22 @@ class AdvRepositoryTest {
     }
     @Test
     void removeAdvertFailedTest(){
-        assertThrows(IllegalArgumentException.class, () -> {
-            repository.removeAdvert(new Advert());
-        });
+        assertThrows(IllegalArgumentException.class, () -> repository.removeAdvert(new Advert()));
     }
     @Test
     void removeAdvertConfirmedTest(){
         repository.saveAdvert(advert("old", AUTHOR, 1000));
-        assertDoesNotThrow(() -> {
-            repository.removeAdvert(advert("old", AUTHOR, 1000));
-        });
+        assertDoesNotThrow(() -> repository.removeAdvert(advert("old", AUTHOR, 1000)));
     }
     @Test
-    void saveAdvertWithoutCommit_replacesExistingAdvert() {
+    void saveAdvert_existingId_replacesAdvert() {
         Advert original = advert("id-1", AUTHOR, 1000);
         repository.saveAdvert(original);
 
         Advert modified = advert("id-1", AUTHOR, 1000);
         modified.setTitle("Nuovo titolo");
 
-        repository.saveAdvertWithoutCommit(modified);
+        repository.saveAdvert(modified);
 
         assertEquals(
             "Nuovo titolo",
@@ -128,30 +124,20 @@ class AdvRepositoryTest {
     }
 
     @Test
-    void saveAdvertWithoutCommit_rollbackRestoresOriginal() {
+    void saveAdvert_rollbackRestoresOriginal() {
         repository.saveAdvert(advert("id-1", AUTHOR, 1000));
+        DatabaseCore.commit();
 
         Advert modified = advert("id-1", AUTHOR, 1000);
         modified.setTitle("Nuovo titolo");
 
-        repository.saveAdvertWithoutCommit(modified);
+        repository.saveAdvert(modified);
         DatabaseCore.getDB().rollback();
 
         assertEquals(
             "Ripetizioni",
             repository.searchAdvertById("id-1").getTitle()
         );
-    }
-
-    @Test
-    void saveAdvertWithoutCommit_invalidIdSavesNothing() {
-        assertThrows(IllegalArgumentException.class,
-            () -> repository.saveAdvertWithoutCommit(
-                advert(null, AUTHOR, 1000)
-            )
-        );
-
-        assertTrue(repository.getAdvertsByAuthor(AUTHOR).isEmpty());
     }
 
     @Test

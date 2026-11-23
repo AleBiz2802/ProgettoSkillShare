@@ -5,6 +5,7 @@ import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
+import it.unibo.database.DatabaseTransactionRunner;
 import it.unibo.adv.AdvRepository;
 import it.unibo.skill.TagRepository;
 
@@ -36,7 +37,8 @@ public class PhotoUploadServlet extends HttpServlet {
 				new PersonalizationManager(
 						userRepository,
 						new TagRepository(),
-						new AdvRepository()
+						new AdvRepository(),
+						new DatabaseTransactionRunner()
 				),
 				userRepository
 		);

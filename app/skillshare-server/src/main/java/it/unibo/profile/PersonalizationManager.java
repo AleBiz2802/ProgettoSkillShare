@@ -1,6 +1,6 @@
 package it.unibo.profile;
 
-import it.unibo.DatabaseCore;
+import it.unibo.database.TransactionRunner;
 import it.unibo.adv.AdvRepository;
 import it.unibo.adv.Advert;
 import it.unibo.skill.*;
@@ -12,11 +12,13 @@ public class PersonalizationManager{
 	private final UserRepository userRepository;
 	private final TagRepository tagRepository;
 	private final AdvRepository advRepository;
+	private final TransactionRunner transactions;
 
-	public PersonalizationManager(UserRepository userRepository, TagRepository tagRepository, AdvRepository advRepository){
+	public PersonalizationManager(UserRepository userRepository, TagRepository tagRepository, AdvRepository advRepository, TransactionRunner transactions){
 		this.userRepository = userRepository;
 		this.tagRepository = tagRepository;
 		this.advRepository = advRepository;
+		this.transactions = transactions;
 	}
 
 	/**
@@ -28,7 +30,7 @@ public class PersonalizationManager{
 	 */
 	public String setPhoto(String email, String fileName) throws AuthException{
 		userRepository.requireProfile(email);
-		return userRepository.setPhoto(email, fileName);
+		return transactions.call(() -> userRepository.setPhoto(email, fileName));
 	}
 
 	/**
@@ -39,7 +41,9 @@ public class PersonalizationManager{
 	 */
 	public String removePhoto(String email) throws AuthException{
 		userRepository.requireProfile(email);
-		return userRepository.removePhoto(email);
+		return transactions.call(
+				() -> userRepository.removePhoto(email)
+		);
 	}
 
 	/**
@@ -51,7 +55,10 @@ public class PersonalizationManager{
 	 * @throws AuthException    se l'utente non esiste
 	 * @throws ProfileException se i dati del profilo non sono validi
 	 * @throws TagException     se uno dei tag non è valido oppure si rimuove un tag usato in un annuncio dell'utente
-	 * @implNote Il controllo dei tag rimossi e il salvataggio avvengono nella stessa transazione
+	 * @implNote I controlli sul formato precedono la transazione. <br>
+	 * Nella transazione vengono letti profilo e annunci per verificare i tag rimossi, si creano i tag nuovi nel catalogo
+	 * e si aggiorna il profilo. <br>
+	 * Se l'aggiornamento fallisce non resta alcun tag nuovo
 	 */
 	public User updateProfile(String email, String bio, List<Tag> tags) throws AuthException, ProfileException, TagException{
 		userRepository.requireProfile(email);
@@ -71,7 +78,7 @@ public class PersonalizationManager{
 					throw new ProfileException(ProfileError.DUPLICATE_TAGS);
 			}
 		}
-		return DatabaseCore.<User, TagException, AuthException> callInTransaction(() -> {
+		return transactions.<User, TagException, AuthException> call(() -> {
 			User profile = userRepository.requireProfile(email);
 			List<Tag> originalTags = profile.getTag();
 			if (originalTags == null) originalTags = List.of();
@@ -81,15 +88,14 @@ public class PersonalizationManager{
 
 				if (!stillPresent && !getAdvertsUsingTag(originalTag, profile.getUsername()).isEmpty())
 					throw new TagException(TagError.USED_IN_ANNOUNCEMENT);
-
 			}
 			List<Tag> savedTags = new ArrayList<>();
 			for (Tag tag : tagsToCheck){
-				savedTags.add(tagRepository.findOrCreateWithoutCommit(tag.getName()));
+				savedTags.add(tagRepository.findOrCreate(tag.getName()));
 			}
-			User updated = userRepository.updateProfileWithoutCommit(email, bio, savedTags);
-
+			User updated = userRepository.updateProfile(email, bio, savedTags);
 			if (updated == null) throw new AuthException(AuthError.NOT_AUTHENTICATED);
+
 			return updated;
 		});
 	}

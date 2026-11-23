@@ -1,6 +1,10 @@
 
 package it.unibo.profile;
 
+import it.unibo.database.DatabaseCore;
+import it.unibo.database.DatabaseTransactionRunner;
+
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -24,8 +28,15 @@ public class RegistrationManagerTest {
     /** Crea un repository simulato (mock) e il manager che lo utilizza. */
     @BeforeEach
     void setUp() {
+        DatabaseCore.enableTestMode();
         userRepository = mock(UserRepository.class);
-        registrationManager = new RegistrationManager(userRepository);
+        registrationManager = new RegistrationManager(userRepository, new DatabaseTransactionRunner());
+    }
+
+    @AfterEach
+    void tearDown() {
+        DatabaseCore.close();
+        DatabaseCore.disableTestMode();
     }
 
     /** Verifica la corretta registrazione di un nuovo utente. */

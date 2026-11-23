@@ -1,5 +1,7 @@
 package it.unibo.profile;
 
+import it.unibo.database.TransactionRunner;
+
 /**
  * Gestisce la logica di autenticazione degli utenti.
  * <p>
@@ -10,16 +12,18 @@ package it.unibo.profile;
  * @see AuthException
  */
 public class AuthenticationManager{
-
 	/** Repository utilizzato per accedere ai dati degli utenti. */
 	private final AuthenticationInterface authRepository;
+	private final TransactionRunner transactions;
 
 	/**
 	 * Costruisce un {@code AuthenticationManager} che utilizza il repository specificato.
 	 * @param authRepository il repository tramite cui recuperare gli utenti: non deve essere {@code null}
+	 * @param transactions   esecutore delle transazioni: non deve essere {@code null}
 	 */
-	AuthenticationManager(AuthenticationInterface authRepository){
+	AuthenticationManager(AuthenticationInterface authRepository, TransactionRunner transactions){
 		this.authRepository = authRepository;
+		this.transactions = transactions;
 	}
 
 	/**
@@ -36,7 +40,7 @@ public class AuthenticationManager{
 	 * @param password password in chiaro fornita dall'utente
 	 * @return profilo pubblico dell'utente autenticato
 	 * @throws AuthException con {@link AuthError#INVALID_CREDENTIALS}
-	 *                       se email o password sono mancanti, l'utente non esiste
+	 *                       se email o password sono mancanti, l'utente non esiste <br>
 	 *                       oppure la password è errata.
 	 * @implNote Utente inesistente e password errata producono lo stesso errore,
 	 * per non rivelare quali email sono registrate.
@@ -56,7 +60,10 @@ public class AuthenticationManager{
 	 * @param email email da cercare
 	 */
 	public void updateFirstAccess(String email) throws AuthException{
-		authRepository.updateFirstAccess(email, false);
+		transactions.call(() -> {
+			authRepository.updateFirstAccess(email, false);
+			return null;
+		});
 	}
 
 }

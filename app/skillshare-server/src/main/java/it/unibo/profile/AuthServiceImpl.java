@@ -1,6 +1,8 @@
 package it.unibo.profile;
 
 import com.google.gwt.user.server.rpc.jakarta.RemoteServiceServlet;
+import it.unibo.database.DatabaseTransactionRunner;
+import it.unibo.database.TransactionRunner;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 
@@ -21,13 +23,15 @@ public class AuthServiceImpl extends RemoteServiceServlet implements AuthService
 	 * Costruttore usato dal server.
 	 * <p>
 	 * Crea il {@link RegistrationManager} e l'{@link AuthenticationManager}
-	 * con lo stesso {@link UserRepository}, usato anche per leggere il profilo dell'utente in sessione.
+	 * con lo stesso {@link UserRepository}, usato anche per leggere il profilo dell'utente in sessione,
+	 * e con lo stesso {@link DatabaseTransactionRunner}.
 	 * </p>
 	 */
 	public AuthServiceImpl(){
+		TransactionRunner transactions = new DatabaseTransactionRunner();
 		this.userRepository = new UserRepository();
-		this.registrationManager = new RegistrationManager(userRepository);
-		this.authManager = new AuthenticationManager(userRepository);
+		this.registrationManager = new RegistrationManager(userRepository, transactions);
+		this.authManager = new AuthenticationManager(userRepository, transactions);
 	}
 
 	/**

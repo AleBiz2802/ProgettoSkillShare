@@ -1,6 +1,6 @@
 package it.unibo.skill;
 
-import it.unibo.DatabaseCore;
+import it.unibo.database.DatabaseCore;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -168,10 +168,9 @@ class TagRepositoryTest {
         assertEquals(1, repository.tags().size());
     }
     @Test
-    void findOrCreateWithoutCommit_validTag_canBeCommitted()
-            throws TagException {
+    void findOrCreate_newTag_canBeCommitted() throws TagException {
 
-        Tag tag = repository.findOrCreateWithoutCommit("Python");
+        Tag tag = repository.findOrCreate("Python");
         DatabaseCore.commit();
 
         assertEquals("Python", tag.getName());
@@ -179,43 +178,19 @@ class TagRepositoryTest {
     }
 
     @Test
-    void findOrCreateWithoutCommit_rollbackRemovesNewTag()
-            throws TagException {
+    void findOrCreate_rollbackRemovesNewTag() throws TagException {
 
         // Initialize the collection and persist its structure
         repository.tags();
         DatabaseCore.commit();
 
         // Insert without committing
-        repository.findOrCreateWithoutCommit("Python");
+        repository.findOrCreate("Python");
 
         // Roll back the insertion
         DatabaseCore.getDB().rollback();
 
         // The tag should not exist
-        assertTrue(repository.tags().isEmpty());
-    }
-
-    @Test
-    void findOrCreateWithoutCommit_existingTag_doesNotDuplicate()
-            throws TagException {
-
-        repository.findOrCreate("Python");
-
-        Tag existing = repository.findOrCreateWithoutCommit("PYTHON");
-
-        assertEquals("Python", existing.getName());
-        assertEquals(1, repository.tags().size());
-    }
-
-    @Test
-    void findOrCreateWithoutCommit_invalidTagSavesNothing() {
-        TagException exception = assertThrows(
-            TagException.class,
-            () -> repository.findOrCreateWithoutCommit("Java123")
-        );
-
-        assertEquals(TagError.INVALID_CHARACTERS, exception.getError());
         assertTrue(repository.tags().isEmpty());
     }
 }

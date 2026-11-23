@@ -1,9 +1,8 @@
 package it.unibo.profile;
 
-import it.unibo.DatabaseCore;
+import it.unibo.database.CollectionName;
+import it.unibo.database.DatabaseCore;
 import it.unibo.skill.Tag;
-
-import org.mapdb.Serializer;
 
 import java.util.List;
 import java.util.Locale;
@@ -11,17 +10,19 @@ import java.util.concurrent.ConcurrentMap;
 
 /**
  * Repository degli utenti su MapDB: legge e scrive la collezione {@code users} e normalizza le email.
+ * @implNote Le scritture non aprono transazioni né fanno commit: se ne occupa il manager con {@link it.unibo.database.TransactionRunner}.
  * @see AuthenticationInterface
  */
 public class UserRepository implements AuthenticationInterface{
 	/**
 	 * Restituisce la collezione degli utenti, indicizzata per email normalizzata.
-	 * <p> Il DB viene richiesto a {@link DatabaseCore} a ogni chiamata. </p>
 	 * @return la collezione degli utenti
-	 * @implSpec L'accesso diretto alla collezione non è consentito fuori dal package. Vi si accede con metodi pubblici dedicati
+	 * @implNote Il DB viene richiesto a {@link DatabaseCore} a ogni chiamata.
+	 * @implSpec L'accesso diretto alla collezione non è consentito fuori dal package. <br>
+	 * Vi si accede con metodi pubblici dedicati
 	 */
 	protected ConcurrentMap<String, StoredUser> users(){
-		return DatabaseCore.getDB().hashMap("users", Serializer.STRING, Serializer.JAVA).createOrOpen();
+		return DatabaseCore.collection(CollectionName.USERS);
 	}
 
 	/**
@@ -83,7 +84,6 @@ public class UserRepository implements AuthenticationInterface{
 	public boolean save(StoredUser storedUser){
 		if (storedUser == null || storedUser.getProfile() == null || storedUser.getProfile().getEmail() == null)
 			return false;
-
 		String normalizedEmail = normalizeEmail(storedUser.getProfile().getEmail());
 		if (normalizedEmail.isEmpty()) return false;
 		// Prepara i dati prima della transazione
@@ -93,10 +93,7 @@ public class UserRepository implements AuthenticationInterface{
 		normalizedProfile.setPhoto(storedUser.getProfile().getPhoto());
 
 		StoredUser normalizedStoredUser = new StoredUser(normalizedProfile, storedUser.getPasswordHash());
-		return DatabaseCore.callInTransaction(() -> {
-			ConcurrentMap<String, StoredUser> storedUsers = users();
-			return storedUsers.putIfAbsent(normalizedEmail, normalizedStoredUser) == null;
-		});
+		return users().putIfAbsent(normalizedEmail, normalizedStoredUser) == null;
 	}
 
 	/**
@@ -107,16 +104,7 @@ public class UserRepository implements AuthenticationInterface{
 	 * @param tags  nuovi tag del profilo
 	 * @return il profilo aggiornato, oppure null se l'utente non esiste
 	 */
-
 	public User updateProfile(String email, String bio, List<Tag> tags){
-		return DatabaseCore.callInTransaction(() -> updateProfileWithoutCommit(email, bio, tags));
-	}
-
-	/**
-	 * Aggiorna biografia e tag senza eseguire il commit.
-	 * Deve essere chiamato all'interno di una transazione.
-	 */
-	User updateProfileWithoutCommit(String email, String bio, List<Tag> tags){
 		StoredUser storedUser = findByEmail(email);
 
 		if (storedUser == null || storedUser.getProfile() == null){
@@ -138,19 +126,16 @@ public class UserRepository implements AuthenticationInterface{
 	 * @return il nome della foto precedente, oppure null se non presente
 	 */
 	public String setPhoto(String email, String fileName){
-		return DatabaseCore.callInTransaction(() -> {
-			StoredUser storedUser = findByEmail(email);
-			if (storedUser == null || storedUser.getProfile() == null){
-				return null;
-			}
+		StoredUser storedUser = findByEmail(email);
+		if (storedUser == null || storedUser.getProfile() == null){
+			return null;
+		}
+		User profile = storedUser.getProfile();
+		String oldPhoto = profile.getPhoto();
+		profile.setPhoto(fileName);
 
-			User profile = storedUser.getProfile();
-			String oldPhoto = profile.getPhoto();
-			profile.setPhoto(fileName);
-
-			users().put(normalizeEmail(email), storedUser);
-			return oldPhoto;
-		});
+		users().put(normalizeEmail(email), storedUser);
+		return oldPhoto;
 	}
 
 	/**
@@ -159,36 +144,26 @@ public class UserRepository implements AuthenticationInterface{
 	 * @return il nome della foto precendente, oppure null se non presente
 	 */
 	public String removePhoto(String email){
-		return DatabaseCore.callInTransaction(() -> {
-			StoredUser storedUser = findByEmail(email);
-			if (storedUser == null || storedUser.getProfile() == null){
-				return null;
-			}
+		StoredUser storedUser = findByEmail(email);
+		if (storedUser == null || storedUser.getProfile() == null){
+			return null;
+		}
+		User profile = storedUser.getProfile();
+		String oldPhoto = profile.getPhoto();
+		profile.setPhoto(null);
 
-			User profile = storedUser.getProfile();
-			String oldPhoto = profile.getPhoto();
-			profile.setPhoto(null);
-
-			users().put(normalizeEmail(email), storedUser);
-			return oldPhoto;
-		});
+		users().put(normalizeEmail(email), storedUser);
+		return oldPhoto;
 	}
 
 	/** {@inheritDoc} */
 	public void updateFirstAccess(String email, boolean firstAccess) throws AuthException{
+		StoredUser rawUser = findByEmail(email);
 
-		DatabaseCore.callInTransaction(() -> {
-			StoredUser rawUser = findByEmail(email);
-
-			if (rawUser == null){
-				throw new AuthException(AuthError.NOT_AUTHENTICATED);
-			}
-
-			rawUser.getProfile().setFirstAccess(firstAccess);
-			users().put(normalizeEmail(email), rawUser);
-
-			return null;
-		});
+		if (rawUser == null){
+			throw new AuthException(AuthError.NOT_AUTHENTICATED);
+		}
+		rawUser.getProfile().setFirstAccess(firstAccess);
+		users().put(normalizeEmail(email), rawUser);
 	}
-
 }
