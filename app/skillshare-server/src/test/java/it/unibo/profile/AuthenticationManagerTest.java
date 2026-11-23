@@ -1,6 +1,8 @@
 
 package it.unibo.profile;
 
+import it.unibo.DatabaseTransactionRunner;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -15,30 +17,23 @@ import static org.mockito.Mockito.*;
  * dipendere dal database. Vengono coperti i casi di autenticazione riuscita,
  * password errata, utente non esistente e credenziali mancanti.
  * </p>
- *
  * @see AuthenticationManager
  * @see AuthenticationInterface
  */
 public class AuthenticationManagerTest {
-
     /** Repository simulato (mock) utilizzato dal manager. */
     private AuthenticationInterface authRepo;
-
     /** Istanza di {@link AuthenticationManager} sotto test. */
     private AuthenticationManager authManager;
-
     /** Email dell'utente di prova. */
     String email = "alessiobizzarri@email.it";
     String EmailNonEsistente = "alessiobizza@ugo.it";
-
     /** Password in chiaro dell'utente di prova. */
     String password = "alessio2802#";
-
     /** Hash della password dell'utente di prova. */
     String hashPassword = PasswordHasher.hash(password.toCharArray());
-
     /** Utente di prova, già registrato nel repository simulato. */
-    StoredUser utente = new StoredUser(new User(email), hashPassword);
+    StoredUser user = new StoredUser(new User(email), hashPassword);
 
     /**
      * Prepara l'ambiente di test prima di ogni caso: crea il mock del
@@ -47,7 +42,7 @@ public class AuthenticationManagerTest {
     @BeforeEach
     void setUp() {
         authRepo = mock(AuthenticationInterface.class);
-        authManager = new AuthenticationManager(authRepo);
+        authManager = new AuthenticationManager(authRepo, new DatabaseTransactionRunner());
     }
 
     /**
@@ -58,11 +53,11 @@ public class AuthenticationManagerTest {
      */
     @Test
     void successo() throws AuthException {
-        when(authRepo.findByEmail(email)).thenReturn(utente);
+        when(authRepo.findByEmail(email)).thenReturn(user);
 
-        User risultato = authManager.login(email, password);
+        User result = authManager.login(email, password);
 
-        assertEquals(utente.getProfile(), risultato);
+        assertEquals(user.getProfile(), result);
     }
 
     /**
@@ -71,7 +66,7 @@ public class AuthenticationManagerTest {
      */
     @Test
     void credenzialiErrate() {
-        when(authRepo.findByEmail(email)).thenReturn(utente);
+        when(authRepo.findByEmail(email)).thenReturn(user);
 
         assertThrows(AuthException.class,
                 () -> authManager.login(email, "passwordSbagliata1#"));

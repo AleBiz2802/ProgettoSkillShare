@@ -2,6 +2,7 @@ package it.unibo.profile;
 
 import com.google.gwt.user.server.rpc.jakarta.RemoteServiceServlet;
 
+import it.unibo.DatabaseTransactionRunner;
 import it.unibo.adv.AdvRepository;
 import it.unibo.skill.Tag;
 import it.unibo.skill.TagException;
@@ -19,7 +20,7 @@ public class PersonalizationServiceImpl extends RemoteServiceServlet implements 
 	}
 
 	private PersonalizationServiceImpl(UserRepository userRepository, TagRepository tagRepository, PhotoStorage photoStorage, AdvRepository advRepository){
-		this.personalizationManager = new PersonalizationManager(userRepository, tagRepository, advRepository);
+		this.personalizationManager = new PersonalizationManager(userRepository, tagRepository, advRepository, new DatabaseTransactionRunner());
 		this.userRepository = userRepository;
 		this.photoStorage = photoStorage;
 	}
@@ -50,7 +51,7 @@ public class PersonalizationServiceImpl extends RemoteServiceServlet implements 
 	 * ed elimina il file precedente dal server.
 	 */
 	@Override
-	public User removePhoto() throws AuthException, ProfileException, TagException{
+	public User removePhoto() throws AuthException{
 		String email = UserSession.getEmail(getThreadLocalRequest());
 		String oldPhoto = personalizationManager.removePhoto(email);
 		if (oldPhoto != null && !oldPhoto.isEmpty()) photoStorage.delete(oldPhoto);

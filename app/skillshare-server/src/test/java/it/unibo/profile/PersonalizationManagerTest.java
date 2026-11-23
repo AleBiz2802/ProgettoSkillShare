@@ -1,6 +1,7 @@
 package it.unibo.profile;
 
 import it.unibo.DatabaseCore;
+import it.unibo.DatabaseTransactionRunner;
 import it.unibo.adv.AdvRepository;
 import it.unibo.adv.Advert;
 import it.unibo.skill.Tag;
@@ -34,7 +35,7 @@ public class PersonalizationManagerTest {
         tagRepository = mock(TagRepository.class);
         advRepository = mock(AdvRepository.class);
 
-        personalizationManager = new PersonalizationManager(userRepository, tagRepository, advRepository);
+        personalizationManager = new PersonalizationManager(userRepository, tagRepository, advRepository, new DatabaseTransactionRunner());
     }
 
     @AfterEach
@@ -71,13 +72,13 @@ public class PersonalizationManagerTest {
 
         when(userRepository.requireProfile(EMAIL)).thenReturn(user);
 
-        when(userRepository.updateProfileWithoutCommit(EMAIL, bio, List.of())).thenReturn(user);
+        when(userRepository.updateProfile(EMAIL, bio, List.of())).thenReturn(user);
 
         User result = personalizationManager.updateProfile(EMAIL, bio, List.of());
 
         assertSame(user, result);
 
-        verify(userRepository).updateProfileWithoutCommit(EMAIL, bio, List.of());
+        verify(userRepository).updateProfile(EMAIL, bio, List.of());
     }
 
     /**
@@ -110,13 +111,13 @@ public class PersonalizationManagerTest {
 
         when(userRepository.requireProfile(EMAIL)).thenReturn(user);
 
-        when(userRepository.updateProfileWithoutCommit(EMAIL, "", List.of())).thenReturn(user);
+        when(userRepository.updateProfile(EMAIL, "", List.of())).thenReturn(user);
 
         User result = personalizationManager.updateProfile(EMAIL, "", List.of());
 
         assertSame(user, result);
 
-        verify(userRepository).updateProfileWithoutCommit(EMAIL, "", List.of());
+        verify(userRepository).updateProfile(EMAIL, "", List.of());
     }
 
     /**
@@ -135,19 +136,19 @@ public class PersonalizationManagerTest {
 
         when(userRepository.requireProfile(EMAIL)).thenReturn(user);
 
-        when(tagRepository.findOrCreateWithoutCommit("Java")).thenReturn(javaSaved);
-        when(tagRepository.findOrCreateWithoutCommit("Python")).thenReturn(pythonSaved);
+        when(tagRepository.findOrCreate("Java")).thenReturn(javaSaved);
+        when(tagRepository.findOrCreate("Python")).thenReturn(pythonSaved);
 
-        when(userRepository.updateProfileWithoutCommit(EMAIL, "Bio", List.of(javaSaved, pythonSaved))).thenReturn(user);
+        when(userRepository.updateProfile(EMAIL, "Bio", List.of(javaSaved, pythonSaved))).thenReturn(user);
 
         User result = personalizationManager.updateProfile(EMAIL, "Bio", List.of(javaInput, pythonInput));
 
         assertSame(user, result);
 
-        verify(tagRepository).findOrCreateWithoutCommit("Java");
-        verify(tagRepository).findOrCreateWithoutCommit("Python");
+        verify(tagRepository).findOrCreate("Java");
+        verify(tagRepository).findOrCreate("Python");
 
-        verify(userRepository).updateProfileWithoutCommit(EMAIL, "Bio", List.of(javaSaved, pythonSaved));
+        verify(userRepository).updateProfile(EMAIL, "Bio", List.of(javaSaved, pythonSaved));
     }
 
     /**
@@ -165,7 +166,7 @@ public class PersonalizationManagerTest {
 
         verifyNoInteractions(tagRepository);
 
-        verify(userRepository, never()).updateProfileWithoutCommit(anyString(), anyString(), anyList());
+        verify(userRepository, never()).updateProfile(anyString(), anyString(), anyList());
     }
 
     /**
@@ -185,7 +186,34 @@ public class PersonalizationManagerTest {
 
         verifyNoInteractions(tagRepository);
 
-        verify(userRepository, never()).updateProfileWithoutCommit(anyString(), anyString(), anyList());
+        verify(userRepository, never()).updateProfile(anyString(), anyString(), anyList());
+    }
+
+    @Test
+    void updateProfile_repositoryFailure_insertsNoNewTagInCatalog() throws Exception {
+        TagRepository catalog = new TagRepository();
+        PersonalizationManager manager = new PersonalizationManager(userRepository, catalog, advRepository, new DatabaseTransactionRunner());
+
+        when(userRepository.requireProfile(EMAIL)).thenReturn(new User(EMAIL));
+        when(userRepository.updateProfile(eq(EMAIL), anyString(), anyList())).thenThrow(new IllegalStateException("Errore simulato"));
+
+        assertThrows(IllegalStateException.class, () -> manager.updateProfile(EMAIL, "Bio", List.of(new Tag("Chitarra"))));
+
+        assertTrue(catalog.suggest("Chit", List.of()).isEmpty());
+    }
+
+    @Test
+    void updateProfile_profileNotUpdated_throwsAuthExceptionAndInsertsNoNewTagInCatalog() throws Exception {
+        TagRepository catalog = new TagRepository();
+        PersonalizationManager manager = new PersonalizationManager(userRepository, catalog, advRepository, new DatabaseTransactionRunner());
+
+        when(userRepository.requireProfile(EMAIL)).thenReturn(new User(EMAIL));
+        when(userRepository.updateProfile(eq(EMAIL), anyString(), anyList())).thenReturn(null);
+
+        AuthException exception = assertThrows(AuthException.class, () -> manager.updateProfile(EMAIL, "Bio", List.of(new Tag("Chitarra"))));
+
+        assertEquals(AuthError.NOT_AUTHENTICATED, exception.getError());
+        assertTrue(catalog.suggest("Chit", List.of()).isEmpty());
     }
 
     @Test
@@ -254,16 +282,16 @@ public class PersonalizationManagerTest {
 
         when(userRepository.requireProfile(EMAIL)).thenReturn(user);
         when(advRepository.getAdvertsUsingTag(any(Tag.class), eq("Mario"))).thenReturn(List.of());
-        when(tagRepository.findOrCreateWithoutCommit("Java")).thenReturn(javaSaved);
-        when(userRepository.updateProfileWithoutCommit(EMAIL, "Bio", List.of(javaSaved))).thenReturn(user);
+        when(tagRepository.findOrCreate("Java")).thenReturn(javaSaved);
+        when(userRepository.updateProfile(EMAIL, "Bio", List.of(javaSaved))).thenReturn(user);
 
-        when(userRepository.updateProfileWithoutCommit(eq(EMAIL), eq("Bio aggiornata"), anyList())).thenReturn(user);
+        when(userRepository.updateProfile(eq(EMAIL), eq("Bio aggiornata"), anyList())).thenReturn(user);
 
 		User result = personalizationManager.updateProfile(EMAIL, "Bio aggiornata", List.of(new Tag("Java")));
 
         assertSame(user, result);
 
-        verify(userRepository).updateProfileWithoutCommit(EMAIL, "Bio aggiornata", List.of(javaSaved));
+        verify(userRepository).updateProfile(EMAIL, "Bio aggiornata", List.of(javaSaved));
 
         verify(advRepository).getAdvertsUsingTag(any(Tag.class), eq("Mario"));
     }
@@ -285,7 +313,7 @@ public class PersonalizationManagerTest {
         TagException exception = assertThrows(TagException.class, () -> personalizationManager.updateProfile(EMAIL, "Bio aggiornata", List.of(new Tag("Java"))));
 
         assertEquals(TagError.USED_IN_ANNOUNCEMENT, exception.getError());
-        verify(userRepository, never()).updateProfileWithoutCommit(anyString(), anyString(), anyList());
+        verify(userRepository, never()).updateProfile(anyString(), anyString(), anyList());
         verifyNoInteractions(tagRepository);
     }
 
@@ -307,7 +335,7 @@ public class PersonalizationManagerTest {
 
         assertEquals(TagError.USED_IN_ANNOUNCEMENT, exception.getError());
 
-        verify(userRepository, never()).updateProfileWithoutCommit(anyString(), anyString(), anyList());
+        verify(userRepository, never()).updateProfile(anyString(), anyString(), anyList());
 
         verifyNoInteractions(tagRepository);
     }

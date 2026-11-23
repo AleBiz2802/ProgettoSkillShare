@@ -1,6 +1,7 @@
 package it.unibo.adv;
 
 import it.unibo.DatabaseCore;
+import it.unibo.DatabaseTransactionRunner;
 import it.unibo.profile.AuthError;
 import it.unibo.profile.AuthException;
 import it.unibo.profile.UserRepository;
@@ -32,8 +33,9 @@ class AdvManagerTest {
         adverts = new AdvRepository();
         catalog = new TagRepository();
         users = new UserRepository();
-        manager = new AdvManager(adverts, users, catalog);
+        manager = new AdvManager(adverts, users, catalog, new DatabaseTransactionRunner());
         registerUser(users, MAIL, USERNAME, "Matematica", "Fisica");
+        DatabaseCore.commit();  // I repository non fanno commit: la base di partenza va confermata qui
     }
 
     @AfterEach
@@ -197,9 +199,7 @@ class AdvManagerTest {
 
     @Test
     void removeAdvertFailedTest(){
-        assertThrows(IllegalArgumentException.class, () -> {
-            manager.removeAdvert(null);
-        });
+        assertThrows(IllegalArgumentException.class, () -> manager.removeAdvert(null));
     }
     @Test
     void removeAdvertConfirmedTest() throws Exception {
@@ -253,33 +253,42 @@ class AdvManagerTest {
         assertTrue(catalogNames("Chit").isEmpty());
     }
 
+    // Repository degli annunci che salva l'annuncio e poi fallisce
+    private static class FailingAdvRepository extends AdvRepository {
+        @Override
+        public void saveAdvert(Advert adv) {
+            super.saveAdvert(adv);
+            throw new IllegalStateException("Errore simulato");
+        }
+    }
+
     @Test
-    void modify_saveFailure_rollsBackAdvertAndTags(){
+    void publish_saveFailure_leavesTagCatalogUnchanged() {
+        AdvManager failingManager = new AdvManager(new FailingAdvRepository(), users, catalog, new DatabaseTransactionRunner());
+
+        Advert advert = compliantAdvert();
+        advert.setRequestedSkills(List.of(new Tag("Chitarra")));
+
+        assertThrows(IllegalStateException.class, () -> failingManager.publish(advert, MAIL));
+
+        assertTrue(catalogNames("Chit").isEmpty());
+        assertTrue(adverts.getAdvertsByAuthor(USERNAME).isEmpty());
+    }
+
+    @Test
+    void modify_saveFailure_leavesAdvertAndTagCatalogUnchanged() {
         adverts.saveAdvert(storedAdvert("adv-1", USERNAME, new Date(1000)));
+        DatabaseCore.commit();
 
-        AdvRepository failingRepository = new AdvRepository() {
-            @Override
-            public void saveAdvertWithoutCommit(Advert adv) {
-                super.saveAdvertWithoutCommit(adv);
-                throw new IllegalStateException("Errore simulato");
-            }
-        };
-
-        AdvManager failingManager = new AdvManager(failingRepository, users, catalog);
+        AdvManager failingManager = new AdvManager(new FailingAdvRepository(), users, catalog, new DatabaseTransactionRunner());
 
         Advert updated = compliantAdvert();
         updated.setTitle("Titolo modificato");
         updated.setRequestedSkills(List.of(new Tag("Chitarra")));
 
-        catalog.suggest("a", List.of());
-        DatabaseCore.commit();
-
         assertThrows(IllegalStateException.class, () -> failingManager.modify("adv-1", MAIL, updated));
 
-        // Original advertisement is unchanged
         assertEquals("Ripetizioni", adverts.searchAdvertById("adv-1").getTitle());
-
-        // Newly requested tag was not persisted
         assertTrue(catalogNames("Chit").isEmpty());
     }
 

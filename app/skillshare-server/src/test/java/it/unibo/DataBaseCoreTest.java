@@ -1,171 +1,181 @@
 package it.unibo;
 
+import it.unibo.profile.StoredUser;
+import it.unibo.profile.User;
+import it.unibo.profile.UserRepository;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mapdb.Serializer;
 
+import java.io.IOException;
+import java.util.concurrent.ConcurrentMap;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
-import it.unibo.profile.UserRepository;
-import it.unibo.profile.StoredUser;
-import it.unibo.profile.User;
-
-import org.mapdb.Serializer;
-
-
-import java.util.concurrent.ConcurrentMap;
-
 import static org.junit.jupiter.api.Assertions.*;
 
-public class DataBaseCoreTest {
+public class DataBaseCoreTest{
 
-    @BeforeEach
-    void setUp() {
-        DatabaseCore.enableTestMode();
-    }
+	@BeforeEach
+	void setUp(){
+		DatabaseCore.enableTestMode();
+	}
 
-    @AfterEach
-    void tearDown() {
-        DatabaseCore.disableTestMode();
-    }
+	@AfterEach
+	void tearDown(){
+		DatabaseCore.disableTestMode();
+	}
 
-    private ConcurrentMap<String, String> values() {
-        return DatabaseCore.getDB().hashMap("transaction-test", Serializer.STRING, Serializer.STRING).createOrOpen();
-    }
+	private ConcurrentMap<String, String> values(){
+		return DatabaseCore.getDB().hashMap("transaction-test", Serializer.STRING, Serializer.STRING).createOrOpen();
+	}
 
-    @Test
-    void runInTransaction_success_commitsChanges() {
-        values(); // Initialize map before transaction
+	@Test
+	void callInTransaction_success_commitsChanges(){
+		values(); // Initialize map before transaction
 
-        DatabaseCore.runInTransaction(() -> values().put("key", "value"));
+		DatabaseCore.callInTransaction(() -> values().put("key", "value"));
+		// Close and reopen is unnecessary for this in-memory test.
+		assertEquals("value", values().get("key"));
+	}
 
-        // Close and reopen is unnecessary for this in-memory test.
-        assertEquals("value", values().get("key"));
-    }
+	@Test
+	void callInTransaction_failure_rollsBackChanges(){
+		values();
+		DatabaseCore.commit(); // Establish clean baseline
 
-    @Test
-    void runInTransaction_failure_rollsBackChanges() {
-        values();
-        DatabaseCore.commit(); // Establish clean baseline
+		assertThrows(IllegalStateException.class, () -> DatabaseCore.callInTransaction(() -> {
+			values().put("key", "value");
+			throw new IllegalStateException("Errore simulato");
+		}));
+		assertNull(values().get("key"));
+	}
 
-        assertThrows(IllegalStateException.class, () -> DatabaseCore.runInTransaction(() -> {
-            values().put("key", "value");
-            throw new IllegalStateException("Errore simulato");
-        }));
+	@Test
+	void callInTransaction_failure_preservesPreviousValues(){
+		values().put("key", "original");
+		DatabaseCore.commit();
 
-        assertNull(values().get("key"));
-    }
+		assertThrows(IllegalStateException.class, () -> DatabaseCore.callInTransaction(() -> {
+			values().put("key", "modified");
+			throw new IllegalStateException("Errore simulato");
+		}));
+		assertEquals("original", values().get("key"));
+	}
 
-    @Test
-    void runInTransaction_failure_preservesPreviousValues() {
-        values().put("key", "original");
-        DatabaseCore.commit();
+	@Test
+	void callInTransaction_nestedTransaction_throwsIllegalStateExceptionAndRollsBackChanges(){
+		values();
+		DatabaseCore.commit();
+		assertThrows(IllegalStateException.class, () -> DatabaseCore.callInTransaction(() -> {
+			values().put("outer", "value");
+			return DatabaseCore.callInTransaction(() -> values().put("inner", "value"));
+		}));
+		assertNull(values().get("outer"));
+		assertNull(values().get("inner"));
+	}
 
-        assertThrows(IllegalStateException.class, () -> DatabaseCore.runInTransaction(() -> {
-            values().put("key", "modified");
-            throw new IllegalStateException("Errore simulato");
-        }));
+	@Test
+	void callInTransaction_afterNestedTransactionFailure_allowsNewTransaction(){
+		values();
+		DatabaseCore.commit();
+		assertThrows( IllegalStateException.class, 					// ISE
+				() -> DatabaseCore.callInTransaction(
+						() -> DatabaseCore.callInTransaction(
+								() -> values().put("inner", "value"))// Transazioni annidate
+				)
+		);
+		DatabaseCore.callInTransaction(() -> values().put("key", "value"));
+		// Dopo il fallimento della transazione annidata, è possibile eseguire una nuova transazione
+		assertEquals("value", values().get("key"));
+	}
 
-        assertEquals("original", values().get("key"));
-    }
+	@Test
+	void callInTransaction_checkedException_isRethrownAfterRollback(){
+		values();
+		DatabaseCore.commit();
 
+		IOException thrown = assertThrows(IOException.class, () -> DatabaseCore.<Object, IOException, RuntimeException> callInTransaction(() -> {
+			values().put("key", "value");
+			throw new IOException("Errore simulato");
+		}));
+		assertEquals("Errore simulato", thrown.getMessage());
+		assertNull(values().get("key"));
+	}
 
-    @Test
-    void concurrentTransactions_rollbackDoesNotAffectOtherTransaction() throws Exception {
+	@Test
+	void concurrentTransactions_rollbackDoesNotAffectOtherTransaction() throws Exception{
+		values();
+		DatabaseCore.commit();
 
-        values();
-        DatabaseCore.commit();
+		CountDownLatch firstWriteDone = new CountDownLatch(1);
+		CountDownLatch allowRollback = new CountDownLatch(1);
+		CountDownLatch secondStarted = new CountDownLatch(1);
+		AtomicReference<Throwable> unexpectedError = new AtomicReference<>();
 
-        CountDownLatch firstWriteDone = new CountDownLatch(1);
-        CountDownLatch allowRollback = new CountDownLatch(1);
-        CountDownLatch secondStarted = new CountDownLatch(1);
+		Thread first = new Thread(() -> {
+			try{
+				IllegalStateException error = assertThrows(IllegalStateException.class, () -> DatabaseCore.callInTransaction(() -> {
+					values().put("first", "temporary");
+					firstWriteDone.countDown();
+					try{
+						if (!allowRollback.await(5, TimeUnit.SECONDS)){
+							throw new AssertionError("Timeout rollback");
+						}
+					} catch (InterruptedException e){
+						Thread.currentThread().interrupt();
+						throw new AssertionError(e);
+					}
+					throw new IllegalStateException("Errore simulato");
+				}));
+				assertEquals("Errore simulato", error.getMessage());
+			} catch (Throwable e){
+				unexpectedError.compareAndSet(null, e);
+			}
+		});
+		User profile = new User("concurrent@test.it");
+		profile.setUsername("concurrentUser");
 
-        AtomicReference<Throwable> unexpectedError = new AtomicReference<>();
+		StoredUser user = new StoredUser(profile, "passwordHash");
+		Thread second = new Thread(() -> {
+			try{
+				secondStarted.countDown();
+				boolean saved = new DatabaseTransactionRunner().call(() -> new UserRepository().save(user));
+				assertTrue(saved, "Registrazione non riuscita");
+			} catch (Throwable e){
+				unexpectedError.compareAndSet(null, e);
+			}
+		});
+		first.start();
+		try{
+			assertTrue(firstWriteDone.await(5, TimeUnit.SECONDS));
 
-        Thread first = new Thread(() -> {
-            try {
-                IllegalStateException error = assertThrows(IllegalStateException.class, () -> DatabaseCore.runInTransaction(() -> {
-                    values().put("first", "temporary");
-                    firstWriteDone.countDown();
+			second.start();
+			assertTrue(secondStarted.await(5, TimeUnit.SECONDS));
+			// Attende che la registrazione tenti di acquisire il lock.
+			long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+			while (second.getState() != Thread.State.BLOCKED && System.nanoTime() < deadline){
+				Thread.sleep(10);
+			}
+			assertEquals(Thread.State.BLOCKED, second.getState(), "La registrazione non ha incontrato il lock");
+			assertTrue(first.isAlive());
+		} finally{
+			allowRollback.countDown();
+			first.join(5000);
+			if (second.getState() != Thread.State.NEW){
+				second.join(5000);
+			}
+		}
+		assertFalse(first.isAlive());
+		assertFalse(second.isAlive());
+		assertNull(unexpectedError.get());
 
-                    try {
-                        if (!allowRollback.await(5, TimeUnit.SECONDS)) {
-                            throw new AssertionError("Timeout rollback");
-                        }
-                    } catch (InterruptedException e) {
-                        Thread.currentThread().interrupt();
-                        throw new AssertionError(e);
-                    }
-
-                    throw new IllegalStateException("Errore simulato");
-                }));
-
-                assertEquals("Errore simulato", error.getMessage());
-
-            } catch (Throwable e) {
-                unexpectedError.compareAndSet(null, e);
-            }
-        });
-
-        User profile = new User("concurrent@test.it");
-        profile.setUsername("concurrentUser");
-
-        StoredUser user = new StoredUser(profile, "passwordHash");
-
-        Thread second = new Thread(() -> {
-            try {
-                secondStarted.countDown();
-
-                boolean saved = new UserRepository().save(user);
-
-                assertTrue(saved, "Registrazione non riuscita");
-
-            } catch (Throwable e) {
-                unexpectedError.compareAndSet(null, e);
-            }
-        });
-
-        first.start();
-
-        try {
-            assertTrue(firstWriteDone.await(5, TimeUnit.SECONDS));
-
-            second.start();
-            assertTrue(secondStarted.await(5, TimeUnit.SECONDS));
-
-            // Attende che la registrazione tenti di acquisire il lock.
-            long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
-
-            while (second.getState() != Thread.State.BLOCKED && System.nanoTime() < deadline) {
-                Thread.sleep(10);
-            }
-
-            assertEquals(Thread.State.BLOCKED, second.getState(), "La registrazione non ha incontrato il lock");
-
-            assertTrue(first.isAlive());
-
-        } finally {
-            allowRollback.countDown();
-
-            first.join(5000);
-
-            if (second.getState() != Thread.State.NEW) {
-                second.join(5000);
-            }
-        }
-
-        assertFalse(first.isAlive());
-        assertFalse(second.isAlive());
-        assertNull(unexpectedError.get());
-
-        // La prima transazione è stata annullata.
-        assertNull(values().get("first"));
-
-        // La registrazione concorrente è stata confermata.
-        assertNotNull(new UserRepository().findByEmail("concurrent@test.it"));
-    }
-
+		// La prima transazione è stata annullata.
+		assertNull(values().get("first"));
+		// La registrazione concorrente è stata confermata.
+		assertNotNull(new UserRepository().findByEmail("concurrent@test.it"));
+	}
 
 }

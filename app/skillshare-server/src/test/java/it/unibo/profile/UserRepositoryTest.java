@@ -1,6 +1,7 @@
 package it.unibo.profile;
 
 import it.unibo.DatabaseCore;
+import it.unibo.DatabaseTransactionRunner;
 import it.unibo.skill.Tag;
 
 import org.junit.jupiter.api.AfterEach;
@@ -310,8 +311,9 @@ public class UserRepositoryTest{
         User primoProfilo = new User(OTHER_EMAIL);
         primoProfilo.setUsername(COMPLIANT_USERNAME);
         assertTrue(repository.save(new StoredUser(primoProfilo, PasswordHasher.hash(COMPLIANT_PWD.toCharArray()))));
+        DatabaseCore.commit();  // Il rollback del manager non deve annullare gli utenti già presenti
 
-        RegistrationManager manager = new RegistrationManager(repository);
+        RegistrationManager manager = new RegistrationManager(repository, new DatabaseTransactionRunner());
         AuthException exception = assertThrows(
                 AuthException.class,
                 () -> manager.register(luigi, COMPLIANT_PWD, COMPLIANT_USERNAME.toLowerCase(Locale.ROOT))

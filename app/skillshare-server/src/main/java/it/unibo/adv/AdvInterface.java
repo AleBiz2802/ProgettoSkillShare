@@ -16,8 +16,6 @@ public interface AdvInterface {
      */
     void saveAdvert(Advert adv);
 
-    void saveAdvertWithoutCommit(Advert adv);
-
     /**Cerca un annuncio tramite il suo identificativo.
      * @param id identificativo dell'annuncio
      * @return l'<b>annuncio</b> trovato, <br> <b>null</b> se non esiste o se {@code id} è {@code null}

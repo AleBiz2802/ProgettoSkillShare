@@ -1,6 +1,7 @@
 package it.unibo.adv;
 
 import com.google.gwt.user.server.rpc.jakarta.RemoteServiceServlet;
+import it.unibo.DatabaseTransactionRunner;
 import it.unibo.profile.AuthException;
 import it.unibo.profile.UserRepository;
 import it.unibo.profile.UserSession;
@@ -21,10 +22,10 @@ public class AdvServiceImpl extends RemoteServiceServlet implements AdvService {
 
     /**
      * Costruttore usato dal server.
-     * <p> Crea l'{@link AdvManager} con i repository di annunci, utenti e tag </p>
+     * <p> Crea l'{@link AdvManager} con i repository di annunci, utenti e tag e con un {@link DatabaseTransactionRunner} </p>
      */
     public AdvServiceImpl() {
-        this.manager = new AdvManager(new AdvRepository(), new UserRepository(), new TagRepository());
+        this.manager = new AdvManager(new AdvRepository(), new UserRepository(), new TagRepository(), new DatabaseTransactionRunner());
     }
 
     /**
