@@ -16,31 +16,43 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
-/** Pagina che mostra gli annunci pubblicati dall'utente autenticato */
-public class MyAdvsGUI implements Page{
-    static{
+/**
+ * Pagina che mostra gli annunci pubblicati dall'utente autenticato
+ */
+public class MyAdvsGUI implements Page {
+    static {
         StyleInjector.inject(MyAdvsResources.INSTANCE.css().getText());
     }
+
     private final AdvServiceAsync advService = GWT.create(AdvService.class);
     private final User currentUser;
+    private int navigationId;
 
     private final FlowPanel advList = new FlowPanel();
     private final Label messageLabel = new Label();
-    /** Messaggio e collegamento mostrati se il profilo non ha tag; creati una volta, visibili solo dopo il clic su Nuovo annuncio */
+    /**
+     * Messaggio e collegamento mostrati se il profilo non ha tag; creati una volta, visibili solo dopo il clic su Nuovo annuncio
+     */
     private final ErrorBox profileTagsError = new ErrorBox(AdvError.NO_PROFILE_TAGS.getMessage());
 
     /**
      * Costruisce la pagina per l'utente autenticato.
+     *
      * @param user utente autenticato
      */
-    public MyAdvsGUI(User user){
+    public MyAdvsGUI(User user) {
         this.currentUser = user;
         profileTagsError.addLink("Modifica profilo", () -> App.navigate(Route.MODIFY_PROFILE));
     }
 
-    /** Mostra la pagina e recupera gli annunci dal server. */
+    /**
+     * Mostra la pagina e recupera gli annunci dal server.
+     */
     @Override
-    public void show(){
+    public void show() {
+
+        navigationId = App.getNavigationRequest();
+        advList.clear();
         RootPanel.get().clear();
         FlowPanel page = new FlowPanel();
         page.setStyleName("my-advs-page");
@@ -68,7 +80,7 @@ public class MyAdvsGUI implements Page{
         newAdvButton.addClickHandler(event -> openNewAdv());
         actions.add(newAdvButton);
 
-		profileTagsError.setVisible(false);
+        profileTagsError.setVisible(false);
         page.add(profileTagsError);
 
         messageLabel.setText("Caricamento annunci...");
@@ -80,28 +92,43 @@ public class MyAdvsGUI implements Page{
         loadAdvs();
     }
 
-    /** Recupera gli annunci dell'utente autenticato. */
-    private void loadAdvs(){
-        advService.getMyAdvs(new AsyncCallback<>(){
+    /**
+     * Recupera gli annunci dell'utente autenticato.
+     */
+    private void loadAdvs() {
+
+        final int requestNavigationId = navigationId;
+
+        advService.getMyAdvs(new AsyncCallback<>() {
 
             @Override
-            public void onSuccess(List<Advert> adverts){
+            public void onSuccess(List<Advert> adverts) {
+
+                if (requestNavigationId != App.getNavigationRequest()) {
+                    return;
+                }
+
                 advList.clear();
                 messageLabel.setText("");
 
-                if (adverts == null || adverts.isEmpty()){
+                if (adverts == null || adverts.isEmpty()) {
                     messageLabel.setText("Non hai ancora pubblicato nessun annuncio.");
                     return;
                 }
                 List<Advert> orderedAdverts = new ArrayList<>(adverts);
                 orderedAdverts.sort(Comparator.comparing(Advert::getPublicationDate, Comparator.nullsLast(Comparator.reverseOrder())));
-                for (Advert advert : orderedAdverts){
+                for (Advert advert : orderedAdverts) {
                     advList.add(createAdvCard(advert));
                 }
             }
 
             @Override
-            public void onFailure(Throwable caught){
+            public void onFailure(Throwable caught) {
+
+                if (requestNavigationId != App.getNavigationRequest()) {
+                    return;
+                }
+
                 if (App.redirectIfSessionExpired(caught)) return;
                 messageLabel.setText("Errore durante il caricamento degli annunci.");
             }
@@ -110,10 +137,11 @@ public class MyAdvsGUI implements Page{
 
     /**
      * Crea la scheda grafica di un annuncio.
+     *
      * @param advert annuncio da visualizzare
      * @return pannello contenente le informazioni
      */
-    private Widget createAdvCard(Advert advert){
+    private Widget createAdvCard(Advert advert) {
         FlowPanel card = new FlowPanel();
         card.setStyleName("my-advs-card");
         Label title = new Label(advert.getTitle());
@@ -121,6 +149,14 @@ public class MyAdvsGUI implements Page{
         card.add(title);
         card.add(createTagRow("Competenze insegnate:", advert.getTaughtSkills()));
         card.add(createTagRow("Controprestazione:", advert.getRequestedSkills()));
+        Button modifyBtn = new Button("Modifica");
+        modifyBtn.setStyleName("btn");
+        modifyBtn.addStyleName("btn-primary");
+        modifyBtn.setTitle("Modifica annuncio");
+
+        modifyBtn.addClickHandler(event -> App.navigateToModifyAdvert(advert.getId()));
+
+        card.add(modifyBtn);
         // Bottone elimina (solo se l'annuncio è eliminabile)
 
         Button deleteBtn = new Button("<span class=\"trash-icon\">🗑</span> Elimina");
@@ -140,11 +176,12 @@ public class MyAdvsGUI implements Page{
 
     /**
      * Crea una riga con l'etichetta e i tag come chip.
+     *
      * @param label etichetta della riga
      * @param tags  tag da mostrare; senza tag viene mostrato «Nessuna»
      * @return pannello contenente l'etichetta e i tag
      */
-    private Widget createTagRow(String label, List<Tag> tags){
+    private Widget createTagRow(String label, List<Tag> tags) {
         FlowPanel row = new FlowPanel();
         Label caption = new Label(label);
         caption.setStyleName("my-advs-card-label");
@@ -154,9 +191,11 @@ public class MyAdvsGUI implements Page{
         return row;
     }
 
-    /** Apre il modulo Nuovo annuncio oppure mostra l'errore se il profilo non contiene competenze. */
-    private void openNewAdv(){
-        if (currentUser == null || currentUser.getTag() == null || currentUser.getTag().isEmpty()){
+    /**
+     * Apre il modulo Nuovo annuncio oppure mostra l'errore se il profilo non contiene competenze.
+     */
+    private void openNewAdv() {
+        if (currentUser == null || currentUser.getTag() == null || currentUser.getTag().isEmpty()) {
             profileTagsError.setVisible(true);
             return;
         }
