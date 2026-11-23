@@ -244,10 +244,10 @@ public class PersonalizationManagerTest {
         Tag tag = new Tag("Java");
 
         Advert adv1 = new Advert();
-        adv1.setId("adv-1");
+        adv1.setTitle("adv-1");
 
         Advert adv2 = new Advert();
-        adv2.setId("adv-2");
+        adv2.setTitle("adv-2");
 
         when(advRepository.getAdvertsUsingTag(tag, "Mario")).thenReturn(List.of(adv1, adv2));
 
@@ -305,7 +305,7 @@ public class PersonalizationManagerTest {
         when(userRepository.getProfile(EMAIL)).thenReturn(user);
 
         Advert advert = new Advert();
-        advert.setId("adv-1");
+        advert.setTitle("adv-1");
 
         when(userRepository.requireProfile(EMAIL)).thenReturn(user);
         when(advRepository.getAdvertsUsingTag(any(Tag.class), eq("Mario"))).thenReturn(List.of(advert));
@@ -326,7 +326,7 @@ public class PersonalizationManagerTest {
         when(userRepository.getProfile(EMAIL)).thenReturn(user);
 
         Advert advert = new Advert();
-        advert.setId("adv-1");
+        advert.setTitle("adv-1");
 
         when(userRepository.requireProfile(EMAIL)).thenReturn(user);
         when(advRepository.getAdvertsUsingTag(any(Tag.class), eq("Mario"))).thenReturn(List.of(advert));

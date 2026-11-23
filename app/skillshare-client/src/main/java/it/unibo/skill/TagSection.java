@@ -1,6 +1,7 @@
 package it.unibo.skill;
 
 import com.google.gwt.core.client.GWT;
+import com.google.gwt.event.dom.client.ContextMenuEvent;
 import com.google.gwt.event.dom.client.KeyCodes;
 import com.google.gwt.event.logical.shared.ValueChangeEvent;
 import com.google.gwt.user.client.rpc.AsyncCallback;
@@ -9,6 +10,7 @@ import it.unibo.App;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 
 /**
  * Sezione di inserimento dei tag
@@ -40,6 +42,13 @@ public class TagSection extends TagField{
     private int lastSuggestRequest = 0;
     /** {@code true} mentre una conferma attende la risposta del server. */
     private boolean confirming = false;
+
+    /** Callback utilizzato per la richiesta di rimozione del tag */
+    private Consumer<Tag> onRemoveRequested;
+
+    public void setOnRemoveRequested(Consumer<Tag> handler) {
+            this.onRemoveRequested = handler;
+        }
 
     /**
      * Costruisce una sezione vuota.
@@ -157,11 +166,37 @@ public class TagSection extends TagField{
         fireValueChange();
     }
 
-    private void remove(Tag tag){
+    public void remove(Tag tag){
         tags.remove(tag);
         errorLabel.setText("");
         render();
         fireValueChange();
+    }
+
+    private void requestRemoval(Tag tag) {
+        if (onRemoveRequested != null) {
+            onRemoveRequested.accept(tag);
+        }
+    }
+
+    /** Mostra il contextMenu per la possibilita' di eliminare la tag
+     * @param tag il tag che viene cliccato 
+     * @param x coordinato del click
+     * @param y coordinato del click
+     */
+    private void showContextMenu(Tag tag, int x, int y) {
+        PopupPanel menu = new PopupPanel(true);
+
+        Button removeButton = new Button("Rimuovi tag");
+
+        removeButton.addClickHandler(event -> {
+            menu.hide();
+            requestRemoval(tag);
+        });
+
+        menu.add(removeButton);
+        menu.setPopupPosition(x, y);
+        menu.show();
     }
 
     /** Aggiorna la visualizzazione dei tag nella sezione. */
@@ -173,12 +208,20 @@ public class TagSection extends TagField{
             Button removeButton = new Button("×");
             removeButton.setStyleName("tag-chip-remove");
             removeButton.setTitle("Rimuovi " + tag.getName());
-            removeButton.addClickHandler(event -> remove(tag));
+            removeButton.addClickHandler(event -> {
+                requestRemoval(tag);
+            });
 
             FlowPanel chip = new FlowPanel();
             chip.setStyleName("tag-chip");
             chip.add(name);
             chip.add(removeButton);
+            chip.addDomHandler(event ->{
+                event.preventDefault();
+                showContextMenu(tag, event.getNativeEvent().getClientX(),event.getNativeEvent().getClientY());
+
+
+            }, ContextMenuEvent.getType());
             chips.add(chip);
         }
     }
