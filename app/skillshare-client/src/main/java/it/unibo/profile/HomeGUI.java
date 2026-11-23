@@ -9,7 +9,6 @@ import it.unibo.Page;
 import it.unibo.Route;
 
 public class HomeGUI implements Page{
-
 	/** Servizio RPC usato per comunicare con il server */
 	private final AuthServiceAsync authService = GWT.create(AuthService.class);
 
@@ -27,9 +26,9 @@ public class HomeGUI implements Page{
 
 		myAdvsButton.addClickHandler(event -> App.navigate(Route.MY_ADVS));
 
-		ProfileAvatar profileFoto = new ProfileAvatar();
-		profileFoto.addStyleName("profile-logo");
-		profileFoto.setAction("Vai al tuo profilo", () -> App.navigate(Route.VIEW_PROFILE));
+		ProfileAvatar profilePhoto = new ProfileAvatar();
+		profilePhoto.addStyleName("profile-logo");
+		profilePhoto.setAction("Vai al tuo profilo", () -> App.navigate(Route.VIEW_PROFILE));
 
 		Label resultMessage = new Label();
 
@@ -39,7 +38,7 @@ public class HomeGUI implements Page{
 		mainPanel.add(title);
 		mainPanel.add(resultMessage);
 		mainPanel.add(logoutButton);
-		mainPanel.add(profileFoto);
+		mainPanel.add(profilePhoto);
 		mainPanel.add(myAdvsButton);
 
 		RootPanel.get().add(mainPanel);
@@ -57,7 +56,7 @@ public class HomeGUI implements Page{
 			}
 
 			@Override
-			public void onSuccess(Utente user){
+			public void onSuccess(User user){
 				if (user == null){
 					App.navigate(Route.LOGIN);
 					return;
@@ -65,7 +64,7 @@ public class HomeGUI implements Page{
 				title.setHTML("<h1>Benvenuto: </h1>" + user.getEmail());
 				logoutButton.setVisible(true);
 				myAdvsButton.setVisible(true);
-				profileFoto.show(user);
+				profilePhoto.show(user);
 			}
 		});
 		logoutButton.addClickHandler(event -> authService.logout(new AsyncCallback<>(){

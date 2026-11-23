@@ -40,10 +40,10 @@ public class RegistrationExecutorTest {
     /** Verifica il corretto salvataggio di un nuovo utente. */
     @Test
     void salvaUtente() {
-        Utente profilo = new Utente(EMAIL);
+        User profilo = new User(EMAIL);
         StoredUser utente = new StoredUser(profilo, "hashDiTest");
 
-        boolean risultato = executor.salva(utente);
+        boolean risultato = executor.save(utente);
 
         assertTrue(risultato);
     }
@@ -51,25 +51,25 @@ public class RegistrationExecutorTest {
     @Test
     void rifiutaEmailDuplicata() {
         StoredUser primo = new StoredUser(
-                new Utente(EMAIL),
+                new User(EMAIL),
                 "hash1"
         );
         StoredUser secondo = new StoredUser(
-                new Utente(EMAIL),
+                new User(EMAIL),
                 "hash2"
         );
-        assertTrue(executor.salva(primo));
-        assertFalse(executor.salva(secondo));
+        assertTrue(executor.save(primo));
+        assertFalse(executor.save(secondo));
     }
     /** Verifica la ricerca di un utente tramite email. */
     @Test
     void trovaUtentePerEmail() {
         StoredUser utente = new StoredUser(
-                new Utente(EMAIL),
+                new User(EMAIL),
                 "hashDiTest"
         );
-        executor.salva(utente);
-        StoredUser trovato = executor.trovaPerEmail(EMAIL);
+        executor.save(utente);
+        StoredUser trovato = executor.findByEmail(EMAIL);
         assertNotNull(trovato);
         assertEquals(
                 EMAIL,
@@ -80,11 +80,11 @@ public class RegistrationExecutorTest {
     @Test
     void emailConMaiuscoleSonoConsiderateUguali() {
         StoredUser utente = new StoredUser(
-                new Utente(EMAIL.toUpperCase(Locale.ROOT)),
+                new User(EMAIL.toUpperCase(Locale.ROOT)),
                 "hashDiTest"
         );
-        assertTrue(executor.salva(utente));
-        StoredUser trovato = executor.trovaPerEmail(EMAIL.toLowerCase(Locale.ROOT));
+        assertTrue(executor.save(utente));
+        StoredUser trovato = executor.findByEmail(EMAIL.toLowerCase(Locale.ROOT));
         assertNotNull(trovato);
         assertEquals(
                 EMAIL,
@@ -93,15 +93,15 @@ public class RegistrationExecutorTest {
     }
     @Test
     void salvaUtente_usernamePreservato() {
-        Utente profile = new Utente(EMAIL);
+        User profile = new User(EMAIL);
         profile.setUsername(COMPLIANT_USERNAME);
 
         StoredUser nuovoUtente = new StoredUser(
             profile,
             PasswordHasher.hash(COMPLIANT_PWD.toCharArray())
         );
-        assertTrue(executor.salva(nuovoUtente));
-        StoredUser salvato = authRepo.trovaPerEmail(EMAIL);
+        assertTrue(executor.save(nuovoUtente));
+        StoredUser salvato = authRepo.findByEmail(EMAIL);
 
         assertNotNull(salvato);
         assertEquals(
@@ -113,46 +113,46 @@ public class RegistrationExecutorTest {
     void usernameEsistente_caseInsensitive() {
         String usernameCap = COMPLIANT_USERNAME+"A";
         String usernameLow = COMPLIANT_USERNAME+"a";
-        Utente profile = new Utente(EMAIL);
+        User profile = new User(EMAIL);
         profile.setUsername(usernameCap);
 
         StoredUser nuovoUtente = new StoredUser(
             profile,
             PasswordHasher.hash(COMPLIANT_PWD.toCharArray())
         );
-        assertTrue(executor.salva(nuovoUtente));
+        assertTrue(executor.save(nuovoUtente));
 
-        assertTrue(executor.usernameEsistente(usernameCap));
-        assertTrue(executor.usernameEsistente(usernameLow));
-        assertTrue(executor.usernameEsistente(usernameCap.toUpperCase(Locale.ROOT)));
-        assertTrue(executor.usernameEsistente(usernameCap.toLowerCase(Locale.ROOT)));
+        assertTrue(executor.usernameExists(usernameCap));
+        assertTrue(executor.usernameExists(usernameLow));
+        assertTrue(executor.usernameExists(usernameCap.toUpperCase(Locale.ROOT)));
+        assertTrue(executor.usernameExists(usernameCap.toLowerCase(Locale.ROOT)));
     }
     @Test
     void usernameNonEsistente_returnsFalse() {
         assertFalse(
-            executor.usernameEsistente("UtenteInesistente")
+            executor.usernameExists("UtenteInesistente")
         );
     }
     @Test
-    void registrazione_usernameDuplicato() throws Exception {
+    void registrazione_usernameDuplicato(){
         String luigi = "luigi@email.it";
-        Utente primoProfilo = new Utente(EMAIL); // Primo utente
+        User primoProfilo = new User(EMAIL); // Primo utente
         primoProfilo.setUsername(COMPLIANT_USERNAME);
 
         StoredUser primoUtente = new StoredUser(
             primoProfilo,
             PasswordHasher.hash(COMPLIANT_PWD.toCharArray())
         );
-        assertTrue(executor.salva(primoUtente));
+        assertTrue(executor.save(primoUtente));
 
         // Secondo utente con username duplicato
         // ma email diversa
-        Utente secondoProfilo = new Utente(luigi);
+        User secondoProfilo = new User(luigi);
         secondoProfilo.setUsername(COMPLIANT_USERNAME.toLowerCase(Locale.ROOT)); // Username duplicato
 
         AuthException exception = assertThrows(
             AuthException.class,
-            () -> manager.registra(secondoProfilo.getEmail(), COMPLIANT_PWD, secondoProfilo.getUsername())
+            () -> manager.register(secondoProfilo.getEmail(), COMPLIANT_PWD, secondoProfilo.getUsername())
         );
         assertEquals(
             AuthError.USERNAME_ALREADY_USED,
@@ -160,11 +160,11 @@ public class RegistrationExecutorTest {
         );
         // La seconda registrazione non deve essere salvata
         assertNull(
-            authRepo.trovaPerEmail(luigi)
+            authRepo.findByEmail(luigi)
         );
         assertEquals(   // Il primo account deve rimanere invariato
             COMPLIANT_USERNAME,
-            authRepo.trovaPerEmail(EMAIL)
+            authRepo.findByEmail(EMAIL)
                 .getProfile().getUsername()
         );
     }

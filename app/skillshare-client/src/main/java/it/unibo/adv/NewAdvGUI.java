@@ -12,7 +12,7 @@ import it.unibo.adv.calendar.TimeSlotEditor;
 import it.unibo.form.ErrorList;
 import it.unibo.form.FieldSection;
 import it.unibo.form.FormErrors;
-import it.unibo.profile.Utente;
+import it.unibo.profile.User;
 import it.unibo.skill.Tag;
 import it.unibo.skill.TagPicker;
 import it.unibo.skill.TagSection;
@@ -70,7 +70,7 @@ public class NewAdvGUI implements HasChanges, Page {
      *
      * @param user l'utente autenticato
      */
-    public NewAdvGUI(Utente user) {
+    public NewAdvGUI(User user) {
         if (user != null && user.getTag() != null) profileTags.addAll(user.getTag());
         taughtTagPicker.setOptions(profileTags);
     }

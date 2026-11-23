@@ -9,7 +9,7 @@ import it.unibo.Page;
 import it.unibo.Route;
 import it.unibo.profile.AuthService;
 import it.unibo.profile.AuthServiceAsync;
-import it.unibo.profile.Utente;
+import it.unibo.profile.User;
 
 /**
  * Gestisce la schermata di modifica del profilo.
@@ -35,7 +35,7 @@ public class ModifyProfileGUI implements Page{
 		authService.currentUser(new AsyncCallback<>(){
 
 			@Override
-			public void onSuccess(Utente user){
+			public void onSuccess(User user){
 				ProfileForm profileForm = new ProfileForm(user, "Modifica profilo", "Aggiorna le informazioni del tuo profilo", "Esci", Route.VIEW_PROFILE, Route.VIEW_PROFILE);
 				mainPanel.add(profileForm);
 			}

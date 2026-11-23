@@ -7,13 +7,13 @@ import static org.junit.jupiter.api.Assertions.*;
  * <p></p>
  */
 
-public class UtenteTest {
+public class UserTest{
     /**Test per nuovo campo 'competenze' nella classe utente
  * <p>Verifichiamo che l'arraylist viene creata alla creazione dell'utente</p>
  */
     @Test
     void new_User_Has_Empty_Tag_List(){
-        Utente utente = new Utente("mario@email.it");
+        User utente = new User("mario@email.it");
         assertNotNull(utente.getTag());
         assertTrue(utente.getTag().isEmpty());
     }

@@ -29,8 +29,8 @@ public class ProfileAvatar extends Image{
 	 * Mostra la foto dell'utente, o il segnaposto se non ne ha una.
 	 * @param user utente connesso
 	 */
-	public void show(Utente user){
-		if (user.getFoto() != null && !user.getFoto().isBlank()){
+	public void show(User user){
+		if (user.getPhoto() != null && !user.getPhoto().isBlank()){
 			setUrl(GWT.getModuleBaseURL() + "upload-photo");
 		}
 	}

@@ -8,7 +8,7 @@ import java.io.Serializable;
 
 public class StoredUser implements Serializable {
 
-    private Utente profile;
+    private User profile;
     private String passwordHash;
 
     @SuppressWarnings("unused")
@@ -22,12 +22,12 @@ public class StoredUser implements Serializable {
      * @param profile profilo pubblico dell'utente
      * @param passwordHash hash della password
      */
-    public StoredUser(Utente profile, String passwordHash) {
+    public StoredUser(User profile, String passwordHash) {
         this.profile = profile;
         this.passwordHash = passwordHash;
     }
 
-    public Utente getProfile() {
+    public User getProfile() {
         return profile;
     }
 

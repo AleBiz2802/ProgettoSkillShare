@@ -10,7 +10,7 @@ import java.util.Locale;
 import java.util.concurrent.ConcurrentMap;
 
 /**
- * Repository degli utenti su MapDB: legge la collezione {@code utenti} e normalizza le email.
+ * Repository degli utenti su MapDB: legge la collezione {@code users} e normalizza le email.
  * <p>La scrittura è fornita dalla sottoclasse {@link RegistrationExecutor}.</p>
  *
  * @see AuthenticationInterface
@@ -24,7 +24,7 @@ public class UserAuthRepository extends Repository implements AuthenticationInte
      * @implSpec L'accesso diretto alla collezione non è consentito fuori dal package. Vi si accede con metodi pubblici dedicati
      */
     protected ConcurrentMap<String, StoredUser> users() {
-        return DatabaseCore.getDB().hashMap("utenti", Serializer.STRING, Serializer.JAVA).createOrOpen();
+        return DatabaseCore.getDB().hashMap("users", Serializer.STRING, Serializer.JAVA).createOrOpen();
     }
 
     /**
@@ -34,7 +34,7 @@ public class UserAuthRepository extends Repository implements AuthenticationInte
      * @return <b>email</b> normalizzata oppure <br><b>null</b> se l'input è null
      */
     @Override
-    protected String normalizzaEmail(String email) {
+    protected String normalizeEmail(String email) {
         if (email == null) return null;
         return email.trim().toLowerCase(Locale.ROOT);
     }
@@ -42,10 +42,10 @@ public class UserAuthRepository extends Repository implements AuthenticationInte
     /**
      * {@inheritDoc}
      */
-    public StoredUser trovaPerEmail(String email) {
-        String emailNormalizzata = normalizzaEmail(email);
-        if (emailNormalizzata == null || emailNormalizzata.isEmpty()) return null;
-        return users().get(emailNormalizzata);
+    public StoredUser findByEmail(String email) {
+        String normalizedEmail = normalizeEmail(email);
+        if (normalizedEmail == null || normalizedEmail.isEmpty()) return null;
+        return users().get(normalizedEmail);
     }
 
     /**
@@ -54,8 +54,8 @@ public class UserAuthRepository extends Repository implements AuthenticationInte
      * @param email email dell'utente
      * @return <b>profilo</b> dell'utente <br> <b>null</b> se l'email è null o l'utente non esiste
      */
-    public Utente getProfile(String email) {
-        StoredUser storedUser = trovaPerEmail(email);
+    public User getProfile(String email) {
+        StoredUser storedUser = findByEmail(email);
         return storedUser == null ? null : storedUser.getProfile();
     }
 
@@ -63,8 +63,8 @@ public class UserAuthRepository extends Repository implements AuthenticationInte
      * {@inheritDoc}
      */
     @Override
-    public Utente requireProfile(String email) throws AuthException {
-        Utente profile = getProfile(email);
+    public User requireProfile(String email) throws AuthException {
+        User profile = getProfile(email);
         if (profile == null) throw new AuthException(AuthError.NOT_AUTHENTICATED);
         return profile;
     }
@@ -75,12 +75,12 @@ public class UserAuthRepository extends Repository implements AuthenticationInte
      * @param username username da verificare
      * @return <b>true</b> se lo username esiste già <br> <b>false</b> altrimenti
      */
-    public boolean usernameEsistente(String username) {
+    public boolean usernameExists(String username) {
         if (username == null) return false;
-        String nome = username.trim();
+        String name = username.trim();
         for (StoredUser u : users().values()) {
             if (u == null || u.getProfile() == null || u.getProfile().getUsername() == null) continue;
-            if (u.getProfile().getUsername().trim().equalsIgnoreCase(nome)) return true;
+            if (u.getProfile().getUsername().trim().equalsIgnoreCase(name)) return true;
         }
         return false;
     }
@@ -95,7 +95,7 @@ public class UserAuthRepository extends Repository implements AuthenticationInte
      * @return il profilo aggiornato, oppure null se l'utente non esiste
      */
 
-    public Utente updateProfile(String email, String bio, List<Tag> tags) {
+    public User updateProfile(String email, String bio, List<Tag> tags) {
         return DatabaseCore.callInTransaction(() -> updateProfileWithoutCommit(email, bio, tags));
     }
 
@@ -103,18 +103,18 @@ public class UserAuthRepository extends Repository implements AuthenticationInte
      * Aggiorna biografia e tag senza eseguire il commit.
      * Deve essere chiamato all'interno di una transazione.
      */
-    Utente updateProfileWithoutCommit(String email, String bio, List<Tag> tags) {
-        StoredUser storedUser = trovaPerEmail(email);
+    User updateProfileWithoutCommit(String email, String bio, List<Tag> tags) {
+        StoredUser storedUser = findByEmail(email);
 
         if (storedUser == null || storedUser.getProfile() == null) {
             return null;
         }
 
-        Utente profile = storedUser.getProfile();
+        User profile = storedUser.getProfile();
         profile.setBio(bio);
         profile.replaceTag(tags);
 
-        users().put(normalizzaEmail(email), storedUser);
+        users().put(normalizeEmail(email), storedUser);
         return profile;
     }
 
@@ -128,16 +128,16 @@ public class UserAuthRepository extends Repository implements AuthenticationInte
      */
     public String setPhoto(String email, String fileName) {
         return DatabaseCore.callInTransaction(() -> {
-            StoredUser storedUser = trovaPerEmail(email);
+            StoredUser storedUser = findByEmail(email);
             if (storedUser == null || storedUser.getProfile() == null) {
                 return null;
             }
 
-            Utente profile = storedUser.getProfile();
-            String oldPhoto = profile.getFoto();
-            profile.setFoto(fileName);
+            User profile = storedUser.getProfile();
+            String oldPhoto = profile.getPhoto();
+            profile.setPhoto(fileName);
 
-            users().put(normalizzaEmail(email), storedUser);
+            users().put(normalizeEmail(email), storedUser);
             return oldPhoto;
         });
     }
@@ -150,16 +150,16 @@ public class UserAuthRepository extends Repository implements AuthenticationInte
      */
     public String removePhoto(String email) {
         return DatabaseCore.callInTransaction(() -> {
-            StoredUser storedUser = trovaPerEmail(email);
+            StoredUser storedUser = findByEmail(email);
             if (storedUser == null || storedUser.getProfile() == null) {
                 return null;
             }
 
-            Utente profile = storedUser.getProfile();
-            String oldPhoto = profile.getFoto();
-            profile.setFoto(null);
+            User profile = storedUser.getProfile();
+            String oldPhoto = profile.getPhoto();
+            profile.setPhoto(null);
 
-            users().put(normalizzaEmail(email), storedUser);
+            users().put(normalizeEmail(email), storedUser);
             return oldPhoto;
         });
     }
@@ -167,17 +167,17 @@ public class UserAuthRepository extends Repository implements AuthenticationInte
     /**
      * {@inheritDoc}
      */
-    public void aggiornaPrimoAccesso(String email, boolean primoAccesso) throws AuthException {
+    public void updateFirstAccess(String email, boolean firstAccess) throws AuthException {
 
         DatabaseCore.callInTransaction(() -> {
-            StoredUser rawUser = trovaPerEmail(email);
+            StoredUser rawUser = findByEmail(email);
 
             if (rawUser == null) {
                 throw new AuthException(AuthError.NOT_AUTHENTICATED);
             }
 
-            rawUser.getProfile().setPrimoAccesso(primoAccesso);
-            users().put(normalizzaEmail(email), rawUser);
+            rawUser.getProfile().setFirstAccess(firstAccess);
+            users().put(normalizeEmail(email), rawUser);
 
             return null;
         });

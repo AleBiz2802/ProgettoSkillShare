@@ -4,7 +4,7 @@ import it.unibo.DatabaseCore;
 import it.unibo.profile.AuthError;
 import it.unibo.profile.AuthException;
 import it.unibo.profile.AuthenticationInterface;
-import it.unibo.profile.Utente;
+import it.unibo.profile.User;
 import it.unibo.skill.Tag;
 import it.unibo.skill.TagException;
 import it.unibo.skill.TagRepository;
@@ -63,7 +63,7 @@ public class AdvManager {
     public Advert publish(Advert advert, String email) throws AuthException, AdvException {
 
         return DatabaseCore.<Advert, AuthException, AdvException>callInTransaction(() -> {
-            Utente author = users.requireProfile(email);
+            User author = users.requireProfile(email);
 
             List<Tag> authorTags = author.getTag();
             if (authorTags == null || authorTags.isEmpty()) {
@@ -129,7 +129,7 @@ public class AdvManager {
      * @throws AdvException  con  {@link AdvError#ADVERT_NOT_AVAILABLE}
      * @implNote la email dell'utente viene preso dalla sessione in AdvserviceImpl e passata aquesto metodo
      */
-    private Advert getOwnedAdvert(String id, Utente user) throws AdvException, AuthException {
+    private Advert getOwnedAdvert(String id, User user) throws AdvException, AuthException {
 
         Advert advert = adverts.searchAdvertById(id);
 
@@ -152,7 +152,7 @@ public class AdvManager {
      */
     public Advert getMyAdvert(String id, String email) throws AuthException, AdvException {
 
-        Utente user = users.requireProfile(email);
+        User user = users.requireProfile(email);
         return getOwnedAdvert(id, user);
     }
 
@@ -172,7 +172,7 @@ public class AdvManager {
     public Advert modify(String id, String email, Advert updatedAdvert) throws AdvException, AuthException {
 
         return DatabaseCore.<Advert, AuthException, AdvException>callInTransaction(() -> {
-            Utente author = users.requireProfile(email);
+            User author = users.requireProfile(email);
 
             Advert original = getOwnedAdvert(id, author);
 

@@ -29,53 +29,38 @@ public class PhotoUploadServletTest {
 
     private HttpServletRequest req;
     private HttpServletResponse resp;
-    private HttpSession session;
-    private Part part;
+	private Part part;
 
-    private Utente loggedUser;
-    private StringWriter responseBody;
+	private StringWriter responseBody;
 
-    private ServletConfig servletConfig;
-    private ServletContext servletContext;
-
-    @BeforeEach
+	@BeforeEach
     void setUp() throws Exception {
-
         storage = mock(PhotoStorage.class);
         manager = mock(PersonalizationManager.class);
         userRepository = mock(UserAuthRepository.class);
 
         req = mock(HttpServletRequest.class);
         resp = mock(HttpServletResponse.class);
-        session = mock(HttpSession.class);
+		HttpSession session = mock(HttpSession.class);
         part = mock(Part.class);
-
-        servletConfig = mock(ServletConfig.class);
-        servletContext = mock(ServletContext.class);
+		ServletConfig servletConfig = mock(ServletConfig.class);
+		ServletContext servletContext = mock(ServletContext.class);
 
         when(servletConfig.getServletContext()).thenReturn(servletContext);
 
         servlet = new PhotoUploadServlet(storage, manager, userRepository);
-
         servlet.init(servletConfig);
 
-        loggedUser = new Utente(EMAIL);
-        loggedUser.setFoto("old-photo.jpg");
+		User loggedUser = new User(EMAIL);
+        loggedUser.setPhoto("old-photo.jpg");
 
         when(req.getSession(false)).thenReturn(session);
-
         when(session.getAttribute("user")).thenReturn(EMAIL);
-
         when(userRepository.getProfile(EMAIL)).thenReturn(loggedUser);
-
-        when(req.getPart("foto")).thenReturn(part);
-
+        when(req.getPart("photo")).thenReturn(part);
         when(part.getSize()).thenReturn(100L);
-
         when(part.getInputStream()).thenReturn(new ByteArrayInputStream(new byte[]{1, 2, 3}));
-
         responseBody = new StringWriter();
-
         when(resp.getWriter()).thenReturn(new PrintWriter(responseBody));
     }
 
@@ -114,7 +99,7 @@ public class PhotoUploadServletTest {
     @Test
     void upload_withoutFile_returns400() throws Exception {
 
-        when(req.getPart("foto")).thenReturn(null);
+        when(req.getPart("photo")).thenReturn(null);
 
         servlet.doPost(req, resp);
 

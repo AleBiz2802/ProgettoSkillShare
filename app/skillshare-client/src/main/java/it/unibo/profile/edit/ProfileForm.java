@@ -23,7 +23,7 @@ import it.unibo.profile.ProfileError;
 import it.unibo.profile.ProfileException;
 import it.unibo.profile.ProfileAvatar;
 import it.unibo.profile.ProfileValidator;
-import it.unibo.profile.Utente;
+import it.unibo.profile.User;
 import it.unibo.skill.Tag;
 import it.unibo.skill.TagException;
 import it.unibo.skill.TagSection;
@@ -48,8 +48,7 @@ public class ProfileForm extends Composite implements HasChanges{
 	static{
 		StyleInjector.inject(ProfileFormResources.INSTANCE.css().getText());
 	}
-
-	private final Utente user;
+	private final User user;
 	private final Route successRoute;
 	private final PersonalizationServiceAsync personalizationService = GWT.create(PersonalizationService.class);
 	private TextArea bioField;
@@ -89,7 +88,7 @@ public class ProfileForm extends Composite implements HasChanges{
 	 * @param successRoute   La route a cui verra' ridiretto l'utente una volta salvate le modifiche.
 	 */
 
-	public ProfileForm(Utente user, String title, String description, String exitButtonText, Route exitRoute, Route successRoute){
+	public ProfileForm(User user, String title, String description, String exitButtonText, Route exitRoute, Route successRoute){
 		this.user = user;
 		this.successRoute = successRoute;
 		FlowPanel mainPanel = new FlowPanel();
@@ -117,7 +116,7 @@ public class ProfileForm extends Composite implements HasChanges{
 		bioField.addKeyUpHandler(event -> validateBiography());
 		bioField.addValueChangeHandler(event -> validateBiography());
 
-		this.hasInitialPhoto = user.getFoto() != null && !user.getFoto().isEmpty();
+		this.hasInitialPhoto = user.getPhoto() != null && !user.getPhoto().isEmpty();
 		this.photoPreview = new ProfileAvatar();
 		this.photoPreview.addStyleName("profile-form-avatar");
 		this.photoPreview.setAction("Scegli una foto", () -> photoUpload.getElement().<InputElement>cast().click());
@@ -421,7 +420,7 @@ public class ProfileForm extends Composite implements HasChanges{
 				new ArrayList<>(tagSection.getValue()),
 				new AsyncCallback<>(){
 					@Override
-					public void onSuccess(Utente updatedUser){
+					public void onSuccess(User updatedUser){
 						saveSucceeded();
 					}
 					@Override
@@ -443,7 +442,7 @@ public class ProfileForm extends Composite implements HasChanges{
 		personalizationService.removePhoto(
 				new AsyncCallback<>(){
 					@Override
-					public void onSuccess(Utente updatedUser){
+					public void onSuccess(User updatedUser){
 						photoSaved = true;
 						updatePhotoControls();
 						saveProfileDataIfNeeded();

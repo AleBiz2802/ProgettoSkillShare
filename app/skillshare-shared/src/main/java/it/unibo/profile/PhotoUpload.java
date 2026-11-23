@@ -9,7 +9,7 @@ package it.unibo.profile;
  */
 public final class PhotoUpload {
     /** Nome del campo del modulo che contiene il file. */
-    public static final String FIELD_NAME = "foto";
+    public static final String FIELD_NAME = "photo";
     /** Dimensione massima accettata per l'immagine, in byte. */
     public static final int MAX_BYTES = 10 * 1024 * 1024;
     /** Risposta del server a un caricamento riuscito. */

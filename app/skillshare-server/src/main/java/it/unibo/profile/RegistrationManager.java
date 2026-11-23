@@ -32,7 +32,7 @@ public class RegistrationManager {
      *     <li>{@link AuthError#EMAIL_ALREADY_USED} se l'email è già registrata</li>
      * </ul>
      */
-    public Utente registra(String email, String password, String username)
+    public User register(String email, String password, String username)
             throws AuthException {
 
         if (!CredentialValidator.isValidEmail(email))
@@ -45,18 +45,18 @@ public class RegistrationManager {
             throw new AuthException(AuthError.INVALID_PASSWORD);
 
         String passwordHash = PasswordHasher.hash(password.toCharArray());
-        Utente profilo = new Utente(email);
-        profilo.setUsername(username);
-        StoredUser storedUser = new StoredUser(profilo, passwordHash);
+        User profile = new User(email);
+        profile.setUsername(username);
+        StoredUser storedUser = new StoredUser(profile, passwordHash);
 
         synchronized (DatabaseCore.class) {
-            if (executor.usernameEsistente(username))
+            if (executor.usernameExists(username))
                 throw new AuthException(AuthError.USERNAME_ALREADY_USED);
 
-            if (!executor.salva(storedUser))
+            if (!executor.save(storedUser))
                 throw new AuthException(AuthError.EMAIL_ALREADY_USED);
 
-            return executor.trovaPerEmail(email).getProfile();
+            return executor.findByEmail(email).getProfile();
         }
     }
 }
