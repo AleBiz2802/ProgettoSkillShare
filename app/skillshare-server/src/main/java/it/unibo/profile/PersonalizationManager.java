@@ -60,9 +60,7 @@ public class PersonalizationManager{
 		ProfileError bioError = ProfileValidator.validateBio(bio);
 		if (bioError != null) throw new ProfileException(bioError);
 
-		List<Tag> tagsToCheck;
-		if (tags == null) tagsToCheck = List.of();
-		else tagsToCheck = tags;
+        List<Tag> tagsToCheck = tags == null ? List.of() : tags;
 
 		for (Tag tag : tagsToCheck){
 			if (tag == null) throw new TagException(TagError.TOO_SHORT);
@@ -82,17 +80,50 @@ public class PersonalizationManager{
 				throw new TagException(TagError.USED_IN_ANNOUNCEMENT);
 		}
 
-		return DatabaseCore.<User, TagException, AuthException> callInTransaction(() -> {
+		return DatabaseCore.<Utente, TagException, AuthException>callInTransaction(() -> {
+
+			Utente profile = userRepository.getProfile(email);
+
+			if (profile == null) {
+				throw new AuthException(AuthError.NOT_AUTHENTICATED);
+			}
+
+			List<Tag> originalTags = profile.getTag();
+
+			if (originalTags == null) {
+				originalTags = List.of();
+			}
+
+			for (Tag originalTag : originalTags) {
+
+				boolean stillPresent = tagsToCheck.stream().anyMatch(tag -> TagValidator.areEquivalent(originalTag.getName(), tag.getName()));
+
+				if (!stillPresent && !getAdvertsUsingTag(originalTag, profile.getUsername()).isEmpty()) {
+
+					throw new TagException(TagError.USED_IN_ANNOUNCEMENT);
+				}
+			}
+
 			List<Tag> savedTags = new ArrayList<>();
-			for (Tag tag : tagsToCheck){
+
+			for (Tag tag : tagsToCheck) {
 				savedTags.add(tagRepository.findOrCreateWithoutCommit(tag.getName()));
 			}
-			User updated = userRepository.updateProfileWithoutCommit(email, bio, savedTags);
-			if (updated == null) throw new AuthException(AuthError.NOT_AUTHENTICATED);
+
+			Utente updated = userRepository.updateProfileWithoutCommit(email, bio, savedTags);
+
+			if (updated == null) {
+				throw new AuthException(AuthError.NOT_AUTHENTICATED);
+			}
+
 			return updated;
 		});
-
-	}
+        List<Tag> savedTags = new ArrayList<>();
+        for (Tag tag : tagsToCheck) {
+            savedTags.add(tagRepository.findOrCreate(tag.getName()));
+        }
+        return userRepository.updateProfile(email, bio, savedTags);
+    }
 
 	/**
 	 * Restituisce gli id degli annunci di un utente che utilizzano il tag.

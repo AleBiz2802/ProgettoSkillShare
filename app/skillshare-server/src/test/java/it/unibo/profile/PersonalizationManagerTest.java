@@ -1,5 +1,6 @@
 package it.unibo.profile;
 
+import it.unibo.DatabaseCore;
 import it.unibo.adv.AdvRepository;
 import it.unibo.adv.Advert;
 import it.unibo.skill.Tag;
@@ -15,6 +16,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 public class PersonalizationManagerTest {
@@ -96,7 +98,7 @@ public class PersonalizationManagerTest {
 
         assertEquals(ProfileError.BIO_TOO_LONG, exception.getError());
 
-        verify(userRepository, never()).updateProfile(anyString(), anyString(), anyList());
+        verify(userRepository, never()).updateProfileWithoutCommit(anyString(), anyString(), anyList());
 
         verifyNoInteractions(tagRepository);
     }
@@ -165,7 +167,7 @@ public class PersonalizationManagerTest {
 
         verifyNoInteractions(tagRepository);
 
-        verify(userRepository, never()).updateProfile(anyString(), anyString(), anyList());
+        verify(userRepository, never()).updateProfileWithoutCommit(anyString(), anyString(), anyList());
     }
 
     /**
@@ -185,90 +187,114 @@ public class PersonalizationManagerTest {
 
         verifyNoInteractions(tagRepository);
 
-        verify(userRepository, never()).updateProfile(anyString(), anyString(), anyList());
+        verify(userRepository, never()).updateProfileWithoutCommit(anyString(), anyString(), anyList());
     }
 
     @Test
-    void getAdvertsUsingTag_tagUsed_returnsAdvertIds() {
+    void getAdvertsUsingTag_tagUsed_returnsAdvertIds() throws Exception {
+
         Tag tag = new Tag("Java");
 
-        Advert first = new Advert();
-        first.setId("adv-1");
+        Advert adv1 = new Advert();
+        adv1.setId("adv-1");
 
-        Advert second = new Advert();
-        second.setId("adv-2");
+        Advert adv2 = new Advert();
+        adv2.setId("adv-2");
 
-        when(advRepository.getAdvertsUsingTag(tag, "Mario")).thenReturn(List.of(first, second));
+        when(advRepository.getAdvertsUsingTag(tag, "Mario")).thenReturn(List.of(adv1, adv2));
 
         List<String> result = personalizationManager.getAdvertsUsingTag(tag, "Mario");
+
+        verify(advRepository).getAdvertsUsingTag(tag, "Mario");
 
         assertEquals(List.of("adv-1", "adv-2"), result);
     }
 
     @Test
-    void getAdvertsUsingTag_tagNotUsed_returnsEmptyList() {
+    void getAdvertsUsingTag_tagNotUsed_returnsEmptyList() throws Exception {
+
         Tag tag = new Tag("Python");
 
         when(advRepository.getAdvertsUsingTag(tag, "Mario")).thenReturn(List.of());
 
-        assertTrue(personalizationManager.getAdvertsUsingTag(tag, "Mario").isEmpty());
+        List<String> result = personalizationManager.getAdvertsUsingTag(tag, "Mario");
+
+        assertTrue(result.isEmpty());
+
+        verify(advRepository).getAdvertsUsingTag(tag, "Mario");
     }
 
     @Test
     void updateProfile_removeUnusedTag_success() throws Exception {
         User user = new User(EMAIL);
         user.setUsername("Mario");
+
         user.replaceTag(List.of(new Tag("Java"), new Tag("Python")));
 
         Tag javaSaved = new Tag("Java");
 
         when(userRepository.getProfile(EMAIL)).thenReturn(user);
-        when(advRepository.getAdvertsUsingTag(any(Tag.class), eq("Mario"))).thenReturn(List.of());
-        when(tagRepository.findOrCreateWithoutCommit("Java")).thenReturn(javaSaved);
-        when(userRepository.updateProfileWithoutCommit(EMAIL, "Bio", List.of(javaSaved))).thenReturn(user);
 
-        User result = personalizationManager.updateProfile(EMAIL, "Bio", List.of(new Tag("Java")));
+        when(advRepository.getAdvertsUsingTag(any(Tag.class), eq("Mario"))).thenReturn(List.of());
+
+        when(tagRepository.findOrCreateWithoutCommit("Java")).thenReturn(javaSaved);
+
+        when(userRepository.updateProfileWithoutCommit(eq(EMAIL), eq("Bio aggiornata"), anyList())).thenReturn(user);
+
+		User result = personalizationManager.updateProfile(EMAIL, "Bio aggiornata", List.of(new Tag("Java")));
 
         assertSame(user, result);
+
+        verify(userRepository).updateProfileWithoutCommit(EMAIL, "Bio aggiornata", List.of(javaSaved));
+
         verify(advRepository).getAdvertsUsingTag(any(Tag.class), eq("Mario"));
-        verify(userRepository).updateProfileWithoutCommit(EMAIL, "Bio", List.of(javaSaved));
     }
 
     @Test
-    void updateProfile_removeUsedTag_throwsTagException() {
-        User user = new User(EMAIL);
+    void updateProfile_removeUsedTag_throwsTagException() throws Exception {
+
+		User user = new User(EMAIL);
         user.setUsername("Mario");
+
         user.replaceTag(List.of(new Tag("Java"), new Tag("Python")));
+
+        when(userRepository.getProfile(EMAIL)).thenReturn(user);
 
         Advert advert = new Advert();
         advert.setId("adv-1");
 
-        when(userRepository.getProfile(EMAIL)).thenReturn(user);
         when(advRepository.getAdvertsUsingTag(any(Tag.class), eq("Mario"))).thenReturn(List.of(advert));
 
-        TagException exception = assertThrows(TagException.class,
-                () -> personalizationManager.updateProfile(EMAIL, "Bio", List.of(new Tag("Java"))));
+        TagException exception = assertThrows(TagException.class, () -> personalizationManager.updateProfile(EMAIL, "Bio aggiornata", List.of(new Tag("Java"))));
 
         assertEquals(TagError.USED_IN_ANNOUNCEMENT, exception.getError());
+
         verify(userRepository, never()).updateProfileWithoutCommit(anyString(), anyString(), anyList());
+
         verifyNoInteractions(tagRepository);
     }
 
     @Test
-    void updateProfile_nullTagsWithUsedTag_throwsTagException() {
+    void updateProfile_nullTags_checksRemovedTags() throws Exception {
+
         User user = new User(EMAIL);
         user.setUsername("Mario");
+
         user.replaceTag(List.of(new Tag("Java")));
+
+        when(userRepository.getProfile(EMAIL)).thenReturn(user);
 
         Advert advert = new Advert();
         advert.setId("adv-1");
 
-        when(userRepository.getProfile(EMAIL)).thenReturn(user);
         when(advRepository.getAdvertsUsingTag(any(Tag.class), eq("Mario"))).thenReturn(List.of(advert));
 
-        TagException exception = assertThrows(TagException.class,
-                () -> personalizationManager.updateProfile(EMAIL, "Bio", null));
+        TagException exception = assertThrows(TagException.class, () -> personalizationManager.updateProfile(EMAIL, "Bio", null));
 
         assertEquals(TagError.USED_IN_ANNOUNCEMENT, exception.getError());
+
+        verify(userRepository, never()).updateProfileWithoutCommit(anyString(), anyString(), anyList());
+
+        verifyNoInteractions(tagRepository);
     }
 }
