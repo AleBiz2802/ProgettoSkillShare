@@ -78,16 +78,27 @@ public class AdvManager{
 	}
 
 	/**
-	 * Salva l'annuncio e crea nel catalogo i tag della controprestazione, in un'unica transazione.
+	 * Crea nel catalogo i tag della controprestazione e salva l'annuncio.
 	 * @param advert annuncio già validato e normalizzato
 	 * @return l'annuncio salvato
+	 * @implSpec Va chiamato dentro una <b>transazione</b>: i due salvataggi vanno confermati o annullati insieme.
 	 */
 	private Advert persist(Advert advert){
-		return transactions.call(() -> {
-			addRequestedTags(advert.getRequestedSkills());
-			adverts.saveAdvert(advert);
+		addRequestedTags(advert.getRequestedSkills());
+		adverts.saveAdvert(advert);
+		return advert;
+	}
 
-			return advert;
+	/**
+	 * Rimuove un annuncio.
+	 * @param advertId l'id dell'annuncio da rimuovere
+	 * @implNote La rimozione avviene in una <b>transazione</b>: se fallisce l'annuncio non viene rimosso.
+	 */
+	public void removeAdvert(String advertId){
+		Advert advert = adverts.searchAdvertById(advertId);
+		transactions.call(() -> {
+			adverts.removeAdvert(advert);
+			return null;
 		});
 	}
 
@@ -99,18 +110,20 @@ public class AdvManager{
 	 * @throws AuthException con {@link AuthError#NOT_AUTHENTICATED} se l'email è {@code null} o l'utente non esiste
 	 * @throws AdvException  con {@link AdvError#NO_PROFILE_TAGS} se il profilo non ha tag, <br>
 	 *                       oppure con l'elenco di tutti gli errori riscontrati se l'annuncio non è conforme
-	 * @implNote Con la pubblicazione rifiutata non viene salvato né l'annuncio né alcun tag.
+	 * @implNote Lettura del profilo, validazione e salvataggio avvengono nella stessa transazione <br>
+	 * Con la pubblicazione rifiutata non viene salvato né l'annuncio né alcun tag.
 	 */
-
 	public Advert publish(Advert advert, String email) throws AuthException, AdvException{
-		User author = users.requireProfile(email);
-		Advert compliantAdvert = validateAndNormalize(advert, author);
+		return transactions.<Advert, AuthException, AdvException> call(() -> {
+			User author = users.requireProfile(email);
+			Advert compliantAdvert = validateAndNormalize(advert, author);
 
-		compliantAdvert.setId(UUID.randomUUID().toString());
-		compliantAdvert.setAuthor(author.getUsername());
-		compliantAdvert.setPublicationDate(new Date());
+			compliantAdvert.setId(UUID.randomUUID().toString());
+			compliantAdvert.setAuthor(author.getUsername());
+			compliantAdvert.setPublicationDate(new Date());
 
-		return persist(compliantAdvert);
+			return persist(compliantAdvert);
+		});
 	}
 
 	/**
@@ -123,19 +136,10 @@ public class AdvManager{
 		return adverts.getAdvertsByAuthor(users.requireProfile(email).getUsername());
 	}
 
-	public void removeAdvert(String advertId){
-		Advert advert = adverts.searchAdvertById(advertId);
-		transactions.call(() -> {
-			adverts.removeAdvert(advert);
-			return null;
-		});
-	}
-
 	/**
 	 * Verifica che il proprietario dell'annuncio da modificare e la utente che sta cercando di fare la modifica siano coerenti
 	 * @param id    l'id dell'annuncio
 	 * @return l'annuncio da modificare
-	 * @throws AuthException con {@link AuthError#NOT_AUTHENTICATED}
 	 * @throws AdvException  con  {@link AdvError#ADVERT_NOT_AVAILABLE}
 	 * @implNote la email dell'utente viene preso dalla sessione in AdvserviceImpl e passata aquesto metodo
 	 */
@@ -168,18 +172,20 @@ public class AdvManager{
 	 * @return l'annuncio da modificare
 	 * @throws AuthException con {@link AuthError#NOT_AUTHENTICATED}
 	 * @throws AdvException  con {@link AdvError#ADVERT_NOT_AVAILABLE} o errori realtivi ai campi dell'advert
-	 * @implNote l'email viene recuperata dalla sessione
+	 * @implNote l'email viene recuperata dalla sessione <br>
+	 * Lettura del profilo e dell'annuncio, validazione e salvataggio avvengono nella stessa <b>transazione</b>.
 	 */
-
 	public Advert modify(String id, String email, Advert updatedAdvert) throws AdvException, AuthException{
-		User author = users.requireProfile(email);
-		Advert original = getOwnedAdvert(id, author);
-		Advert modifiedAdvert = validateAndNormalize(updatedAdvert, author);
+		return transactions.<Advert, AuthException, AdvException> call(() -> {
+			User author = users.requireProfile(email);
+			Advert original = getOwnedAdvert(id, author);
+			Advert modifiedAdvert = validateAndNormalize(updatedAdvert, author);
 
-		modifiedAdvert.setId(original.getId());
-		modifiedAdvert.setAuthor(original.getAuthor());
-		modifiedAdvert.setPublicationDate(original.getPublicationDate());
+			modifiedAdvert.setId(original.getId());
+			modifiedAdvert.setAuthor(original.getAuthor());
+			modifiedAdvert.setPublicationDate(original.getPublicationDate());
 
-		return persist(modifiedAdvert);
+			return persist(modifiedAdvert);
+		});
 	}
 }

@@ -55,11 +55,13 @@ public class PersonalizationManager{
 	 * @throws AuthException    se l'utente non esiste
 	 * @throws ProfileException se i dati del profilo non sono validi
 	 * @throws TagException     se uno dei tag non è valido oppure si rimuove un tag usato in un annuncio dell'utente
-	 * @implNote Verifiche e validazioni precedono la transazione (in cui su creano i tag nuovi nel catalogo
-	 * e si aggiorna il profilo); <br> se l'aggiornamento fallisce non resta alcun tag nuovo
+	 * @implNote I controlli sul formato precedono la transazione. <br>
+	 * Nella transazione vengono letti profilo e annunci per verificare i tag rimossi, si creano i tag nuovi nel catalogo
+	 * e si aggiorna il profilo. <br>
+	 * Se l'aggiornamento fallisce non resta alcun tag nuovo
 	 */
 	public User updateProfile(String email, String bio, List<Tag> tags) throws AuthException, ProfileException, TagException{
-		User profile = userRepository.requireProfile(email);
+		userRepository.requireProfile(email);
 		ProfileError bioError = ProfileValidator.validateBio(bio);
 		if (bioError != null) throw new ProfileException(bioError);
 
@@ -76,16 +78,17 @@ public class PersonalizationManager{
 					throw new ProfileException(ProfileError.DUPLICATE_TAGS);
 			}
 		}
-		List<Tag> originalTags = profile.getTag();
-		if (originalTags == null) originalTags = List.of();
-
-		for (Tag originalTag : originalTags){
-			boolean stillPresent = tagsToCheck.stream().anyMatch(tag -> TagValidator.areEquivalent(originalTag.getName(), tag.getName()));
-
-			if (!stillPresent && !getAdvertsUsingTag(originalTag, profile.getUsername()).isEmpty())
-				throw new TagException(TagError.USED_IN_ANNOUNCEMENT);
-		}
 		return transactions.<User, TagException, AuthException> call(() -> {
+			User profile = userRepository.requireProfile(email);
+			List<Tag> originalTags = profile.getTag();
+			if (originalTags == null) originalTags = List.of();
+
+			for (Tag originalTag : originalTags){
+				boolean stillPresent = tagsToCheck.stream().anyMatch(tag -> TagValidator.areEquivalent(originalTag.getName(), tag.getName()));
+
+				if (!stillPresent && !getAdvertsUsingTag(originalTag, profile.getUsername()).isEmpty())
+					throw new TagException(TagError.USED_IN_ANNOUNCEMENT);
+			}
 			List<Tag> savedTags = new ArrayList<>();
 			for (Tag tag : tagsToCheck){
 				savedTags.add(tagRepository.findOrCreate(tag.getName()));

@@ -76,6 +76,12 @@ class AdvManagerTest {
         return advert;
     }
 
+    // Il manager può annullare la transazione: l'annuncio di partenza va confermato prima
+    private void commitAdvert(Advert advert) {
+        adverts.saveAdvert(advert);
+        DatabaseCore.commit();
+    }
+
     private static Advert storedAdvert(String id, String author, Date publicationDate) {
         Advert advert = compliantAdvert();
         advert.setId(id);
@@ -178,16 +184,16 @@ class AdvManagerTest {
 
     @Test
     void getUserAdverts_userWithAdverts_returnsOnlyHisAdvertsFromMostRecent() throws Exception {
-        adverts.saveAdvert(storedAdvert("old", USERNAME, new Date(1000)));
-        adverts.saveAdvert(storedAdvert("new", USERNAME, new Date(3000)));
-        adverts.saveAdvert(storedAdvert("middle", USERNAME, new Date(2000)));
-        adverts.saveAdvert(storedAdvert("other", "altroAutore", new Date(4000)));
+        commitAdvert(storedAdvert("old", USERNAME, new Date(1000)));
+        commitAdvert(storedAdvert("new", USERNAME, new Date(3000)));
+        commitAdvert(storedAdvert("middle", USERNAME, new Date(2000)));
+        commitAdvert(storedAdvert("other", "altroAutore", new Date(4000)));
         assertEquals(List.of("new", "middle", "old"), manager.getUserAdverts(MAIL).stream().map(Advert::getId).toList());
     }
 
     @Test
     void getUserAdverts_userWithoutAdverts_returnsEmptyList() throws Exception {
-        adverts.saveAdvert(storedAdvert("other", "altroAutore", new Date(1000)));
+        commitAdvert(storedAdvert("other", "altroAutore", new Date(1000)));
         assertTrue(manager.getUserAdverts(MAIL).isEmpty());
     }
 
@@ -203,8 +209,8 @@ class AdvManagerTest {
     }
     @Test
     void removeAdvertConfirmedTest() throws Exception {
-        adverts.saveAdvert(storedAdvert("toRemove", USERNAME, new Date(1000)));
-        adverts.saveAdvert(storedAdvert("toKeep", USERNAME, new Date(2000)));
+        commitAdvert(storedAdvert("toRemove", USERNAME, new Date(1000)));
+        commitAdvert(storedAdvert("toKeep", USERNAME, new Date(2000)));
 
         manager.removeAdvert("toRemove");
 
@@ -218,7 +224,7 @@ class AdvManagerTest {
     @Test
     void modify_validAdvert_preservesOriginalMetadata() throws Exception {
         Date publicationDate = new Date(1000);
-        adverts.saveAdvert(storedAdvert("adv-1", USERNAME, publicationDate));
+        commitAdvert(storedAdvert("adv-1", USERNAME, publicationDate));
 
         Advert updated = compliantAdvert();
         updated.setTitle("  Nuovo   titolo ");
@@ -240,7 +246,7 @@ class AdvManagerTest {
 
     @Test
     void modify_invalidAdvert_doesNotModifyDatabase() {
-        adverts.saveAdvert(storedAdvert("adv-1", USERNAME, new Date(1000)));
+        commitAdvert(storedAdvert("adv-1", USERNAME, new Date(1000)));
 
         Advert updated = compliantAdvert();
         updated.setTitle("   ");
@@ -277,8 +283,7 @@ class AdvManagerTest {
 
     @Test
     void modify_saveFailure_leavesAdvertAndTagCatalogUnchanged() {
-        adverts.saveAdvert(storedAdvert("adv-1", USERNAME, new Date(1000)));
-        DatabaseCore.commit();
+        commitAdvert(storedAdvert("adv-1", USERNAME, new Date(1000)));
 
         AdvManager failingManager = new AdvManager(new FailingAdvRepository(), users, catalog, new DatabaseTransactionRunner());
 
@@ -294,7 +299,7 @@ class AdvManagerTest {
 
     @Test
     void getMyAdvert_ownedAdvert_returnsAdvert() throws Exception {
-        adverts.saveAdvert(storedAdvert("adv-1", USERNAME, new Date(1000)));
+        commitAdvert(storedAdvert("adv-1", USERNAME, new Date(1000)));
 
         Advert result = manager.getMyAdvert("adv-1", MAIL);
 
@@ -312,7 +317,7 @@ class AdvManagerTest {
 
     @Test
     void getMyAdvert_otherUserAdvert_throwsAdvException(){
-        adverts.saveAdvert(storedAdvert("adv-1", "altroUtente", new Date(1000)));
+        commitAdvert(storedAdvert("adv-1", "altroUtente", new Date(1000)));
 
         AdvException thrown = assertThrows(AdvException.class, () -> manager.getMyAdvert("adv-1", MAIL));
 
@@ -329,7 +334,7 @@ class AdvManagerTest {
     @Test
     void modify_nullAdvert_throwsAdvExceptionAndDoesNotModifyDatabase(){
 
-        adverts.saveAdvert(storedAdvert("adv-1", USERNAME, new Date(1000)));
+        commitAdvert(storedAdvert("adv-1", USERNAME, new Date(1000)));
 
         AdvException thrown = assertThrows(AdvException.class, () -> manager.modify("adv-1", MAIL, null));
 
@@ -337,5 +342,4 @@ class AdvManagerTest {
 
         assertEquals("Ripetizioni", adverts.searchAdvertById("adv-1").getTitle());
     }
-
 }
