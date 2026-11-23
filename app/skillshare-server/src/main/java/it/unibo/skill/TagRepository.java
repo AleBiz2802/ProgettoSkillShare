@@ -1,7 +1,7 @@
 package it.unibo.skill;
 
+import it.unibo.database.CollectionName;
 import it.unibo.database.DatabaseCore;
-import org.mapdb.Serializer;
 
 import java.util.List;
 import java.util.Map;
@@ -23,7 +23,7 @@ public class TagRepository {
      * @return collezione dei tag
      */
     protected ConcurrentMap<String, Tag> tags() {
-        return DatabaseCore.getDB().hashMap("tags", Serializer.STRING, Serializer.JAVA).createOrOpen();
+        return DatabaseCore.collection(CollectionName.TAGS);
     }
 
     /**

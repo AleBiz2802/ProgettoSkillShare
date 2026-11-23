@@ -1,9 +1,8 @@
 package it.unibo.profile;
 
+import it.unibo.database.CollectionName;
 import it.unibo.database.DatabaseCore;
 import it.unibo.skill.Tag;
-
-import org.mapdb.Serializer;
 
 import java.util.List;
 import java.util.Locale;
@@ -23,7 +22,7 @@ public class UserRepository implements AuthenticationInterface{
 	 * Vi si accede con metodi pubblici dedicati
 	 */
 	protected ConcurrentMap<String, StoredUser> users(){
-		return DatabaseCore.getDB().hashMap("users", Serializer.STRING, Serializer.JAVA).createOrOpen();
+		return DatabaseCore.collection(CollectionName.USERS);
 	}
 
 	/**

@@ -1,10 +1,9 @@
 package it.unibo.adv;
 
+import it.unibo.database.CollectionName;
 import it.unibo.database.DatabaseCore;
 import it.unibo.skill.Tag;
 import it.unibo.skill.TagValidator;
-
-import org.mapdb.Serializer;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -24,7 +23,7 @@ public class AdvRepository implements AdvInterface{
 	 * @implNote L'accesso diretto alla collezione non è consentito fuori dal package. Vi si accede con i metodi pubblici
 	 */
 	protected ConcurrentMap<String, Advert> advs(){
-		return DatabaseCore.getDB().hashMap("adverts", Serializer.STRING, Serializer.JAVA).createOrOpen();
+		return DatabaseCore.collection(CollectionName.ADVERTS);
 	}
 
 	/** {@inheritDoc} */
@@ -56,7 +55,7 @@ public class AdvRepository implements AdvInterface{
 	/** {@inheritDoc} */
 	@Override
 	public List<Advert> getAdvertsUsingTag(Tag tag, String username){
-		List<Advert> advertsWithTag = new ArrayList<Advert>();
+		List<Advert> advertsWithTag = new ArrayList<>();
 		if (tag == null || tag.getName() == null){
 			return advertsWithTag;
 		}

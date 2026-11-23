@@ -106,6 +106,24 @@ public class DataBaseCoreTest{
 	}
 
 	@Test
+	void callInTransaction_firstWriteToCollectionRolledBack_collectionStillUsable(){
+		assertThrows(IllegalStateException.class, () -> DatabaseCore.callInTransaction(() -> {
+			DatabaseCore.collection(CollectionName.TAGS).put("key", "value");
+			throw new IllegalStateException("Errore simulato");
+		}));
+		assertTrue(DatabaseCore.collection(CollectionName.TAGS).isEmpty());
+
+		DatabaseCore.collection(CollectionName.TAGS).put("key", "value");
+		assertEquals(1, DatabaseCore.collection(CollectionName.TAGS).size());
+	}
+
+	@Test
+	void getDB_afterStartup_createsEveryCollection(){
+		for (CollectionName collection : CollectionName.values())
+			assertTrue(DatabaseCore.getDB().exists(collection.getName()), collection.getName());
+	}
+
+	@Test
 	void concurrentTransactions_rollbackDoesNotAffectOtherTransaction() throws Exception{
 		values();
 		DatabaseCore.commit();

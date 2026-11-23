@@ -5,6 +5,7 @@ import org.mapdb.DBMaker;
 import org.mapdb.Serializer;
 
 import java.io.File;
+import java.util.concurrent.ConcurrentMap;
 
 /**
  * Gestore centralizzato del database MapDB.
@@ -58,9 +59,8 @@ public class DatabaseCore{
 					} else System.out.println("MAPDB -> Avvio in modalità LOCALE.");
 					newDb = DBMaker.fileDB(dbPath).transactionEnable().closeOnJvmShutdown().make();
 				}
-				newDb.hashMap("adverts", Serializer.STRING, Serializer.JAVA).createOrOpen();
-				newDb.hashMap("tags", Serializer.STRING, Serializer.JAVA).createOrOpen();
-				newDb.hashMap("users", Serializer.STRING, Serializer.JAVA).createOrOpen();
+				for (CollectionName collection : CollectionName.values())
+					createOrOpen(newDb, collection); // Le collezioni vengono create o aperte prima di ogni transazione
 				newDb.commit();
 				db = newDb;        // Rende disponibile il DB solo dopo l'inizializzazione riuscita
 			} catch (RuntimeException | Error e){
@@ -84,6 +84,21 @@ public class DatabaseCore{
 	public static synchronized void commit(){
 		if (db != null && !db.isClosed())
 			db.commit();
+	}
+
+	/**
+	 * Restituisce una collezione del database.
+	 * <p> Il DB viene richiesto a {@link #getDB()} a ogni chiamata. </p>
+	 * @param collection collezione da aprire
+	 * @param <V>        tipo dei valori della collezione
+	 * @return la collezione, indicizzata per chiave testuale
+	 */
+	public static <V> ConcurrentMap<String, V> collection(CollectionName collection){
+		return createOrOpen(getDB(), collection);
+	}
+
+	private static <V> ConcurrentMap<String, V> createOrOpen(DB database, CollectionName collection){
+		return database.hashMap(collection.getName(), Serializer.STRING, Serializer.JAVA).createOrOpen();
 	}
 
 	/** Chiude la connessione al database e libera il file. */
