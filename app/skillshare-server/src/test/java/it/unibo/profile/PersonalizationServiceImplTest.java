@@ -297,7 +297,7 @@ class PersonalizationServiceImplTest {
         user.setUsername("Mario");
 
         when(userRepository.requireProfile(EMAIL)).thenReturn(user);
-        
+
         List<String> advertIds = List.of("adv-1", "adv-2");
 
         when(personalizationManager.getAdvertsUsingTag(tag, "Mario"))

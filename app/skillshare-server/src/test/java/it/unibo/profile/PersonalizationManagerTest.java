@@ -1,5 +1,6 @@
 package it.unibo.profile;
 
+import it.unibo.DatabaseCore;
 import it.unibo.adv.AdvRepository;
 import it.unibo.adv.Advert;
 import it.unibo.skill.Tag;
@@ -7,16 +8,14 @@ import it.unibo.skill.TagError;
 import it.unibo.skill.TagException;
 import it.unibo.skill.TagRepository;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyList;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 public class PersonalizationManagerTest {
@@ -27,15 +26,22 @@ public class PersonalizationManagerTest {
     private UserAuthRepository userRepository;
     private TagRepository tagRepository;
     private AdvRepository advRepository;
-    
 
     @BeforeEach
     void setUp() {
+        DatabaseCore.enableTestMode();
+
         userRepository = mock(UserAuthRepository.class);
         tagRepository = mock(TagRepository.class);
         advRepository = mock(AdvRepository.class);
 
-        personalizationManager = new PersonalizationManager(userRepository, tagRepository,advRepository);
+        personalizationManager = new PersonalizationManager(userRepository, tagRepository, advRepository);
+    }
+
+    @AfterEach
+    void tearDown() {
+        DatabaseCore.close();
+        DatabaseCore.disableTestMode();
     }
 
     /**
@@ -67,13 +73,13 @@ public class PersonalizationManagerTest {
 
         when(userRepository.getProfile(EMAIL)).thenReturn(user);
 
-        when(userRepository.updateProfile(EMAIL, bio, List.of())).thenReturn(user);
+        when(userRepository.updateProfileWithoutCommit(EMAIL, bio, List.of())).thenReturn(user);
 
         Utente result = personalizationManager.updateProfile(EMAIL, bio, List.of());
 
         assertSame(user, result);
 
-        verify(userRepository).updateProfile(EMAIL, bio, List.of());
+        verify(userRepository).updateProfileWithoutCommit(EMAIL, bio, List.of());
     }
 
     /**
@@ -92,7 +98,7 @@ public class PersonalizationManagerTest {
 
         assertEquals(ProfileError.BIO_TOO_LONG, exception.getError());
 
-        verify(userRepository, never()).updateProfile(anyString(), anyString(), anyList());
+        verify(userRepository, never()).updateProfileWithoutCommit(anyString(), anyString(), anyList());
 
         verifyNoInteractions(tagRepository);
     }
@@ -107,13 +113,13 @@ public class PersonalizationManagerTest {
 
         when(userRepository.getProfile(EMAIL)).thenReturn(user);
 
-        when(userRepository.updateProfile(EMAIL, "", List.of())).thenReturn(user);
+        when(userRepository.updateProfileWithoutCommit(EMAIL, "", List.of())).thenReturn(user);
 
         Utente result = personalizationManager.updateProfile(EMAIL, "", List.of());
 
         assertSame(user, result);
 
-        verify(userRepository).updateProfile(EMAIL, "", List.of());
+        verify(userRepository).updateProfileWithoutCommit(EMAIL, "", List.of());
     }
 
     /**
@@ -133,20 +139,20 @@ public class PersonalizationManagerTest {
 
         when(userRepository.getProfile(EMAIL)).thenReturn(user);
 
-        when(tagRepository.findOrCreate("Java")).thenReturn(javaSaved);
+        when(tagRepository.findOrCreateWithoutCommit("Java")).thenReturn(javaSaved);
 
-        when(tagRepository.findOrCreate("Python")).thenReturn(pythonSaved);
+        when(tagRepository.findOrCreateWithoutCommit("Python")).thenReturn(pythonSaved);
 
-        when(userRepository.updateProfile(EMAIL, "Bio", List.of(javaSaved, pythonSaved))).thenReturn(user);
+        when(userRepository.updateProfileWithoutCommit(EMAIL, "Bio", List.of(javaSaved, pythonSaved))).thenReturn(user);
 
         Utente result = personalizationManager.updateProfile(EMAIL, "Bio", List.of(javaInput, pythonInput));
 
         assertSame(user, result);
 
-        verify(tagRepository).findOrCreate("Java");
-        verify(tagRepository).findOrCreate("Python");
+        verify(tagRepository).findOrCreateWithoutCommit("Java");
+        verify(tagRepository).findOrCreateWithoutCommit("Python");
 
-        verify(userRepository).updateProfile(EMAIL, "Bio", List.of(javaSaved, pythonSaved));
+        verify(userRepository).updateProfileWithoutCommit(EMAIL, "Bio", List.of(javaSaved, pythonSaved));
     }
 
     /**
@@ -164,7 +170,7 @@ public class PersonalizationManagerTest {
 
         verifyNoInteractions(tagRepository);
 
-        verify(userRepository, never()).updateProfile(anyString(), anyString(), anyList());
+        verify(userRepository, never()).updateProfileWithoutCommit(anyString(), anyString(), anyList());
     }
 
     /**
@@ -184,14 +190,11 @@ public class PersonalizationManagerTest {
 
         verifyNoInteractions(tagRepository);
 
-        verify(userRepository, never()).updateProfile(anyString(), anyString(), anyList());
+        verify(userRepository, never()).updateProfileWithoutCommit(anyString(), anyString(), anyList());
     }
 
     @Test
     void getAdvertsUsingTag_tagUsed_returnsAdvertIds() throws Exception {
-
-        Utente user = new Utente(EMAIL);
-        user.setUsername("Mario");
 
         Tag tag = new Tag("Java");
 
@@ -201,36 +204,27 @@ public class PersonalizationManagerTest {
         Advert adv2 = new Advert();
         adv2.setId("adv-2");
 
-        when(userRepository.requireProfile(EMAIL)).thenReturn(user);
+        when(advRepository.getAdvertsUsingTag(tag, "Mario")).thenReturn(List.of(adv1, adv2));
 
-        when(advRepository.getAdvertsUsingTag(tag, "Mario"))
-                .thenReturn(List.of(adv1, adv2));
+        List<String> result = personalizationManager.getAdvertsUsingTag(tag, "Mario");
 
-        List<String> result = personalizationManager.getAdvertsUsingTag(tag, EMAIL);
-        
         verify(advRepository).getAdvertsUsingTag(tag, "Mario");
-        assertEquals(List.of("adv-1", "adv-2"), result);
 
+        assertEquals(List.of("adv-1", "adv-2"), result);
     }
 
     @Test
-    void getAdvertsUsingTag_tagNotUsed_returnsEmptyList()
-            throws Exception {
-
-        Utente user = new Utente(EMAIL);
-        user.setUsername("Mario");
+    void getAdvertsUsingTag_tagNotUsed_returnsEmptyList() throws Exception {
 
         Tag tag = new Tag("Python");
 
-        when(userRepository.requireProfile(EMAIL)).thenReturn(user);
+        when(advRepository.getAdvertsUsingTag(tag, "Mario")).thenReturn(List.of());
 
-        when(advRepository.getAdvertsUsingTag(tag, "Mario"))
-                .thenReturn(List.of());
-
-        List<String> result =
-                personalizationManager.getAdvertsUsingTag(tag, EMAIL);
+        List<String> result = personalizationManager.getAdvertsUsingTag(tag, "Mario");
 
         assertTrue(result.isEmpty());
+
+        verify(advRepository).getAdvertsUsingTag(tag, "Mario");
     }
 
     @Test
@@ -238,46 +232,26 @@ public class PersonalizationManagerTest {
 
         Utente user = new Utente(EMAIL);
         user.setUsername("Mario");
-        user.replaceTag(List.of(
-            new Tag("Java"),
-            new Tag("Python")
-        ));
+
+        user.replaceTag(List.of(new Tag("Java"), new Tag("Python")));
 
         Tag javaSaved = new Tag("Java");
 
         when(userRepository.getProfile(EMAIL)).thenReturn(user);
-        when(userRepository.requireProfile(EMAIL)).thenReturn(user);
 
-        when(advRepository.getAdvertsUsingTag(any(Tag.class), eq(user.getUsername())))
-                .thenReturn(List.of());
+        when(advRepository.getAdvertsUsingTag(any(Tag.class), eq("Mario"))).thenReturn(List.of());
 
-        when(tagRepository.findOrCreate("Java")).thenReturn(javaSaved);
+        when(tagRepository.findOrCreateWithoutCommit("Java")).thenReturn(javaSaved);
 
-        when(userRepository.updateProfile(
-                eq(EMAIL),
-                eq("Bio aggiornata"),
-                anyList()
-        )).thenReturn(user);
+        when(userRepository.updateProfileWithoutCommit(eq(EMAIL), eq("Bio aggiornata"), anyList())).thenReturn(user);
 
-        Utente result = personalizationManager.updateProfile(
-            EMAIL,
-            "Bio aggiornata",
-            List.of(new Tag("Java"))
-        );
-        
+        Utente result = personalizationManager.updateProfile(EMAIL, "Bio aggiornata", List.of(new Tag("Java")));
 
         assertSame(user, result);
 
-        verify(userRepository).updateProfile(
-            EMAIL,
-            "Bio aggiornata",
-            List.of(javaSaved)
-        );
+        verify(userRepository).updateProfileWithoutCommit(EMAIL, "Bio aggiornata", List.of(javaSaved));
 
-        verify(advRepository).getAdvertsUsingTag(
-            any(Tag.class),
-            eq("Mario")
-        );
+        verify(advRepository).getAdvertsUsingTag(any(Tag.class), eq("Mario"));
     }
 
     @Test
@@ -285,41 +259,21 @@ public class PersonalizationManagerTest {
 
         Utente user = new Utente(EMAIL);
         user.setUsername("Mario");
-        user.replaceTag(List.of(
-            new Tag("Java"),
-            new Tag("Python")
-        ));
+
+        user.replaceTag(List.of(new Tag("Java"), new Tag("Python")));
 
         when(userRepository.getProfile(EMAIL)).thenReturn(user);
-        when(userRepository.requireProfile(EMAIL)).thenReturn(user);
 
         Advert advert = new Advert();
         advert.setId("adv-1");
 
-        when(advRepository.getAdvertsUsingTag(
-                any(Tag.class),
-                eq(user.getUsername())
-        )).thenReturn(List.of(advert));
+        when(advRepository.getAdvertsUsingTag(any(Tag.class), eq("Mario"))).thenReturn(List.of(advert));
 
-        TagException exception = assertThrows(
-            TagException.class,
-            () -> personalizationManager.updateProfile(
-                EMAIL,
-                "Bio aggiornata",
-                List.of(new Tag("Java"))
-            )
-        );
+        TagException exception = assertThrows(TagException.class, () -> personalizationManager.updateProfile(EMAIL, "Bio aggiornata", List.of(new Tag("Java"))));
 
-        assertEquals(
-            TagError.USED_IN_ANNOUNCEMENT,
-            exception.getError()
-        );
+        assertEquals(TagError.USED_IN_ANNOUNCEMENT, exception.getError());
 
-        verify(userRepository, never()).updateProfile(
-            anyString(),
-            anyString(),
-            anyList()
-        );
+        verify(userRepository, never()).updateProfileWithoutCommit(anyString(), anyString(), anyList());
 
         verifyNoInteractions(tagRepository);
     }
@@ -329,40 +283,22 @@ public class PersonalizationManagerTest {
 
         Utente user = new Utente(EMAIL);
         user.setUsername("Mario");
+
         user.replaceTag(List.of(new Tag("Java")));
 
         when(userRepository.getProfile(EMAIL)).thenReturn(user);
-        when(userRepository.requireProfile(EMAIL)).thenReturn(user);
 
         Advert advert = new Advert();
         advert.setId("adv-1");
 
-        when(advRepository.getAdvertsUsingTag(
-                any(Tag.class),
-                eq(user.getUsername())
-        )).thenReturn(List.of(advert));
+        when(advRepository.getAdvertsUsingTag(any(Tag.class), eq("Mario"))).thenReturn(List.of(advert));
 
-       
-        TagException exception = assertThrows(
-            TagException.class,
-            () -> personalizationManager.updateProfile(
-                EMAIL,
-                "Bio",
-                null
-            )
-        );
+        TagException exception = assertThrows(TagException.class, () -> personalizationManager.updateProfile(EMAIL, "Bio", null));
 
-        assertEquals(
-            TagError.USED_IN_ANNOUNCEMENT,
-            exception.getError()
-        );
+        assertEquals(TagError.USED_IN_ANNOUNCEMENT, exception.getError());
 
-       
-        verify(userRepository, never()).updateProfile(
-            anyString(),
-            anyString(),
-            anyList()
-        );
+        verify(userRepository, never()).updateProfileWithoutCommit(anyString(), anyString(), anyList());
+
+        verifyNoInteractions(tagRepository);
     }
-
 }

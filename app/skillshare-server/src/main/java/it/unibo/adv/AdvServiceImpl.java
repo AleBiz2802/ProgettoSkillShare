@@ -12,30 +12,34 @@ import java.util.List;
 /**
  * Implementazione server del servizio di accesso agli annunci.
  * <p>
- *     Riceve le chiamate RPC dal client e delega la logica applicativa
- *     alle classi dedicate, mantenendo la servlet semplice e funzionale.
+ * Riceve le chiamate RPC dal client e delega la logica applicativa
+ * alle classi dedicate, mantenendo la servlet semplice e funzionale.
  * </p>
  */
 public class AdvServiceImpl extends RemoteServiceServlet implements AdvService {
     private final AdvManager manager;
 
-    /**Costruttore usato dal server.
+    /**
+     * Costruttore usato dal server.
      * <p>
-     *     Crea l'{@link AdvManager} con i repository di annunci, utenti e tag
+     * Crea l'{@link AdvManager} con i repository di annunci, utenti e tag
      * </p>
      */
     public AdvServiceImpl() {
-       this.manager = new AdvManager(new AdvRepository(), new UserAuthRepository(), new TagRepository());
+        this.manager = new AdvManager(new AdvRepository(), new UserAuthRepository(), new TagRepository());
     }
 
-    /**Costruttore usato nei test.
+    /**
+     * Costruttore usato nei test.
      * <p> Permette di iniettare un {@link AdvManager} mockato. </p>
      */
-    AdvServiceImpl(AdvManager manager){
-        this.manager=manager;
+    AdvServiceImpl(AdvManager manager) {
+        this.manager = manager;
     }
 
-    /**{@inheritDoc}
+    /**
+     * {@inheritDoc}
+     *
      * @implNote legge l'email dell'utente con {@link UserSession#getEmail} e delega a {@link AdvManager#publish(Advert, String)} la logica di pubblicazione.
      */
     @Override
@@ -43,11 +47,38 @@ public class AdvServiceImpl extends RemoteServiceServlet implements AdvService {
         return manager.publish(adv, UserSession.getEmail(getThreadLocalRequest()));
     }
 
-    /**{@inheritDoc}
+    /**
+     * {@inheritDoc}
+     *
      * @implNote legge l'email dell'utente con {@link UserSession#getEmail} e delega a {@link AdvManager#getUserAdverts(String)}.
      */
     @Override
     public List<Advert> getMyAdvs() throws AuthException {
         return new ArrayList<>(manager.getUserAdverts(UserSession.getEmail(getThreadLocalRequest())));
     }   // GWT-RPC serializza solo alcune liste concrete
+
+
+    /**
+     * {@inheritDoc}
+     *
+     * @implNote Recupera l'email dalla sessione e delega
+     * a {@link AdvManager#getMyAdvert(String, String)}.
+     */
+    @Override
+    public Advert getMyAdvert(String id) throws AuthException, AdvException {
+        return manager.getMyAdvert(id, UserSession.getEmail(getThreadLocalRequest()));
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * @implNote Recupera l'email dalla sessione e delega
+     * a {@link AdvManager#modify(String, String, Advert)}.
+     */
+    @Override
+    public Advert updateAdvert(String id, Advert advert) throws AuthException, AdvException {
+
+        return manager.modify(id, UserSession.getEmail(getThreadLocalRequest()), advert);
+    }
+
 }

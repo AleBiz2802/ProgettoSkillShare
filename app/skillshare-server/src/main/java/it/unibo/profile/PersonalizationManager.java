@@ -3,6 +3,7 @@ package it.unibo.profile;
 import java.util.ArrayList;
 import java.util.List;
 
+import it.unibo.DatabaseCore;
 import it.unibo.adv.AdvRepository;
 import it.unibo.adv.Advert;
 import it.unibo.skill.Tag;
@@ -17,10 +18,7 @@ public class PersonalizationManager {
     private final TagRepository tagRepository;
     private final AdvRepository advRepository;
 
-    public PersonalizationManager(
-            UserAuthRepository userRepository,
-            TagRepository tagRepository,
-            AdvRepository advRepository) {
+    public PersonalizationManager(UserAuthRepository userRepository, TagRepository tagRepository, AdvRepository advRepository) {
 
         this.userRepository = userRepository;
         this.tagRepository = tagRepository;
@@ -30,7 +28,7 @@ public class PersonalizationManager {
     /**
      * Imposta una nuova foto profilo.
      *
-     * @param email email dell'utente
+     * @param email    email dell'utente
      * @param fileName nome del nuovo file
      * @return il nome della foto precedente
      * @throws AuthException se l'utente non esiste
@@ -60,6 +58,7 @@ public class PersonalizationManager {
         if (profile == null) {
             throw new AuthException(AuthError.NOT_AUTHENTICATED);
         }
+
         return userRepository.removePhoto(email);
     }
 
@@ -67,21 +66,19 @@ public class PersonalizationManager {
      * Aggiorna la biografia e i tag del profilo utente.
      *
      * @param email email dell'utente autenticato
-     * @param bio nuova biografia
-     * @param tags nuovi tag del profilo
+     * @param bio   nuova biografia
+     * @param tags  nuovi tag del profilo
      * @return il profilo aggiornato
-     * @throws AuthException se l'utente non esiste
+     * @throws AuthException    se l'utente non esiste
      * @throws ProfileException se i dati del profilo non sono validi
-     * @throws TagException se uno dei tag non è valido oppure uno tag viene cercato di essere rimosso mentre viene utilizzato in una delle advert dell'utente
-     * 
-     * @implNote Aggiornamento viene fatto dopo il controllo delle tag rimosse 
+     * @throws TagException     se un tag non è valido o se un tag rimosso
+     *                          è utilizzato in un annuncio dell'utente
+     * @implNote Il controllo dei tag rimossi e il salvataggio
+     * avvengono nella stessa transazione.
      */
-    public Utente updateProfile(String email, String bio, List<Tag> tags)
-            throws AuthException, ProfileException, TagException {
+    public Utente updateProfile(String email, String bio, List<Tag> tags) throws AuthException, ProfileException, TagException {
 
-        Utente profile = userRepository.getProfile(email);
-
-        if (profile == null) {
+        if (userRepository.getProfile(email) == null) {
             throw new AuthException(AuthError.NOT_AUTHENTICATED);
         }
 
@@ -91,13 +88,7 @@ public class PersonalizationManager {
             throw new ProfileException(bioError);
         }
 
-        List<Tag> tagsToCheck;
-
-        if (tags == null) {
-            tagsToCheck = List.of();
-        } else {
-            tagsToCheck = tags;
-        }
+        List<Tag> tagsToCheck = tags == null ? List.of() : tags;
 
         for (Tag tag : tagsToCheck) {
 
@@ -115,53 +106,70 @@ public class PersonalizationManager {
         for (int i = 0; i < tagsToCheck.size(); i++) {
             for (int j = i + 1; j < tagsToCheck.size(); j++) {
 
-                if (TagValidator.areEquivalent(
-                        tagsToCheck.get(i).getName(),
-                        tagsToCheck.get(j).getName())) {
+                if (TagValidator.areEquivalent(tagsToCheck.get(i).getName(), tagsToCheck.get(j).getName())) {
 
                     throw new ProfileException(ProfileError.DUPLICATE_TAGS);
                 }
             }
         }
 
-        // Rilevamento delle tag rimosse grazie al confronto della lista delle tag originali con la lista modificata
-        List<Tag> originalTags = profile.getTag();
-        for (Tag originalTag : originalTags) {
-            boolean stillPresent = tagsToCheck.stream().anyMatch(tag ->
-                TagValidator.areEquivalent(originalTag.getName(),tag.getName())
-            );
+        return DatabaseCore.<Utente, TagException, AuthException>callInTransaction(() -> {
 
-            if (!stillPresent) {
-                List<String> advertsUsingTag = getAdvertsUsingTag(originalTag, profile.getUsername());
+            Utente profile = userRepository.getProfile(email);
 
-                if (!advertsUsingTag.isEmpty()) {
+            if (profile == null) {
+                throw new AuthException(AuthError.NOT_AUTHENTICATED);
+            }
+
+            List<Tag> originalTags = profile.getTag();
+
+            if (originalTags == null) {
+                originalTags = List.of();
+            }
+
+            for (Tag originalTag : originalTags) {
+
+                boolean stillPresent = tagsToCheck.stream().anyMatch(tag -> TagValidator.areEquivalent(originalTag.getName(), tag.getName()));
+
+                if (!stillPresent && !getAdvertsUsingTag(originalTag, profile.getUsername()).isEmpty()) {
+
                     throw new TagException(TagError.USED_IN_ANNOUNCEMENT);
                 }
             }
-        }
 
-        List<Tag> savedTags = new ArrayList<>();
-        for (Tag tag : tagsToCheck) {
-            savedTags.add(tagRepository.findOrCreate(tag.getName()));
-        }
-        return userRepository.updateProfile(email, bio, savedTags);
+            List<Tag> savedTags = new ArrayList<>();
+
+            for (Tag tag : tagsToCheck) {
+                savedTags.add(tagRepository.findOrCreateWithoutCommit(tag.getName()));
+            }
+
+            Utente updated = userRepository.updateProfileWithoutCommit(email, bio, savedTags);
+
+            if (updated == null) {
+                throw new AuthException(AuthError.NOT_AUTHENTICATED);
+            }
+
+            return updated;
+        });
     }
 
-     /**
-     * Restituisce gli annunci di un utente che utilizzano il tag  
-     * @param tag tag da cercare
+    /**
+     * Restituisce gli identificativi degli annunci di un utente
+     * che utilizzano il tag.
+     *
+     * @param tag      tag da cercare
      * @param username username dell'autore
-     * @return la lista delle Advert dell'utente che utilizano il tag
-     * @throws AuthException se la sessione e' scaduta
-    */
-    public List<String> getAdvertsUsingTag(Tag tag,String username) throws AuthException{
-        List<Advert> AdvertList =  advRepository.getAdvertsUsingTag(tag,username);
-        List<String> advIdList = new ArrayList<String>();
-        for(Advert adv : AdvertList){
-            advIdList.add(adv.getId());
+     * @return gli identificativi degli annunci che utilizzano il tag
+     */
+    public List<String> getAdvertsUsingTag(Tag tag, String username) throws AuthException {
+
+        List<Advert> adverts = advRepository.getAdvertsUsingTag(tag, username);
+        List<String> advertIds = new ArrayList<>();
+
+        for (Advert advert : adverts) {
+            advertIds.add(advert.getId());
         }
-        return advIdList;
+
+        return advertIds;
     }
-
-
 }
