@@ -9,9 +9,12 @@ import it.unibo.skill.Tag;
 import it.unibo.skill.TagException;
 import it.unibo.skill.TagRepository;
 
+import java.lang.reflect.Array;
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 /**
  * Gestisce la pubblicazione degli annunci.
@@ -187,5 +190,18 @@ public class AdvManager{
 
 			return persist(modifiedAdvert);
 		});
+	}
+	/**
+	 * Restituisce tutti gli annunci sul database a meno del utente della sessione corrente
+	 * @param author nome utente dell'utente corrente
+	 * @return lista di annunci
+	 */
+	public List<Advert> retrieveAdverts(String author) throws  Exception {
+		if (author == null || author.isBlank() ) {
+			throw new IllegalArgumentException("author null");
+		}
+		ArrayList<Advert> advs = new ArrayList<>(adverts.retrieveAdverts());
+		advs.removeIf(advert -> !advert.getAuthor().equals(author));
+		return advs;
 	}
 }

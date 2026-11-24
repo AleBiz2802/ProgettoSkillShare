@@ -1,5 +1,6 @@
 package it.unibo.adv;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import it.unibo.skill.Tag;
@@ -36,4 +37,9 @@ public interface AdvInterface {
     List<Advert> getAdvertsUsingTag(Tag tag, String username);
 
     void removeAdvert(Advert adv);
+
+    /** Restituisce gli annunci presenti sul db
+     * @return la lista di tutti gli annunci presenti sul db
+     */
+     ArrayList<Advert> retrieveAdverts();
 }
