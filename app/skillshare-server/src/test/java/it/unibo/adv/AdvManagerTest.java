@@ -342,4 +342,20 @@ class AdvManagerTest {
 
         assertEquals("Ripetizioni", adverts.searchAdvertById("adv-1").getTitle());
     }
+
+    @Test
+    void retrieveAdvertsTest() throws  Exception{
+        commitAdvert(storedAdvert("adv-1", USERNAME, new Date(1000)));
+        commitAdvert(storedAdvert("adv-2", USERNAME, new Date(1000)));
+        commitAdvert(storedAdvert("adv-3", USERNAME, new Date(1000)));
+        commitAdvert(storedAdvert("adv-4", USERNAME, new Date(1000)));
+        commitAdvert(storedAdvert("adv-1", "hamilton", new Date(1000)));
+        commitAdvert(storedAdvert("adv-2", "verstappen", new Date(1000)));
+        commitAdvert(storedAdvert("adv-3", "leclerc", new Date(1000)));
+        commitAdvert(storedAdvert("adv-4", "vettel", new Date(1000)));
+
+        assertTrue(manager.retrieveAdverts(USERNAME).stream()
+                .noneMatch(a -> USERNAME.equals(a.getAuthor())));
+
+    }
 }

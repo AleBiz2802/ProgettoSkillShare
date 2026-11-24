@@ -180,4 +180,10 @@ class AdvServiceImplTest {
 
         assertThrows(IllegalArgumentException.class, () -> service.removeAdvert(null));
     }
+    @Test
+    void retreiveAdvertsTestFailed() throws  Exception{
+        doThrow(new IllegalArgumentException()).when(manager).retrieveAdverts(null);
+        assertThrows(IllegalArgumentException.class, () -> manager.retrieveAdverts(null));
+    }
+
 }

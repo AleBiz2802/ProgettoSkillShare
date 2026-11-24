@@ -1,6 +1,7 @@
 package it.unibo.adv;
 
 import com.google.gwt.user.client.rpc.AsyncCallback;
+import it.unibo.profile.AuthException;
 
 import java.util.List;
 
@@ -19,4 +20,8 @@ public interface AdvServiceAsync {
 
     /** {@link AdvService#removeAdvert(String)} ()} */
     void removeAdvert(String advId,AsyncCallback callback);
+
+    /** {@link AdvService#retrieveAdverts(String)} } */
+    List<Advert> retrieveAdverts(String author, AsyncCallback<List<Advert>> callback) ;
+
 }

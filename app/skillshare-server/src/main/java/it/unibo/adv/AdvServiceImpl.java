@@ -70,9 +70,17 @@ public class AdvServiceImpl extends RemoteServiceServlet implements AdvService {
         return manager.modify(id, UserSession.getEmail(getThreadLocalRequest()), advert);
     }
 
-
+    /**{@inheritDoc}
+     */
     @Override
     public void removeAdvert(String advId){
         this.manager.removeAdvert(advId);
+    }
+
+    /**{@inheritDoc}
+     */
+    @Override
+    public List<Advert> retrieveAdverts(String author) throws Exception{
+        return this.manager.retrieveAdverts(author);
     }
 }

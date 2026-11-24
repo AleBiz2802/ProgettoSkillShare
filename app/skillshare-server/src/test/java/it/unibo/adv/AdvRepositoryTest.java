@@ -7,6 +7,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.lang.reflect.Array;
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 
@@ -200,5 +202,29 @@ class AdvRepositoryTest {
             repository.getAdvertsUsingTag(new Tag("Java"), AUTHOR);
 
         assertTrue(result.isEmpty());
+    }
+    @Test
+    void retrieveAdvertsTestConfirmed() {
+        ArrayList<Advert> list = new ArrayList<Advert>();
+        list.add(advert("id-1", AUTHOR, 1000));
+        list.add(advert("id-2", AUTHOR, 1000));
+        list.add(advert("id-3", AUTHOR, 1000));
+        for(Advert element : list){
+            repository.saveAdvert(element);
+        }
+        assertEquals(3, repository.retrieveAdverts().size());
+
+    }
+    @Test
+    void retrieveAdvertsTestFailed() {
+        ArrayList<Advert> list = new ArrayList<Advert>();
+        list.add(advert("id-1", AUTHOR, 1000));
+        list.add(advert("id-2", AUTHOR, 1000));
+        list.add(advert("id-3", AUTHOR, 1000));
+        for(Advert element : list){
+            repository.saveAdvert(element);
+        }
+        assertNotEquals(0, repository.retrieveAdverts().size());
+
     }
 }
