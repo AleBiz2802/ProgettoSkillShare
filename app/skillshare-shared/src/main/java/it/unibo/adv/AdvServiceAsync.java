@@ -22,6 +22,6 @@ public interface AdvServiceAsync {
     void removeAdvert(String advId,AsyncCallback callback);
 
     /** {@link AdvService#retrieveAdverts(String)} } */
-    List<Advert> retrieveAdverts(String author, AsyncCallback<List<Advert>> callback) ;
+    void retrieveAdverts(String author, AsyncCallback<List<Advert>> callback) ;
 
 }
