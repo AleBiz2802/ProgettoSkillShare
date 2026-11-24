@@ -38,7 +38,7 @@ public interface AdvInterface {
 
     void removeAdvert(Advert adv);
 
-    /** Restituisce gli annunci di un utente che utilizzano il tag
+    /** Restituisce gli annunci presenti sul db
      * @return la lista di tutti gli annunci presenti sul db
      */
      ArrayList<Advert> retrieveAdverts();
