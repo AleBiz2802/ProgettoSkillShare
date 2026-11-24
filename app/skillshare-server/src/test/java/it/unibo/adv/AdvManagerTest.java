@@ -9,6 +9,10 @@ import it.unibo.profile.StoredUser;
 import it.unibo.profile.User;
 import it.unibo.skill.Tag;
 import it.unibo.skill.TagRepository;
+import it.unibo.exchange.ExchangeRequestRepository;
+import it.unibo.exchange.ExchangeRequest;
+import it.unibo.exchange.ExchangeRequestStatus;
+
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -26,6 +30,7 @@ class AdvManagerTest {
     private TagRepository catalog;
     private AdvManager manager;
     private UserRepository users;
+    private ExchangeRequestRepository exchangeRequests;
 
     @BeforeEach
     void setUp() {
@@ -33,9 +38,12 @@ class AdvManagerTest {
         adverts = new AdvRepository();
         catalog = new TagRepository();
         users = new UserRepository();
-        manager = new AdvManager(adverts, users, catalog, new DatabaseTransactionRunner());
+        exchangeRequests = new ExchangeRequestRepository();
+
+        manager = new AdvManager(adverts, users, catalog, exchangeRequests, new DatabaseTransactionRunner());
+
         registerUser(users, MAIL, USERNAME, "Matematica", "Fisica");
-        DatabaseCore.commit();  // I repository non fanno commit: la base di partenza va confermata qui
+        DatabaseCore.commit();
     }
 
     @AfterEach
@@ -204,9 +212,10 @@ class AdvManagerTest {
     }
 
     @Test
-    void removeAdvertFailedTest(){
+    void removeAdvertFailedTest() {
         assertThrows(IllegalArgumentException.class, () -> manager.removeAdvert(null));
     }
+
     @Test
     void removeAdvertConfirmedTest() throws Exception {
         commitAdvert(storedAdvert("toRemove", USERNAME, new Date(1000)));
@@ -216,11 +225,9 @@ class AdvManagerTest {
 
         assertNull(adverts.searchAdvertById("toRemove"));   // l'annuncio è stato rimosso
         assertNotNull(adverts.searchAdvertById("toKeep"));  // l'altro annuncio resta
-        assertEquals(
-                List.of("toKeep"),
-                manager.getUserAdverts(MAIL).stream().map(Advert::getId).toList()
-        );
+        assertEquals(List.of("toKeep"), manager.getUserAdverts(MAIL).stream().map(Advert::getId).toList());
     }
+
     @Test
     void modify_validAdvert_preservesOriginalMetadata() throws Exception {
         Date publicationDate = new Date(1000);
@@ -268,9 +275,18 @@ class AdvManagerTest {
         }
     }
 
+    private static class FailingExchangeRequestRepository extends ExchangeRequestRepository {
+
+        @Override
+        public void updateRequest(ExchangeRequest request) {
+            super.updateRequest(request);
+            throw new IllegalStateException("Errore simulato sulle richieste");
+        }
+    }
+
     @Test
     void publish_saveFailure_leavesTagCatalogUnchanged() {
-        AdvManager failingManager = new AdvManager(new FailingAdvRepository(), users, catalog, new DatabaseTransactionRunner());
+        AdvManager failingManager = new AdvManager(new FailingAdvRepository(), users, catalog, exchangeRequests, new DatabaseTransactionRunner());
 
         Advert advert = compliantAdvert();
         advert.setRequestedSkills(List.of(new Tag("Chitarra")));
@@ -285,7 +301,7 @@ class AdvManagerTest {
     void modify_saveFailure_leavesAdvertAndTagCatalogUnchanged() {
         commitAdvert(storedAdvert("adv-1", USERNAME, new Date(1000)));
 
-        AdvManager failingManager = new AdvManager(new FailingAdvRepository(), users, catalog, new DatabaseTransactionRunner());
+        AdvManager failingManager = new AdvManager(new FailingAdvRepository(), users, catalog, exchangeRequests, new DatabaseTransactionRunner());
 
         Advert updated = compliantAdvert();
         updated.setTitle("Titolo modificato");
@@ -316,7 +332,7 @@ class AdvManagerTest {
     }
 
     @Test
-    void getMyAdvert_otherUserAdvert_throwsAdvException(){
+    void getMyAdvert_otherUserAdvert_throwsAdvException() {
         commitAdvert(storedAdvert("adv-1", "altroUtente", new Date(1000)));
 
         AdvException thrown = assertThrows(AdvException.class, () -> manager.getMyAdvert("adv-1", MAIL));
@@ -332,7 +348,7 @@ class AdvManagerTest {
     }
 
     @Test
-    void modify_nullAdvert_throwsAdvExceptionAndDoesNotModifyDatabase(){
+    void modify_nullAdvert_throwsAdvExceptionAndDoesNotModifyDatabase() {
 
         commitAdvert(storedAdvert("adv-1", USERNAME, new Date(1000)));
 
@@ -342,4 +358,214 @@ class AdvManagerTest {
 
         assertEquals("Ripetizioni", adverts.searchAdvertById("adv-1").getTitle());
     }
+
+    @Test
+    void modify_removedTimeSlot_invalidatesPendingRequest() throws Exception {
+        // Annuncio originale: lunedì 15:00–18:00
+        TimeSlot removedSlot = new TimeSlot(Weekday.MONDAY, 15 * 60, 18 * 60);
+        commitAdvert(storedAdvert("adv-1", USERNAME, new Date(1000)));
+
+        // Richiesta in attesa associata alla fascia originale
+        ExchangeRequest request = new ExchangeRequest();
+        request.setId("request-1");
+        request.setAdvertId("adv-1");
+        request.setTimeSlot(removedSlot);
+        request.setStatus(ExchangeRequestStatus.ATTESA);
+
+        exchangeRequests.saveRequest(request);
+        DatabaseCore.commit();
+
+        // Modifichiamo l'annuncio cambiando la fascia oraria
+        Advert updated = compliantAdvert();
+        updated.setAvailability(List.of(new TimeSlot(Weekday.TUESDAY, 15 * 60, 18 * 60)));
+
+        manager.modify("adv-1", MAIL, updated);
+
+        // La richiesta associata alla vecchia fascia deve essere invalidata
+        ExchangeRequest stored = exchangeRequests.findRequestById("request-1");
+
+        assertEquals(ExchangeRequestStatus.INVALIDATA, stored.getStatus());
+    }
+
+    @Test
+    void modify_removedTimeSlot_preservesAcceptedRequest() throws Exception {
+        TimeSlot removedSlot = new TimeSlot(Weekday.MONDAY, 15 * 60, 18 * 60);
+
+        commitAdvert(storedAdvert("adv-1", USERNAME, new Date(1000)));
+
+        ExchangeRequest request = new ExchangeRequest();
+        request.setId("request-1");
+        request.setAdvertId("adv-1");
+        request.setTimeSlot(removedSlot);
+        request.setLessonDate("2026-12-07");
+        request.setStatus(ExchangeRequestStatus.ACCETTATA);
+
+        exchangeRequests.saveRequest(request);
+        DatabaseCore.commit();
+
+        // Eliminiamo la fascia originale dall'annuncio
+        Advert updated = compliantAdvert();
+        updated.setAvailability(List.of(new TimeSlot(Weekday.TUESDAY, 15 * 60, 18 * 60)));
+
+        manager.modify("adv-1", MAIL, updated);
+
+        ExchangeRequest stored = exchangeRequests.findRequestById("request-1");
+
+        assertEquals(ExchangeRequestStatus.ACCETTATA, stored.getStatus());
+        assertEquals("2026-12-07", stored.getLessonDate());
+        assertEquals(removedSlot, stored.getTimeSlot());
+    }
+
+
+    @Test
+    void modify_unchangedTimeSlot_preservesPendingRequest() throws Exception {
+        TimeSlot removedSlot = new TimeSlot(Weekday.MONDAY, 15 * 60, 18 * 60);
+        TimeSlot unchangedSlot = new TimeSlot(Weekday.TUESDAY, 10 * 60, 12 * 60);
+
+        Advert original = storedAdvert("adv-1", USERNAME, new Date(1000));
+        original.setAvailability(List.of(removedSlot, unchangedSlot));
+        commitAdvert(original);
+
+        // Richiesta associata alla fascia che rimarrà invariata
+        ExchangeRequest request = new ExchangeRequest();
+        request.setId("request-1");
+        request.setAdvertId("adv-1");
+        request.setTimeSlot(unchangedSlot);
+        request.setStatus(ExchangeRequestStatus.ATTESA);
+
+        exchangeRequests.saveRequest(request);
+        DatabaseCore.commit();
+
+        // Rimuoviamo lunedì, mantenendo martedì
+        Advert updated = compliantAdvert();
+        updated.setAvailability(List.of(new TimeSlot(Weekday.TUESDAY, 10 * 60, 12 * 60)));
+
+        manager.modify("adv-1", MAIL, updated);
+
+        ExchangeRequest stored = exchangeRequests.findRequestById("request-1");
+
+        assertEquals(ExchangeRequestStatus.ATTESA, stored.getStatus());
+    }
+
+
+    @Test
+    void modify_removedTimeSlot_doesNotAffectOtherAdverts() throws Exception {
+        TimeSlot slot = new TimeSlot(Weekday.MONDAY, 15 * 60, 18 * 60);
+
+        // Due annunci con la stessa fascia
+        commitAdvert(storedAdvert("adv-1", USERNAME, new Date(1000)));
+        commitAdvert(storedAdvert("adv-2", USERNAME, new Date(2000)));
+
+        // Richiesta in attesa associata al secondo annuncio
+        ExchangeRequest request = new ExchangeRequest();
+        request.setId("request-1");
+        request.setAdvertId("adv-2");
+        request.setTimeSlot(slot);
+        request.setStatus(ExchangeRequestStatus.ATTESA);
+
+        exchangeRequests.saveRequest(request);
+        DatabaseCore.commit();
+
+        // Cambiamo la fascia soltanto del primo annuncio
+        Advert updated = compliantAdvert();
+        updated.setAvailability(List.of(new TimeSlot(Weekday.TUESDAY, 15 * 60, 18 * 60)));
+
+        manager.modify("adv-1", MAIL, updated);
+
+        ExchangeRequest stored = exchangeRequests.findRequestById("request-1");
+
+        assertEquals(ExchangeRequestStatus.ATTESA, stored.getStatus());
+    }
+
+    @Test
+    void modify_onlyTitleChanged_preservesPendingRequest() throws Exception {
+        TimeSlot slot = new TimeSlot(Weekday.MONDAY, 15 * 60, 18 * 60);
+
+        commitAdvert(storedAdvert("adv-1", USERNAME, new Date(1000)));
+
+        ExchangeRequest request = new ExchangeRequest();
+        request.setId("request-1");
+        request.setAdvertId("adv-1");
+        request.setTimeSlot(slot);
+        request.setStatus(ExchangeRequestStatus.ATTESA);
+
+        exchangeRequests.saveRequest(request);
+        DatabaseCore.commit();
+
+        // Modifichiamo soltanto il titolo
+        Advert updated = compliantAdvert();
+        updated.setTitle("Nuovo titolo");
+
+        manager.modify("adv-1", MAIL, updated);
+
+        ExchangeRequest stored = exchangeRequests.findRequestById("request-1");
+
+        assertEquals(ExchangeRequestStatus.ATTESA, stored.getStatus());
+        assertEquals("Nuovo titolo", adverts.searchAdvertById("adv-1").getTitle());
+    }
+
+
+    @Test
+    void modify_changedTimeSlot_invalidatesPendingRequest() throws Exception {
+        TimeSlot originalSlot = new TimeSlot(Weekday.MONDAY, 15 * 60, 18 * 60);
+
+        commitAdvert(storedAdvert("adv-1", USERNAME, new Date(1000)));
+
+        ExchangeRequest request = new ExchangeRequest();
+        request.setId("request-1");
+        request.setAdvertId("adv-1");
+        request.setTimeSlot(originalSlot);
+        request.setStatus(ExchangeRequestStatus.ATTESA);
+
+        exchangeRequests.saveRequest(request);
+        DatabaseCore.commit();
+
+        // Stesso giorno, ma orario modificato da 15–18 a 16–18
+        Advert updated = compliantAdvert();
+        updated.setAvailability(List.of(new TimeSlot(Weekday.MONDAY, 16 * 60, 18 * 60)));
+
+        manager.modify("adv-1", MAIL, updated);
+
+        assertEquals(ExchangeRequestStatus.INVALIDATA, exchangeRequests.findRequestById("request-1").getStatus());
+    }
+
+
+    @Test
+    void modify_requestUpdateFailure_rollsBackAdvertAndRequest() {
+        TimeSlot originalSlot = new TimeSlot(Weekday.MONDAY, 15 * 60, 18 * 60);
+
+        // Salviamo l'annuncio originale
+        commitAdvert(storedAdvert("adv-1", USERNAME, new Date(1000)));
+
+        // Creiamo una richiesta in attesa
+        ExchangeRequest request = new ExchangeRequest();
+        request.setId("request-1");
+        request.setAdvertId("adv-1");
+        request.setTimeSlot(originalSlot);
+        request.setStatus(ExchangeRequestStatus.ATTESA);
+
+        exchangeRequests.saveRequest(request);
+        DatabaseCore.commit();
+
+        // Repository che aggiorna la richiesta e poi genera un errore
+        AdvManager failingManager = new AdvManager(adverts, users, catalog, new FailingExchangeRequestRepository(), new DatabaseTransactionRunner());
+
+        // Modifichiamo la fascia dell'annuncio
+        Advert updated = compliantAdvert();
+        updated.setAvailability(List.of(new TimeSlot(Weekday.TUESDAY, 15 * 60, 18 * 60)));
+
+        // L'operazione deve fallire
+        assertThrows(IllegalStateException.class, () -> failingManager.modify("adv-1", MAIL, updated));
+
+        // La modifica dell'annuncio deve essere annullata
+        Advert stored = adverts.searchAdvertById("adv-1");
+        assertEquals(List.of(originalSlot), stored.getAvailability());
+
+        // Anche la richiesta deve tornare in stato ATTESA
+        ExchangeRequest storedRequest = exchangeRequests.findRequestById("request-1");
+
+        assertEquals(ExchangeRequestStatus.ATTESA, storedRequest.getStatus());
+    }
+
+
 }

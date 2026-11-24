@@ -6,6 +6,7 @@ import it.unibo.profile.AuthException;
 import it.unibo.profile.UserRepository;
 import it.unibo.profile.UserSession;
 import it.unibo.skill.TagRepository;
+import it.unibo.exchange.ExchangeRequestRepository;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -24,9 +25,16 @@ public class AdvServiceImpl extends RemoteServiceServlet implements AdvService {
      * Costruttore usato dal server.
      * <p> Crea l'{@link AdvManager} con i repository di annunci, utenti e tag e con un {@link DatabaseTransactionRunner} </p>
      */
+
+    /**
+     * Costruttore usato dal server.
+     * Crea l'AdvManager con i repository di annunci,
+     * utenti, tag e richieste di scambio.
+     */
     public AdvServiceImpl() {
-        this.manager = new AdvManager(new AdvRepository(), new UserRepository(), new TagRepository(), new DatabaseTransactionRunner());
+        this.manager = new AdvManager(new AdvRepository(), new UserRepository(), new TagRepository(), new ExchangeRequestRepository(), new DatabaseTransactionRunner());
     }
+
 
     /**
      * Costruttore usato nei test.
@@ -36,7 +44,9 @@ public class AdvServiceImpl extends RemoteServiceServlet implements AdvService {
         this.manager = manager;
     }
 
-    /**{@inheritDoc}
+    /**
+     * {@inheritDoc}
+     *
      * @implNote legge l'email dell'utente con {@link UserSession#getEmail} e delega a {@link AdvManager#publish(Advert, String)} la logica di pubblicazione.
      */
     @Override
@@ -44,7 +54,9 @@ public class AdvServiceImpl extends RemoteServiceServlet implements AdvService {
         return manager.publish(adv, UserSession.getEmail(getThreadLocalRequest()));
     }
 
-    /**{@inheritDoc}
+    /**
+     * {@inheritDoc}
+     *
      * @implNote legge l'email dell'utente con {@link UserSession#getEmail} e delega a {@link AdvManager#getUserAdverts(String)}.
      */
     @Override
@@ -53,7 +65,9 @@ public class AdvServiceImpl extends RemoteServiceServlet implements AdvService {
     }   // GWT-RPC serializza solo alcune liste concrete
 
 
-    /**{@inheritDoc}
+    /**
+     * {@inheritDoc}
+     *
      * @implNote Recupera l'email dalla sessione e delega
      * a {@link AdvManager#getMyAdvert(String, String)}.
      */
@@ -62,7 +76,9 @@ public class AdvServiceImpl extends RemoteServiceServlet implements AdvService {
         return manager.getMyAdvert(id, UserSession.getEmail(getThreadLocalRequest()));
     }
 
-    /**{@inheritDoc}
+    /**
+     * {@inheritDoc}
+     *
      * @implNote Recupera l'email dalla sessione e delega a {@link AdvManager#modify(String, String, Advert)}.
      */
     @Override
@@ -72,7 +88,7 @@ public class AdvServiceImpl extends RemoteServiceServlet implements AdvService {
 
 
     @Override
-    public void removeAdvert(String advId){
+    public void removeAdvert(String advId) {
         this.manager.removeAdvert(advId);
     }
 }
