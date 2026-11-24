@@ -187,7 +187,7 @@ public class TagSection extends TagField {
         fireValueChange();
     }
 
-    private void remove(Tag tag) {
+    public void remove(Tag tag) {
         tags.remove(tag);
         errorLabel.setText("");
         render();
