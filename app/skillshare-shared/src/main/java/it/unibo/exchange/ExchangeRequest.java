@@ -24,7 +24,6 @@ public class ExchangeRequest implements Serializable {
      * Esempio: 2026-12-07.
      */
     private String lessonDate;
-    private String lessonDate;
 
     private List<Tag> interestedSkills = new ArrayList<>();
     private List<Tag> offeredSkills = new ArrayList<>();

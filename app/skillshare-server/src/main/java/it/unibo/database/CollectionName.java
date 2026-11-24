@@ -9,7 +9,8 @@ package it.unibo.database;
 public enum CollectionName{
 	ADVERTS("adverts"),
 	TAGS("tags"),
-	USERS("users");
+	USERS("users"),
+	EXCHANGE_REQUESTS("exchangeRequests");
 
 	private final String name;
 
