@@ -2,6 +2,9 @@ package it.unibo;
 
 import java.util.function.Function;
 
+import com.google.gwt.http.client.URL;
+
+import it.unibo.adv.ModifyAdvGUI;
 import it.unibo.adv.NewAdvGUI;
 import it.unibo.adv.MyAdvsGUI;
 import it.unibo.profile.HomeGUI;
@@ -12,18 +15,11 @@ import it.unibo.profile.edit.ModifyProfileGUI;
 import it.unibo.profile.edit.PersonalizeGUI;
 
 /**
- * Pagine raggiungibili dell'applicazione, ciascuna con la factory della propria schermata.
- * Il token nell'URL è il nome della costante, in minuscolo con i trattini
- * al posto dei {@code _} (es. {@code MODIFY_PROFILE -> modify-profile}).
+ * Pagine raggiungibili dell'applicazione.
  */
 public enum Route {
-    HOME(user -> new HomeGUI()),
-    LOGIN(user -> new LogInGUI(), false),
-    PERSONALIZE(user -> new PersonalizeGUI()),
-    MODIFY_PROFILE(user -> new ModifyProfileGUI()),
-    NEW_ADV(NewAdvGUI::new),
-    MY_ADVS(MyAdvsGUI::new),
-    VIEW_PROFILE(ProfileGUI::new);
+
+    HOME(user -> new HomeGUI()), LOGIN(user -> new LogInGUI(), false), PERSONALIZE(user -> new PersonalizeGUI()), MODIFY_PROFILE(user -> new ModifyProfileGUI()), NEW_ADV(NewAdvGUI::new), MODIFY_ADV(user -> new ModifyAdvGUI(user, null)), MY_ADVS(MyAdvsGUI::new), VIEW_PROFILE(ProfileGUI::new);
 
     private final Function<User, Page> factory;
     private final boolean requiresLogin;
@@ -37,32 +33,91 @@ public enum Route {
         this.requiresLogin = requiresLogin;
     }
 
-    /**@return true se la pagina è accessibile solo da utenti autenticati */
     public boolean requiresLogin() {
         return requiresLogin;
     }
 
     /**
-     * Crea la schermata associata alla rotta.
-     *
-     * @param user utente autenticato, oppure {@code null} per le rotte che non richiedono il login
-     * @return la schermata da mostrare
+     * Crea una pagina senza parametri aggiuntivi.
      */
     public Page create(User user) {
         return factory.apply(user);
     }
 
-    /**@return il token da usare nell'URL */
+    /**
+     * Crea una pagina utilizzando il token completo.
+     */
+    public Page create(User user, String fullToken) {
+
+        if (this == MODIFY_ADV) {
+            return new ModifyAdvGUI(user, advertIdFromToken(fullToken));
+        }
+
+        return create(user);
+    }
+
+    /**
+     * Restituisce il token della pagina.
+     */
     public String token() {
         return name().toLowerCase().replace('_', '-');
     }
 
     /**
+     * Costruisce il token per la modifica di un annuncio.
+     */
+    public String token(String advertId) {
+
+        if (this != MODIFY_ADV) {
+            throw new IllegalStateException("Questa rotta non accetta un ID annuncio");
+        }
+
+        if (advertId == null || advertId.trim().isEmpty()) {
+            throw new IllegalArgumentException("ID annuncio mancante");
+        }
+
+        return token() + "/" + URL.encodeQueryString(advertId);
+    }
+
+    /**
+     * Estrae l'ID dell'annuncio dal token.
+     */
+    public static String advertIdFromToken(String fullToken) {
+
+        String prefix = MODIFY_ADV.token() + "/";
+
+        if (fullToken == null || !fullToken.startsWith(prefix)) {
+            return null;
+        }
+
+        String encodedId = fullToken.substring(prefix.length());
+
+        if (encodedId.isEmpty()) {
+            return null;
+        }
+
+        String id = URL.decodeQueryString(encodedId);
+
+        if (id.trim().isEmpty() || id.contains("/")) {
+            return null;
+        }
+
+        return id;
+    }
+
+    /**
      * Converte il token dell'URL nella rotta corrispondente.
-     * @param token token dell'URL
-     * @return la rotta corrispondente, oppure {@code HOME} se il token è vuoto o sconosciuto
      */
     public static Route fromToken(String token) {
+
+        if (token == null || token.isEmpty()) {
+            return HOME;
+        }
+
+        if (token.equals(MODIFY_ADV.token()) || token.startsWith(MODIFY_ADV.token() + "/")) {
+            return MODIFY_ADV;
+        }
+
         try {
             return valueOf(token.toUpperCase().replace('-', '_'));
         } catch (IllegalArgumentException e) {

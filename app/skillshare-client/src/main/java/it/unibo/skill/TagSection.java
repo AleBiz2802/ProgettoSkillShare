@@ -23,9 +23,10 @@ import java.util.function.Consumer;
  * {@link ValueChangeEvent} viene lanciato a ogni aggiunta o rimozione di un tag.
  * {@link com.google.gwt.user.client.ui.SuggestBox}
  * </p>
+ *
  * @implNote I tag della sezione sono mostrati come chip rimovibili.
  */
-public class TagSection extends TagField{
+public class TagSection extends TagField {
     private static final String GENERIC_ERROR = "Si è verificato un errore, riprova più tardi";
     private static final String DUPLICATE_ERROR = "Tag già presente";
     private static final String NOT_EXISTING_ERROR = "Scegli uno dei tag esistenti";
@@ -38,9 +39,13 @@ public class TagSection extends TagField{
     private final SuggestBox input;
     private final Label errorLabel = new Label();
 
-    /** Numero dell'ultima richiesta di suggerimenti: le risposte meno recenti vengono scartate. */
+    /**
+     * Numero dell'ultima richiesta di suggerimenti: le risposte meno recenti vengono scartate.
+     */
     private int lastSuggestRequest = 0;
-    /** {@code true} mentre una conferma attende la risposta del server. */
+    /**
+     * {@code true} mentre una conferma attende la risposta del server.
+     */
     private boolean confirming = false;
 
     /** Callback utilizzato per la richiesta di rimozione del tag */
@@ -51,26 +56,30 @@ public class TagSection extends TagField{
         }
 
     /**
+     * Indica se è in corso la conferma di un tag tramite RPC.
+     */
+    public boolean isConfirming() {
+        return confirming;
+    }
+
+    /**
      * Costruisce una sezione vuota.
+     *
      * @param onlyExistingTags {@code true} per ammettere solo tag già registrati nella piattaforma,
      *                         <br> {@code false} per ammettere anche nuovi tag
      */
-    public TagSection(boolean onlyExistingTags){
+    public TagSection(boolean onlyExistingTags) {
         this.onlyExistingTags = onlyExistingTags;
         input = new SuggestBox(new TagOracle(), new TextBox(), suggestionDisplay);
         // "Invio" non deve automaticamente confermare il primo suggerimento
         input.setAutoSelectEnabled(false);
         input.getValueBox().addKeyDownHandler(event -> {
-            if (event.getNativeKeyCode() == KeyCodes.KEY_ENTER)
-                confirm(input.getText());
+            if (event.getNativeKeyCode() == KeyCodes.KEY_ENTER) confirm(input.getText());
         });
         input.getValueBox().addKeyUpHandler(event -> {
-            if (event.getNativeKeyCode() != KeyCodes.KEY_ENTER)
-                errorLabel.setText("");
+            if (event.getNativeKeyCode() != KeyCodes.KEY_ENTER) errorLabel.setText("");
         });
-        input.addSelectionHandler(
-                event -> confirm(event.getSelectedItem().getReplacementString())
-        );
+        input.addSelectionHandler(event -> confirm(event.getSelectedItem().getReplacementString()));
         errorLabel.setStyleName("tag-section-error");
 
         FlowPanel root = new FlowPanel();
@@ -82,11 +91,12 @@ public class TagSection extends TagField{
 
     /**
      * Inserisce i tag nella sezione
+     *
      * @param tags       i tag iniziali del modulo
      * @param fireEvents {@code true} per lanciare {@link ValueChangeEvent}
      */
     @Override
-    public void setValue(List<Tag> tags, boolean fireEvents){
+    public void setValue(List<Tag> tags, boolean fireEvents) {
         this.tags.clear();
         if (tags != null) this.tags.addAll(tags);
         lastSuggestRequest++;
@@ -99,10 +109,11 @@ public class TagSection extends TagField{
 
     /**
      * Restituisce i tag presenti nella sezione.
+     *
      * @return una copia della lista dei tag
      */
     @Override
-    public List<Tag> getValue(){
+    public List<Tag> getValue() {
         return new ArrayList<>(tags); // Implementazione di List<> serializzabile da GWT
     }
 
@@ -113,47 +124,57 @@ public class TagSection extends TagField{
      * Viene aggiunto se non è già presente e se esiste nel catalogo (se richiesto).
      * </p>
      */
-    private void confirm(String text){
+    private void confirm(String text) {
         if (confirming) return;
 
         TagError error = TagValidator.validate(text);
-        if (error != null){
+        if (error != null) {
             errorLabel.setText(error.getMessage());
             return;
         }
         String name = TagValidator.normalize(text);
-        if (isInSection(name)){
+        if (isInSection(name)) {
             errorLabel.setText(DUPLICATE_ERROR);
             return;
         }
         confirming = true;
-        tagService.suggest(name, getValue(), new AsyncCallback<>(){
+        final int requestNavigationId = App.getNavigationRequest();
+
+        tagService.suggest(name, getValue(), new AsyncCallback<>() {
             @Override
-            public void onFailure(Throwable caught){
+            public void onFailure(Throwable caught) {
+                if (requestNavigationId != App.getNavigationRequest()) {
+                    confirming = false;
+                    return;
+                }
                 confirming = false;
                 if (App.redirectIfSessionExpired(caught)) return;
                 errorLabel.setText(GENERIC_ERROR);
             }
 
             @Override
-            public void onSuccess(List<Tag> suggestions){
+            public void onSuccess(List<Tag> suggestions) {
+                if (requestNavigationId != App.getNavigationRequest()) {
+                    confirming = false;
+                    return;
+                }
                 confirming = false;
                 Tag existing = findEquivalent(suggestions, name);
-                if (existing != null)
-                    add(existing);
-                else if (onlyExistingTags)
-                    errorLabel.setText(NOT_EXISTING_ERROR);
+                if (existing != null) add(existing);
+                else if (onlyExistingTags) errorLabel.setText(NOT_EXISTING_ERROR);
                 else add(new Tag(name));
             }
         });
     }
 
-    private boolean isInSection(String name){
+    private boolean isInSection(String name) {
         return findEquivalent(tags, name) != null;
     }
 
-    /** Aggiunge un tag alla sezione, senza validazione. */
-    private void add(Tag tag){
+    /**
+     * Aggiunge un tag alla sezione, senza validazione.
+     */
+    private void add(Tag tag) {
         if (isInSection(tag.getName())) return;
 
         tags.add(tag);
@@ -166,7 +187,7 @@ public class TagSection extends TagField{
         fireValueChange();
     }
 
-    public void remove(Tag tag){
+    private void remove(Tag tag) {
         tags.remove(tag);
         errorLabel.setText("");
         render();
@@ -202,7 +223,7 @@ public class TagSection extends TagField{
     /** Aggiorna la visualizzazione dei tag nella sezione. */
     private void render(){
         chips.clear();
-        for (Tag tag : tags){
+        for (Tag tag : tags) {
             InlineLabel name = new InlineLabel(tag.getName());
 
             Button removeButton = new Button("×");
@@ -226,46 +247,79 @@ public class TagSection extends TagField{
         }
     }
 
-    /** Suggerimento che mostra e inserisce nel campo il nome del tag. */
-    private static class TagSuggestion implements SuggestOracle.Suggestion{
+    /**
+     * Suggerimento che mostra e inserisce nel campo il nome del tag.
+     */
+    private static class TagSuggestion implements SuggestOracle.Suggestion {
         private final String name;
 
-        TagSuggestion(Tag tag){
+        TagSuggestion(Tag tag) {
             this.name = tag.getName();
         }
+
         @Override
-        public String getDisplayString(){
+        public String getDisplayString() {
             return name;
         }
+
         @Override
-        public String getReplacementString(){
+        public String getReplacementString() {
             return name;
         }
     }
 
-    /** Fornisce a {@link SuggestBox} i suggerimenti del catalog, escludendo i tag già presenti nella sezione. */
-    private class TagOracle extends SuggestOracle{
+    /**
+     * Fornisce a {@link SuggestBox} i suggerimenti del catalog, escludendo i tag già presenti nella sezione.
+     */
+    private class TagOracle extends SuggestOracle {
+
         @Override
-        public void requestSuggestions(Request request, Callback callback){
+        public void requestSuggestions(Request request, Callback callback) {
+
             int requestNumber = ++lastSuggestRequest;
-            tagService.suggest(request.getQuery(), getValue(), new AsyncCallback<>(){
+            final int requestNavigationId = App.getNavigationRequest();
+
+            tagService.suggest(request.getQuery(), getValue(), new AsyncCallback<>() {
+
                 @Override
-                public void onFailure(Throwable caught){
-                    if (requestNumber != lastSuggestRequest) return;
-                    if (App.redirectIfSessionExpired(caught)) return;
+                public void onFailure(Throwable caught) {
+
+                    if (requestNavigationId != App.getNavigationRequest()) {
+                        return;
+                    }
+
+                    if (requestNumber != lastSuggestRequest) {
+                        return;
+                    }
+
+                    if (App.redirectIfSessionExpired(caught)) {
+                        return;
+                    }
+
                     errorLabel.setText(GENERIC_ERROR);
                 }
 
                 @Override
-                public void onSuccess(List<Tag> suggestedTags){
-                    if (requestNumber != lastSuggestRequest) return;
+                public void onSuccess(List<Tag> suggestedTags) {
+
+                    if (requestNavigationId != App.getNavigationRequest()) {
+                        return;
+                    }
+
+                    if (requestNumber != lastSuggestRequest) {
+                        return;
+                    }
+
                     List<Suggestion> suggestions = new ArrayList<>();
-                    for (Tag tag : suggestedTags){
+
+                    for (Tag tag : suggestedTags) {
                         suggestions.add(new TagSuggestion(tag));
                     }
+
                     callback.onSuggestionsReady(request, new Response(suggestions));
                 }
             });
         }
+
     }
 }
