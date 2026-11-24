@@ -101,17 +101,17 @@ public class PersonalizationManager{
 	}
 
 	/**
-	 * Restituisce gli id degli annunci di un utente che utilizzano il tag.
+	 * Restituisce i titoli degli annunci di un utente che utilizzano il tag.
 	 * @param tag      tag da cercare
 	 * @param username username dell'autore
-	 * @return la lista degli id degli annunci dell'utente che utilizzano il tag
+	 * @return la lista dei titoli degli annunci dell'utente che utilizzano il tag
 	 */
 	public List<String> getAdvertsUsingTag(Tag tag, String username){
 		List<Advert> adverts = advRepository.getAdvertsUsingTag(tag, username);
-		List<String> advertIds = new ArrayList<>();
+		List<String> advertTitles = new ArrayList<>();
 		for (Advert advert : adverts){
-			advertIds.add(advert.getId());
+			advertTitles.add(advert.getTitle());
 		}
-		return advertIds;
+		return advertTitles;
 	}
 }

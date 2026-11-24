@@ -25,6 +25,7 @@ import it.unibo.profile.ProfileAvatar;
 import it.unibo.profile.ProfileValidator;
 import it.unibo.profile.User;
 import it.unibo.skill.Tag;
+import it.unibo.skill.TagError;
 import it.unibo.skill.TagException;
 import it.unibo.skill.TagSection;
 import it.unibo.skill.TagValidator;
@@ -181,6 +182,31 @@ public class ProfileForm extends Composite implements HasChanges{
 		tagSection.setValue(initialTags, false);
 		this.tagFieldSection = new FieldSection("Tag", tagSection, "Scrivi un tag e premi Invio per aggiungerlo");
 		tagSection.addValueChangeHandler(event -> updateConfirmState());
+		tagSection.setOnRemoveRequested(tag -> {
+			personalizationService.getAdvertsUsingTag(tag,new AsyncCallback<List<String>>() {
+					@Override
+					public void onSuccess(List<String> advertIds) {
+						if (advertIds.isEmpty()) {
+							tagSection.remove(tag);
+						} 
+						else {
+							tagFieldSection.clearErrors();
+							String message = TagError.USED_IN_ANNOUNCEMENT.getMessage() + " Tag utilizzato in seguenti annunci: " + String.join(", ", advertIds);
+							tagFieldSection.showError(message);
+						}
+						updateConfirmState();
+					}
+
+					@Override
+					public void onFailure(Throwable caught) {
+						if(App.redirectIfSessionExpired(caught)){
+							return;
+						}
+						errorBox.setShown(true);
+					}
+				}
+			);
+		});
 
 		//Definizione degli errori
 		this.generalErrors = new ErrorList();
