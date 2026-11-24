@@ -90,20 +90,35 @@ public enum Route {
             return null;
         }
 
-        String encodedId = fullToken.substring(prefix.length());
+        String id = decodeAdvertId(fullToken.substring(prefix.length()));
 
-        if (encodedId.isEmpty()) {
-            return null;
-        }
-
-        String id = URL.decodeQueryString(encodedId);
-
-        if (id.trim().isEmpty() || id.contains("/")) {
+        if (id == null || id.trim().isEmpty() || id.contains("/")) {
             return null;
         }
 
         return id;
     }
+
+    /**
+     * Decodifica l'ID dell'annuncio gestendo
+     * eventuali errori JavaScript.
+     */
+    private static native String decodeAdvertId(String encodedId) /*-{
+
+    try {
+        return $wnd.decodeURIComponent(
+            encodedId.replace(/\+/g, "%20")
+        );
+    } catch (error) {
+
+        if (error instanceof $wnd.URIError) {
+            return null;
+        }
+
+        throw error;
+    }
+
+    }-*/;
 
     /**
      * Converte il token dell'URL nella rotta corrispondente.

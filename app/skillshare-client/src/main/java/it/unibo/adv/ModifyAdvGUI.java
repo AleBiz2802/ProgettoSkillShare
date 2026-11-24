@@ -94,6 +94,12 @@ public class ModifyAdvGUI implements Page, HasChanges {
                     return;
                 }
 
+                if (caught instanceof AdvException advException && advException.getErrors().contains(AdvError.ADVERT_NOT_AVAILABLE)) {
+
+                    messageLabel.setText(AdvError.ADVERT_NOT_AVAILABLE.getMessage());
+                    return;
+                }
+
                 messageLabel.setText("Impossibile caricare l'annuncio.");
             }
 

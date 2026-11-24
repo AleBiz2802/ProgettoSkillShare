@@ -31,8 +31,14 @@ public class App implements EntryPoint {
     @Override
     public void onModuleLoad() {
 
+        // Protegge GWT dagli URL con codifica malformata.
+        installHistoryFragmentGuard();
+
         StyleInjector.inject(AppResources.INSTANCE.css().getText(), true);
 
+        /*
+         * Gestione dei pulsanti Indietro e Avanti.
+         */
         History.addValueChangeHandler(event -> {
 
             String newToken = event.getValue();
@@ -42,6 +48,11 @@ public class App implements EntryPoint {
             }
 
             if (!confirmLeavingForm()) {
+
+                /*
+                 * Ripristina il token precedente quando
+                 * l'utente annulla la navigazione.
+                 */
                 History.newItem(currentToken, false);
                 return;
             }
@@ -60,13 +71,20 @@ public class App implements EntryPoint {
             showPage(currentPage, currentToken);
         });
 
+        /*
+         * Conferma in caso di chiusura o ricaricamento.
+         */
         Window.addWindowClosingHandler(event -> {
+
             if (formListener != null && formListener.hasPendingChanges()) {
 
                 event.setMessage(UNSAVED_CHANGES_MESSAGE);
             }
         });
 
+        /*
+         * Caricamento iniziale.
+         */
         currentToken = History.getToken();
         currentPage = Route.fromToken(currentToken);
 
@@ -119,7 +137,6 @@ public class App implements EntryPoint {
      * Naviga utilizzando il token completo,
      * mantenendo gli eventuali parametri.
      */
-
     private static boolean navigateToken(String token) {
 
         if (token.equals(currentToken)) {
@@ -152,7 +169,6 @@ public class App implements EntryPoint {
      * Verifica se una chiamata RPC è fallita
      * perché l'utente non è più autenticato.
      */
-
     public static boolean redirectIfSessionExpired(Throwable caught) {
 
         if (caught instanceof AuthException authException && authException.getError() == AuthError.NOT_AUTHENTICATED) {
@@ -162,7 +178,6 @@ public class App implements EntryPoint {
 
         return false;
     }
-
 
     /**
      * Mostra la pagina richiesta.
@@ -222,4 +237,50 @@ public class App implements EntryPoint {
 
         Route.LOGIN.create(null).show();
     }
+
+    /**
+     * Protegge la lettura dei frammenti URL malformati
+     * prima che vengano elaborati da GWT History.
+     * <p>
+     * Mantiene lo stato della cronologia corrente
+     * senza aggiungere nuove voci.
+     */
+    private static native void installHistoryFragmentGuard() /*-{
+
+        function normalizeFragment() {
+
+            var hash = $wnd.location.hash;
+
+            try {
+                $wnd.decodeURI(
+                    hash.substring(1).replace("%23", "#")
+                );
+            } catch (error) {
+
+                if (!(error instanceof $wnd.URIError)) {
+                    throw error;
+                }
+
+                var href = $wnd.location.href;
+                var fragmentStart = href.indexOf("#");
+
+                var safeHash = hash.replace(/%/g, "%25");
+
+                $wnd.history.replaceState(
+                    $wnd.history.state,
+                    "",
+                    href.substring(0, fragmentStart) + safeHash
+                );
+            }
+        }
+
+        normalizeFragment();
+
+        $wnd.addEventListener(
+            "hashchange",
+            normalizeFragment,
+            true
+        );
+
+    }-*/;
 }
