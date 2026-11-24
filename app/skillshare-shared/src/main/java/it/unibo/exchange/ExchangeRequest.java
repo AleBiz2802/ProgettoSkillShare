@@ -1,0 +1,120 @@
+package it.unibo.exchange;
+
+import it.unibo.adv.TimeSlot;
+import it.unibo.skill.Tag;
+
+import java.io.Serializable;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Rappresenta una richiesta di scambio relativa a un annuncio.
+ */
+public class ExchangeRequest implements Serializable {
+
+    private String id;
+    private String advertId;
+
+    private String requesterUsername;
+    private String recipientUsername;
+
+    private TimeSlot timeSlot;
+    /**
+     * Data della lezione nel formato ISO YYYY-MM-DD.
+     * Esempio: 2026-12-07.
+     */
+    private String lessonDate;
+    private String lessonDate;
+
+    private List<Tag> interestedSkills = new ArrayList<>();
+    private List<Tag> offeredSkills = new ArrayList<>();
+
+    private String initialMessage;
+    private ExchangeRequestStatus status;
+
+    /**
+     * Costruttore necessario per la serializzazione GWT-RPC.
+     */
+    public ExchangeRequest() {
+    }
+
+    public String getId() {
+        return id;
+    }
+
+    public void setId(String id) {
+        this.id = id;
+    }
+
+    public String getAdvertId() {
+        return advertId;
+    }
+
+    public void setAdvertId(String advertId) {
+        this.advertId = advertId;
+    }
+
+    public String getRequesterUsername() {
+        return requesterUsername;
+    }
+
+    public void setRequesterUsername(String requesterUsername) {
+        this.requesterUsername = requesterUsername;
+    }
+
+    public String getRecipientUsername() {
+        return recipientUsername;
+    }
+
+    public void setRecipientUsername(String recipientUsername) {
+        this.recipientUsername = recipientUsername;
+    }
+
+    public TimeSlot getTimeSlot() {
+        return timeSlot;
+    }
+
+    public void setTimeSlot(TimeSlot timeSlot) {
+        this.timeSlot = timeSlot;
+    }
+
+    public String getLessonDate() {
+        return lessonDate;
+    }
+
+    public void setLessonDate(String lessonDate) {
+        this.lessonDate = lessonDate;
+    }
+
+    public List<Tag> getInterestedSkills() {
+        return interestedSkills;
+    }
+
+    public void setInterestedSkills(List<Tag> interestedSkills) {
+        this.interestedSkills = interestedSkills == null ? new ArrayList<>() : new ArrayList<>(interestedSkills);
+    }
+
+    public List<Tag> getOfferedSkills() {
+        return offeredSkills;
+    }
+
+    public void setOfferedSkills(List<Tag> offeredSkills) {
+        this.offeredSkills = offeredSkills == null ? new ArrayList<>() : new ArrayList<>(offeredSkills);
+    }
+
+    public String getInitialMessage() {
+        return initialMessage;
+    }
+
+    public void setInitialMessage(String initialMessage) {
+        this.initialMessage = initialMessage;
+    }
+
+    public ExchangeRequestStatus getStatus() {
+        return status;
+    }
+
+    public void setStatus(ExchangeRequestStatus status) {
+        this.status = status;
+    }
+}
