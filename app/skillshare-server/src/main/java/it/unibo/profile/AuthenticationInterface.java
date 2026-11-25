@@ -27,10 +27,4 @@ public interface AuthenticationInterface {
      * @param firstAccess stato nuovo dell'accesso
      */
     void updateFirstAccess(String email, boolean firstAccess) throws AuthException;
-
-    /**
-     * Torna i dati pubblici di un utente
-     * @param username la username dell'utente da cercare
-     */
-    User findByUsername(String username);
 }
