@@ -5,12 +5,9 @@ package it.unibo.exchange;
  * non può essere completata.
  */
 public class ExchangeRequestException extends Exception {
-
     private ExchangeRequestError error;
 
-    /**
-     * Costruttore necessario per la serializzazione GWT-RPC.
-     */
+    /** Costruttore necessario per la serializzazione GWT-RPC. */
     public ExchangeRequestException() {
     }
 

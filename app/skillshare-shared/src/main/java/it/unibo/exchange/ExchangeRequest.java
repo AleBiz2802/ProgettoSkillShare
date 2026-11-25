@@ -11,29 +11,22 @@ import java.util.List;
  * Rappresenta una richiesta di scambio relativa a un annuncio.
  */
 public class ExchangeRequest implements Serializable {
-
     private String id;
     private String advertId;
-
     private String requesterUsername;
     private String recipientUsername;
-
     private TimeSlot timeSlot;
     /**
      * Data della lezione nel formato ISO YYYY-MM-DD.
      * Esempio: 2026-12-07.
      */
     private String lessonDate;
-
     private List<Tag> interestedSkills = new ArrayList<>();
     private List<Tag> offeredSkills = new ArrayList<>();
-
     private String initialMessage;
     private ExchangeRequestStatus status;
 
-    /**
-     * Costruttore necessario per la serializzazione GWT-RPC.
-     */
+    /** Costruttore necessario per la serializzazione GWT-RPC. */
     public ExchangeRequest() {
     }
 

@@ -171,9 +171,7 @@ public class TagSection extends TagField {
         return findEquivalent(tags, name) != null;
     }
 
-    /**
-     * Aggiunge un tag alla sezione, senza validazione.
-     */
+    /** Aggiunge un tag alla sezione, senza validazione. */
     private void add(Tag tag) {
         if (isInSection(tag.getName())) return;
 
@@ -207,14 +205,11 @@ public class TagSection extends TagField {
      */
     private void showContextMenu(Tag tag, int x, int y) {
         PopupPanel menu = new PopupPanel(true);
-
         Button removeButton = new Button("Rimuovi tag");
-
         removeButton.addClickHandler(event -> {
             menu.hide();
             requestRemoval(tag);
         });
-
         menu.add(removeButton);
         menu.setPopupPosition(x, y);
         menu.show();
@@ -225,14 +220,10 @@ public class TagSection extends TagField {
         chips.clear();
         for (Tag tag : tags) {
             InlineLabel name = new InlineLabel(tag.getName());
-
             Button removeButton = new Button("×");
             removeButton.setStyleName("tag-chip-remove");
             removeButton.setTitle("Rimuovi " + tag.getName());
-            removeButton.addClickHandler(event -> {
-                requestRemoval(tag);
-            });
-
+            removeButton.addClickHandler(event -> requestRemoval(tag));
             FlowPanel chip = new FlowPanel();
             chip.setStyleName("tag-chip");
             chip.add(name);
@@ -247,9 +238,7 @@ public class TagSection extends TagField {
         }
     }
 
-    /**
-     * Suggerimento che mostra e inserisce nel campo il nome del tag.
-     */
+    /** Suggerimento che mostra e inserisce nel campo il nome del tag. */
     private static class TagSuggestion implements SuggestOracle.Suggestion {
         private final String name;
 
@@ -268,54 +257,41 @@ public class TagSection extends TagField {
         }
     }
 
-    /**
-     * Fornisce a {@link SuggestBox} i suggerimenti del catalog, escludendo i tag già presenti nella sezione.
-     */
+    /** Fornisce a {@link SuggestBox} i suggerimenti del catalog, escludendo i tag già presenti nella sezione. */
     private class TagOracle extends SuggestOracle {
 
         @Override
         public void requestSuggestions(Request request, Callback callback) {
-
             int requestNumber = ++lastSuggestRequest;
             final int requestNavigationId = App.getNavigationRequest();
-
             tagService.suggest(request.getQuery(), getValue(), new AsyncCallback<>() {
 
                 @Override
                 public void onFailure(Throwable caught) {
-
                     if (requestNavigationId != App.getNavigationRequest()) {
                         return;
                     }
-
                     if (requestNumber != lastSuggestRequest) {
                         return;
                     }
-
                     if (App.redirectIfSessionExpired(caught)) {
                         return;
                     }
-
                     errorLabel.setText(GENERIC_ERROR);
                 }
 
                 @Override
                 public void onSuccess(List<Tag> suggestedTags) {
-
                     if (requestNavigationId != App.getNavigationRequest()) {
                         return;
                     }
-
                     if (requestNumber != lastSuggestRequest) {
                         return;
                     }
-
                     List<Suggestion> suggestions = new ArrayList<>();
-
                     for (Tag tag : suggestedTags) {
                         suggestions.add(new TagSuggestion(tag));
                     }
-
                     callback.onSuggestionsReady(request, new Response(suggestions));
                 }
             });
