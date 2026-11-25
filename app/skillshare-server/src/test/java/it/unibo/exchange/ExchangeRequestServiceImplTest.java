@@ -1,0 +1,78 @@
+package it.unibo.exchange;
+
+import com.google.gwt.user.server.rpc.jakarta.AbstractRemoteServiceServlet;
+import it.unibo.profile.AuthException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpSession;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.lang.reflect.Field;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.*;
+
+class ExchangeRequestServiceImplTest {
+    private static final String MAIL = "a@b.it";
+
+    private ExchangeRequestManager manager;
+    private ExchangeRequestServiceImpl service;
+    private HttpServletRequest request;
+    private HttpSession session;
+
+    private static void injectRequest(ExchangeRequestServiceImpl service, HttpServletRequest request) throws Exception {
+        ThreadLocal<HttpServletRequest> perThreadRequest = new ThreadLocal<>();
+        perThreadRequest.set(request);
+        Field field = AbstractRemoteServiceServlet.class.getDeclaredField("perThreadRequest");
+        field.setAccessible(true);
+        field.set(service, perThreadRequest);
+    }
+
+    private void loginUser() {
+        when(request.getSession(false)).thenReturn(session);
+        when(session.getAttribute(anyString())).thenReturn(MAIL);
+    }
+
+    @BeforeEach
+    void setUp() throws Exception {
+        manager = mock(ExchangeRequestManager.class);
+        request = mock(HttpServletRequest.class);
+        session = mock(HttpSession.class);
+        service = new ExchangeRequestServiceImpl(manager);
+        injectRequest(service, request);
+    }
+    @Test
+    void sendRequest_authenticatedUser_returnsRequestCreatedByManager() throws Exception {
+        loginUser();
+        ExchangeRequest form = new ExchangeRequest();
+        ExchangeRequest created = new ExchangeRequest();
+        created.setId("req-1");
+        when(manager.createRequest(form, MAIL)).thenReturn(created);
+
+        assertSame(created, service.sendRequest(form));
+        verify(manager).createRequest(form, MAIL);
+    }
+    @Test
+    void sendRequest_requesterInRequestDiffersFromSession_usesSessionEmail() throws Exception {
+        loginUser();
+        ExchangeRequest form = new ExchangeRequest();
+        form.setRequesterUsername("altroUtente");
+        service.sendRequest(form);
+
+        verify(manager).createRequest(form, MAIL);
+        verifyNoMoreInteractions(manager);
+        assertEquals("altroUtente", form.getRequesterUsername());
+    }
+    @Test
+    void sendRequest_managerRejectsRequest_propagatesSameException() throws ExchangeRequestException, AuthException {
+        loginUser();
+        ExchangeRequest form = new ExchangeRequest();
+        ExchangeRequestException expected = new ExchangeRequestException();
+        when(manager.createRequest(form, MAIL)).thenThrow(expected);
+
+        ExchangeRequestException thrown = assertThrows(ExchangeRequestException.class, () -> service.sendRequest(form));
+        assertSame(expected, thrown);
+    }
+}
