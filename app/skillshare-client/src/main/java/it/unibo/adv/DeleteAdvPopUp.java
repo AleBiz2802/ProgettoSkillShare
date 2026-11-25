@@ -7,7 +7,10 @@ import com.google.gwt.user.client.ui.Button;
 import com.google.gwt.user.client.ui.FlowPanel;
 import com.google.gwt.user.client.ui.Label;
 import com.google.gwt.user.client.ui.PopupPanel;
+import it.unibo.App;
+
 public class DeleteAdvPopUp extends PopupPanel {
+    private static final String GENERIC_ERROR = "Si è verificato un errore, riprova più tardi";
 
     private Advert adv;
     private AdvServiceAsync advService;
@@ -46,8 +49,18 @@ public class DeleteAdvPopUp extends PopupPanel {
                     }
                     @Override
                     public void onFailure(Throwable caught) {
-                        hide();
-
+                        if (App.redirectIfSessionExpired(caught)) {
+                            hide();
+                            return;
+                        }
+                        confirmBtn.setVisible(false);
+                        cancelBtn.setText("Chiudi");
+                        if (caught instanceof AdvException advException && advException.getErrors().contains(AdvError.ADVERT_NOT_AVAILABLE)) {
+                            message.setText(AdvError.ADVERT_NOT_AVAILABLE.getMessage());
+                            if (onDeleted != null) onDeleted.run();
+                        } else {
+                            message.setText(GENERIC_ERROR);
+                        }
                     }
                 });
 

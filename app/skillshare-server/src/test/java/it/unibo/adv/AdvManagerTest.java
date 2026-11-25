@@ -204,15 +204,39 @@ class AdvManagerTest {
     }
 
     @Test
-    void removeAdvertFailedTest(){
-        assertThrows(IllegalArgumentException.class, () -> manager.removeAdvert(null));
+    void removeAdvert_unknownAdvert_throwsAdvertNotAvailable() {
+        for (String id : new String[]{null, "missing-id"}) {
+            AdvException thrown = assertThrows(AdvException.class, () -> manager.removeAdvert(id, MAIL));
+            assertEquals(List.of(AdvError.ADVERT_NOT_AVAILABLE), thrown.getErrors());
+        }
     }
+
     @Test
-    void removeAdvertConfirmedTest() throws Exception {
+    void removeAdvert_otherUserAdvert_throwsAdvertNotAvailableAndKeepsAdvert() {
+        commitAdvert(storedAdvert("adv-1", "altroUtente", new Date(1000)));
+
+        AdvException thrown = assertThrows(AdvException.class, () -> manager.removeAdvert("adv-1", MAIL));
+
+        assertEquals(List.of(AdvError.ADVERT_NOT_AVAILABLE), thrown.getErrors());
+        assertNotNull(adverts.searchAdvertById("adv-1"));
+    }
+
+    @Test
+    void removeAdvert_unauthenticatedUser_throwsNotAuthenticatedAndKeepsAdvert() {
+        commitAdvert(storedAdvert("adv-1", USERNAME, new Date(1000)));
+
+        AuthException thrown = assertThrows(AuthException.class, () -> manager.removeAdvert("adv-1", null));
+
+        assertEquals(AuthError.NOT_AUTHENTICATED, thrown.getError());
+        assertNotNull(adverts.searchAdvertById("adv-1"));
+    }
+
+    @Test
+    void removeAdvert_ownedAdvert_removesOnlyThatAdvert() throws Exception {
         commitAdvert(storedAdvert("toRemove", USERNAME, new Date(1000)));
         commitAdvert(storedAdvert("toKeep", USERNAME, new Date(2000)));
 
-        manager.removeAdvert("toRemove");
+        manager.removeAdvert("toRemove", MAIL);
 
         assertNull(adverts.searchAdvertById("toRemove"));   // l'annuncio è stato rimosso
         assertNotNull(adverts.searchAdvertById("toKeep"));  // l'altro annuncio resta
@@ -344,18 +368,23 @@ class AdvManagerTest {
     }
 
     @Test
-    void retrieveAdvertsTest() throws  Exception{
+    void getOtherUsersAdverts_ownAndOtherAdverts_returnsOnlyOtherAdverts() throws Exception {
         commitAdvert(storedAdvert("adv-1", USERNAME, new Date(1000)));
         commitAdvert(storedAdvert("adv-2", USERNAME, new Date(1000)));
-        commitAdvert(storedAdvert("adv-3", USERNAME, new Date(1000)));
-        commitAdvert(storedAdvert("adv-4", USERNAME, new Date(1000)));
-        commitAdvert(storedAdvert("adv-1", "hamilton", new Date(1000)));
-        commitAdvert(storedAdvert("adv-2", "verstappen", new Date(1000)));
-        commitAdvert(storedAdvert("adv-3", "leclerc", new Date(1000)));
-        commitAdvert(storedAdvert("adv-4", "vettel", new Date(1000)));
+        commitAdvert(storedAdvert("adv-3", "hamilton", new Date(1000)));
+        commitAdvert(storedAdvert("adv-4", "verstappen", new Date(1000)));
 
-        assertTrue(manager.retrieveAdverts(USERNAME).stream()
-                .noneMatch(a -> USERNAME.equals(a.getAuthor())));
+        assertEquals(
+                List.of("adv-3", "adv-4"),
+                manager.getOtherUsersAdverts(MAIL).stream().map(Advert::getId).sorted().toList()
+        );
+    }
 
+    @Test
+    void getOtherUsersAdverts_unauthenticatedUser_throwsNotAuthenticated() {
+        for (String email : new String[]{null, "inesistente@email.it"}) {
+            AuthException thrown = assertThrows(AuthException.class, () -> manager.getOtherUsersAdverts(email));
+            assertEquals(AuthError.NOT_AUTHENTICATED, thrown.getError());
+        }
     }
 }

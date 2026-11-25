@@ -169,21 +169,49 @@ class AdvServiceImplTest {
     }
 
     @Test
-    void removeAdvert_validId_delegatesToManager() {
+    void removeAdvert_authenticatedUser_delegatesToManagerWithSessionEmail() throws Exception {
+        loginUser();
+
         service.removeAdvert("advId");
 
-        verify(manager).removeAdvert("advId");
+        verify(manager).removeAdvert("advId", MAIL);
     }
-    @Test
-    void removeAdvert_managerThrows_propagatesException() {
-        doThrow(new IllegalArgumentException()).when(manager).removeAdvert(null);
 
-        assertThrows(IllegalArgumentException.class, () -> service.removeAdvert(null));
-    }
     @Test
-    void retreiveAdvertsTestFailed() throws  Exception{
-        doThrow(new IllegalArgumentException()).when(manager).retrieveAdverts(null);
-        assertThrows(IllegalArgumentException.class, () -> manager.retrieveAdverts(null));
+    void removeAdvert_noSession_delegatesToManagerWithNullEmail() throws Exception {
+        when(request.getSession(false)).thenReturn(null);
+
+        service.removeAdvert("advId");
+
+        verify(manager).removeAdvert("advId", null);
+    }
+
+    @Test
+    void removeAdvert_unknownOrOtherUserAdvert_propagatesAdvException() throws Exception {
+        loginUser();
+        doThrow(new AdvException(List.of(AdvError.ADVERT_NOT_AVAILABLE))).when(manager).removeAdvert("advId", MAIL);
+
+        AdvException thrown = assertThrows(AdvException.class, () -> service.removeAdvert("advId"));
+
+        assertEquals(List.of(AdvError.ADVERT_NOT_AVAILABLE), thrown.getErrors());
+    }
+
+    @Test
+    void retrieveAdverts_authenticatedUser_returnsManagerAdverts() throws Exception {
+        loginUser();
+        List<Advert> adverts = List.of(new Advert(), new Advert());
+        when(manager.getOtherUsersAdverts(MAIL)).thenReturn(adverts);
+
+        assertEquals(adverts, service.getOtherUsersAdverts());
+    }
+
+    @Test
+    void retrieveAdverts_noSession_delegatesToManagerWithNullEmail() throws Exception {
+        when(request.getSession(false)).thenReturn(null);
+
+        service.getOtherUsersAdverts();
+
+        verify(manager).getOtherUsersAdverts(null);
     }
 
 }

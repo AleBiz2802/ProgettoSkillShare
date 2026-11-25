@@ -13,6 +13,7 @@ import java.lang.reflect.Array;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.function.Consumer;
 
@@ -93,16 +94,19 @@ public class AdvManager{
 	}
 
 	/**
-	 * Rimuove un annuncio.
+	 * Rimuove un annuncio dell'utente autenticato.
 	 * @param advertId l'id dell'annuncio da rimuovere
-	 * @implNote La rimozione avviene in una <b>transazione</b>: se fallisce l'annuncio non viene rimosso.
+	 * @param email    email dell'utente autenticato
+	 * @throws AuthException con {@link AuthError#NOT_AUTHENTICATED} se l'email è {@code null} o l'utente non esiste
+	 * @throws AdvException  con {@link AdvError#ADVERT_NOT_AVAILABLE} se l'annuncio non esiste o non appartiene all'utente
+	 * @implNote Verifica del proprietario e rimozione avvengono nella stessa <b>transazione</b>.
 	 */
-	public void removeAdvert(String advertId){
-		Advert advert = adverts.searchAdvertById(advertId);
-		transactions.call(() -> {
-			adverts.removeAdvert(advert);
+	public void removeAdvert(String advertId, String email) throws AuthException, AdvException{
+		transactions.<Void, AuthException, AdvException> call(() -> {
+			User author = users.requireProfile(email);
+			adverts.removeAdvert(getOwnedAdvert(advertId, author));
 			return null;
-		});
+		}); // TODO: gli annunci non dovrebbero mai essere eliminati dal db ma solo marcati come RIMOSSI
 	}
 
 	/**
@@ -192,16 +196,15 @@ public class AdvManager{
 		});
 	}
 	/**
-	 * Restituisce tutti gli annunci sul database a meno del utente della sessione corrente
-	 * @param author nome utente dell'utente corrente
+	 * Restituisce tutti gli annunci sul database a meno di quelli dell'utente autenticato
+	 * @param email email dell'utente autenticato
 	 * @return lista di annunci
+	 * @throws AuthException con {@link AuthError#NOT_AUTHENTICATED} se l'email è {@code null} o l'utente non esiste
 	 */
-	public List<Advert> retrieveAdverts(String author) throws  Exception {
-		if (author == null || author.isBlank() ) {
-			throw new IllegalArgumentException("author null");
-		}
+	public List<Advert> getOtherUsersAdverts(String email) throws AuthException{
+		String username = users.requireProfile(email).getUsername();
 		ArrayList<Advert> advs = new ArrayList<>(adverts.retrieveAdverts());
-		advs.removeIf(advert -> !advert.getAuthor().equals(author));
+		advs.removeIf(advert -> Objects.equals(username, advert.getAuthor()));
 		return advs;
 	}
 }
