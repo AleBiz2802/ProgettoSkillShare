@@ -168,7 +168,6 @@ public class UserRepository implements AuthenticationInterface{
 	}
 
 	/** {@inheritDoc} */
-	@Override
 	public User findByUsername(String username) {
 		return users().get(username).getProfile();
 		
