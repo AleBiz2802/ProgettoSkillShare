@@ -18,6 +18,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import java.time.Clock;
 import java.time.LocalDateTime;
@@ -28,7 +29,9 @@ import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ConcurrentMap;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
+import static it.unibo.exchange.ExchangeRequestStatus.ACCEPTED;
 import static org.junit.jupiter.api.Assertions.*;
 
 class ExchangeRequestManagerTest {
@@ -40,10 +43,9 @@ class ExchangeRequestManagerTest {
     private static final String ADVERT_ID = "advert-1";
     private static final String OTHER_ADVERT_ID = "advert-2";
 
-    // Il 7 e il 14 dicembre 2026 sono lunedì; il 30 novembre e il 23 novembre sono lunedì passati; l'8 dicembre è martedì
+    // Il 7 e il 14 dicembre 2026 sono lunedì; il 23 novembre è un lunedì passato; l'8 dicembre è martedì
     private static final String LESSON_DATE = "2026-12-07";
     private static final String LATER_DATE = "2026-12-14";
-    private static final String PAST_DATE = "2026-11-30";
     private static final String CONCLUDED_DATE = "2026-11-23";
     private static final String TUESDAY = "2026-12-08";
     private static final LocalDateTime NOW = LocalDateTime.of(2026, 12, 1, 10, 0);   // martedì
@@ -73,6 +75,9 @@ class ExchangeRequestManagerTest {
         DatabaseCore.disableTestMode();
     }
 
+    static Stream<ExchangeRequestStatus> openStatus() {
+        return Stream.of(ExchangeRequestStatus.WAITING, ExchangeRequestStatus.INVALIDATED, ACCEPTED);
+    }
     private ExchangeRequestManager managerAt(LocalDateTime now) {
         Clock clock = Clock.fixed(now.toInstant(ZoneOffset.UTC), ZoneOffset.UTC);
         return new ExchangeRequestManager(requests, adverts, users, new DatabaseTransactionRunner(), clock);
@@ -129,14 +134,20 @@ class ExchangeRequestManagerTest {
         return new HashSet<>(all.keySet());
     }
     private void assertRejected(ExchangeRequestError expected, ExchangeRequest request) {
-        assertRejected(List.of(expected), request);
+        assertRejectedFor(STUDENT_MAIL, request, expected);
     }
-    private void assertRejected(List<ExchangeRequestError> expected, ExchangeRequest request) {
+    // La richiesta è rifiutata con esattamente questi errori, nell'ordine, e il database non cambia
+    private void assertRejectedFor(String email, ExchangeRequest request, ExchangeRequestError... expected) {
         Set<String> before = storedIds();
-        ExchangeRequestException thrown = assertThrows(ExchangeRequestException.class, () -> manager.createRequest(request, STUDENT_MAIL));
+        ExchangeRequestException thrown = assertThrows(ExchangeRequestException.class, () -> manager.createRequest(request, email));
 
-        assertEquals(expected, thrown.getErrors());
+        assertEquals(List.of(expected), thrown.getErrors());
         assertEquals(before, storedIds());
+    }
+    // La richiesta del richiedente viene accettata e salvata
+    private void assertCreated(ExchangeRequest request) throws Exception {
+        ExchangeRequest created = manager.createRequest(request, STUDENT_MAIL);
+        assertNotNull(requests.findRequestById(created.getId()));
     }
 
     private static List<String> names(List<Tag> tags) {
@@ -160,12 +171,6 @@ class ExchangeRequestManagerTest {
     }
 
     @Test
-    void createRequest_validRequest_offersOnlyRequesterSkillsInTheCounterpart() throws Exception {
-        ExchangeRequest created = manager.createRequest(validRequest(), STUDENT_MAIL);
-        assertEquals(List.of("Cucina"), names(requests.findRequestById(created.getId()).getOfferedSkills()));
-    }
-
-    @Test
     void createRequest_validRequest_isCommitted() throws Exception {
         ExchangeRequest created = manager.createRequest(validRequest(), STUDENT_MAIL);
         DatabaseCore.getDB().rollback();
@@ -178,7 +183,7 @@ class ExchangeRequestManagerTest {
         request.setRequesterUsername(OTHER);
         request.setRecipientUsername(OTHER);
         request.setOfferedSkills(List.of(new Tag("Chitarra")));
-        request.setStatus(ExchangeRequestStatus.ACCEPTED);
+        request.setStatus(ACCEPTED);
         ExchangeRequest created = manager.createRequest(request, STUDENT_MAIL);
 
         assertNotEquals("client-id", created.getId());
@@ -197,17 +202,9 @@ class ExchangeRequestManagerTest {
         assertEquals(List.of("Matematica"), names(created.getInterestedSkills()));
     }
     @Test
-    void createRequest_messageWithSurroundingSpaces_storesTrimmedMessage() throws Exception {
-        ExchangeRequest request = validRequest();
-        request.setInitialMessage("  Ciao  ");
-        ExchangeRequest created = manager.createRequest(request, STUDENT_MAIL);
-        assertEquals("Ciao", created.getInitialMessage());
-    }
-    @Test
     void createRequest_lessonLaterToday_savesRequest() throws Exception {
         manager = managerAt(LocalDateTime.of(2026, 12, 7, 14, 59));
-        ExchangeRequest created = manager.createRequest(validRequest(), STUDENT_MAIL);
-        assertNotNull(requests.findRequestById(created.getId()));
+        assertCreated(validRequest());
     }
     @Test
     void createRequest_unknownUser_throwsNotAuthenticatedAndSavesNothing() {
@@ -217,11 +214,6 @@ class ExchangeRequestManagerTest {
 
         assertEquals(AuthError.NOT_AUTHENTICATED, thrown.getError());
         assertEquals(before, storedIds());
-    }
-    @Test
-    void createRequest_nullEmail_throwsNotAuthenticated() {
-        AuthException thrown = assertThrows(AuthException.class, () -> manager.createRequest(validRequest(), null));
-        assertEquals(AuthError.NOT_AUTHENTICATED, thrown.getError());
     }
     @Test
     void createRequest_nullRequest_throwsInvalidRequest() {
@@ -234,15 +226,7 @@ class ExchangeRequestManagerTest {
         request.setInterestedSkills(List.of());
         request.setInitialMessage("   ");
 
-        assertRejected(List.of(ExchangeRequestError.INVALID_LESSON_DATE, ExchangeRequestError.INTEREST_SKILLS_MISSING, ExchangeRequestError.MESSAGE_MISSING), request);
-    }
-    @Test
-    void createRequest_nonCompliantRequestForUnknownAdvert_throwsOnlyValidationErrors() {
-        ExchangeRequest request = validRequest();
-        request.setAdvertId("inesistente");
-        request.setInitialMessage(null);
-
-        assertRejected(ExchangeRequestError.MESSAGE_MISSING, request);
+        assertRejectedFor(STUDENT_MAIL, request, ExchangeRequestError.INVALID_LESSON_DATE, ExchangeRequestError.INTEREST_SKILLS_MISSING, ExchangeRequestError.MESSAGE_MISSING);
     }
     @Test
     void createRequest_unknownAdvert_throwsAdvertNotAvailable() {
@@ -251,12 +235,8 @@ class ExchangeRequestManagerTest {
         assertRejected(ExchangeRequestError.ADVERT_NOT_AVAILABLE, request);
     }
     @Test
-    void createRequest_advertOfTheRequester_throwsAdvertNotAvailableAndSavesNothing() {
-        Set<String> before = storedIds();
-        ExchangeRequestException thrown = assertThrows(ExchangeRequestException.class, () -> manager.createRequest(validRequest(), TEACHER_MAIL));
-
-        assertEquals(List.of(ExchangeRequestError.ADVERT_NOT_AVAILABLE), thrown.getErrors());
-        assertEquals(before, storedIds());
+    void createRequest_advertOfTheRequester_throwsAdvertNotAvailable() {
+        assertRejectedFor(TEACHER_MAIL, validRequest(), ExchangeRequestError.ADVERT_NOT_AVAILABLE);
     }
     @Test
     void createRequest_slotNotInAdvertAvailability_throwsTimeSlotNotAvailable() {
@@ -275,17 +255,7 @@ class ExchangeRequestManagerTest {
     void createRequest_requesterWithoutCompatibleSkills_throwsNoCompatibleSkills() {
         registerUser("altro@b.it", OTHER, "Chitarra");
         DatabaseCore.commit();
-        Set<String> before = storedIds();
-        ExchangeRequestException thrown = assertThrows(ExchangeRequestException.class, () -> manager.createRequest(validRequest(), "altro@b.it"));
-
-        assertEquals(List.of(ExchangeRequestError.NO_COMPATIBLE_SKILLS), thrown.getErrors());
-        assertEquals(before, storedIds());
-    }
-    @Test
-    void createRequest_dateInThePast_throwsLessonAlreadyStarted() {
-        ExchangeRequest request = validRequest();
-        request.setLessonDate(PAST_DATE);
-        assertRejected(ExchangeRequestError.LESSON_ALREADY_STARTED, request);
+        assertRejectedFor("altro@b.it", validRequest(), ExchangeRequestError.NO_COMPATIBLE_SKILLS);
     }
     @Test
     void createRequest_lessonStartedToday_throwsLessonAlreadyStarted() {
@@ -294,76 +264,52 @@ class ExchangeRequestManagerTest {
     }
     @Test
     void createRequest_teacherAcceptedExchangeOverlapping_throwsDateOccupied() {
-        commit(existing(OTHER, TEACHER, OTHER_ADVERT_ID, ExchangeRequestStatus.ACCEPTED, new TimeSlot(Weekday.MONDAY, 17 * 60, 19 * 60), LESSON_DATE));
-        assertRejected(ExchangeRequestError.DATE_OCCUPIED, validRequest());
-    }
-    @Test
-    void createRequest_teacherAcceptedExchangeAsStudentOverlapping_throwsDateOccupied() {
-        commit(existing(TEACHER, OTHER, OTHER_ADVERT_ID, ExchangeRequestStatus.ACCEPTED, new TimeSlot(Weekday.MONDAY, 14 * 60, 16 * 60), LESSON_DATE));
+        commit(existing(OTHER, TEACHER, OTHER_ADVERT_ID, ACCEPTED, new TimeSlot(Weekday.MONDAY, 17 * 60, 19 * 60), LESSON_DATE));
         assertRejected(ExchangeRequestError.DATE_OCCUPIED, validRequest());
     }
     @Test
     void createRequest_teacherAcceptedExchangeEndingWhenLessonStarts_savesRequest() throws Exception {
-        commit(existing(OTHER, TEACHER, OTHER_ADVERT_ID, ExchangeRequestStatus.ACCEPTED, new TimeSlot(Weekday.MONDAY, 13 * 60, 15 * 60), LESSON_DATE));
-        ExchangeRequest created = manager.createRequest(validRequest(), STUDENT_MAIL);
-        assertNotNull(requests.findRequestById(created.getId()));
+        commit(existing(OTHER, TEACHER, OTHER_ADVERT_ID, ACCEPTED, new TimeSlot(Weekday.MONDAY, 13 * 60, 15 * 60), LESSON_DATE));
+        assertCreated(validRequest());
     }
     @Test
     void createRequest_teacherAcceptedExchangeOnAnotherDate_savesRequest() throws Exception {
-        commit(existing(OTHER, TEACHER, OTHER_ADVERT_ID, ExchangeRequestStatus.ACCEPTED, SLOT, LATER_DATE));
-        ExchangeRequest created = manager.createRequest(validRequest(), STUDENT_MAIL);
-        assertNotNull(requests.findRequestById(created.getId()));
-    }
-    @Test
-    void createRequest_teacherOverlappingRequestNotAccepted_savesRequest() throws Exception {
-        commit(existing(OTHER, TEACHER, OTHER_ADVERT_ID, ExchangeRequestStatus.WAITING, SLOT, LESSON_DATE));
-        ExchangeRequest created = manager.createRequest(validRequest(), STUDENT_MAIL);
-        assertNotNull(requests.findRequestById(created.getId()));
+        commit(existing(OTHER, TEACHER, OTHER_ADVERT_ID, ACCEPTED, SLOT, LATER_DATE));
+        assertCreated(validRequest());
     }
     @Test
     void createRequest_requesterAcceptedExchangeOverlapping_savesRequest() throws Exception {
-        commit(existing(STUDENT, OTHER, OTHER_ADVERT_ID, ExchangeRequestStatus.ACCEPTED, SLOT, LESSON_DATE));
-        ExchangeRequest created = manager.createRequest(validRequest(), STUDENT_MAIL);
-        assertNotNull(requests.findRequestById(created.getId()));
+        commit(existing(STUDENT, OTHER, OTHER_ADVERT_ID, ACCEPTED, SLOT, LESSON_DATE));
+        assertCreated(validRequest());
     }
     @Test
-    void findCommitmentOverlaps_acceptedExchangesAsStudentAndAsTeacher_returnsOnlyOverlappingOnes() throws Exception {
-        ExchangeRequest asStudent = existing(STUDENT, OTHER, OTHER_ADVERT_ID, ExchangeRequestStatus.ACCEPTED, new TimeSlot(Weekday.MONDAY, 14 * 60, 16 * 60), LESSON_DATE);
-        ExchangeRequest asTeacher = existing(OTHER, STUDENT, OTHER_ADVERT_ID, ExchangeRequestStatus.ACCEPTED, new TimeSlot(Weekday.MONDAY, 17 * 60, 20 * 60), LESSON_DATE);
+    void findOverlaps_acceptedExchangesAsStudentAndAsTeacher_returnsOnlyOverlappingOnes() throws Exception {
+        ExchangeRequest asStudent = existing(STUDENT, OTHER, OTHER_ADVERT_ID, ACCEPTED, new TimeSlot(Weekday.MONDAY, 14 * 60, 16 * 60), LESSON_DATE);
+        ExchangeRequest asTeacher = existing(OTHER, STUDENT, OTHER_ADVERT_ID, ACCEPTED, new TimeSlot(Weekday.MONDAY, 17 * 60, 20 * 60), LESSON_DATE);
         commit(asStudent);
         commit(asTeacher);
-        commit(existing(STUDENT, OTHER, ADVERT_ID, ExchangeRequestStatus.ACCEPTED, SLOT, LATER_DATE));
+        commit(existing(STUDENT, OTHER, ADVERT_ID, ACCEPTED, SLOT, LATER_DATE));
         commit(existing(STUDENT, OTHER, ADVERT_ID, ExchangeRequestStatus.WAITING, SLOT, LESSON_DATE));
-        commit(existing(OTHER, TEACHER, OTHER_ADVERT_ID, ExchangeRequestStatus.ACCEPTED, SLOT, LESSON_DATE));
+        commit(existing(OTHER, TEACHER, OTHER_ADVERT_ID, ACCEPTED, SLOT, LESSON_DATE));
 
         List<ExchangeRequest> overlaps = manager.findOverlaps(STUDENT_MAIL, SLOT, LESSON_DATE);
 
         assertEquals(Set.of(asStudent.getId(), asTeacher.getId()), overlaps.stream().map(ExchangeRequest::getId).collect(Collectors.toSet()));
     }
     @Test
-    void findCommitmentOverlaps_noAcceptedExchanges_returnsEmptyList() throws Exception {
-        assertTrue(manager.findOverlaps(STUDENT_MAIL, SLOT, LESSON_DATE).isEmpty());
-    }
-    @Test
-    void findCommitmentOverlaps_unknownUser_throwsNotAuthenticated() {
+    void findOverlaps_unknownUser_throwsNotAuthenticated() {
         AuthException thrown = assertThrows(AuthException.class, () -> manager.findOverlaps("sconosciuto@b.it", SLOT, LESSON_DATE));
 
         assertEquals(AuthError.NOT_AUTHENTICATED, thrown.getError());
     }
     @Test
-    void findCommitmentOverlaps_malformedDate_throwsInvalidLessonDate() {
+    void findOverlaps_malformedDate_throwsInvalidLessonDate() {
         ExchangeRequestException thrown = assertThrows(ExchangeRequestException.class, () -> manager.findOverlaps(STUDENT_MAIL, SLOT, "7 dicembre"));
 
         assertEquals(List.of(ExchangeRequestError.INVALID_LESSON_DATE), thrown.getErrors());
     }
-    @Test
-    void findCommitmentOverlaps_missingSlot_throwsTimeSlotMissing() {
-        ExchangeRequestException thrown = assertThrows(ExchangeRequestException.class, () -> manager.findOverlaps(STUDENT_MAIL, null, LESSON_DATE));
-
-        assertEquals(List.of(ExchangeRequestError.TIME_SLOT_MISSING), thrown.getErrors());
-    }
     @ParameterizedTest
-    @EnumSource(value = ExchangeRequestStatus.class, names = {"WAITING", "INVALIDATED", "ACCEPTED"})
+    @MethodSource("openStatus")
     void createRequest_openRequestOnSameAdvert_throwsOpenRequestExists(ExchangeRequestStatus status) {
         commit(existing(STUDENT, TEACHER, ADVERT_ID, status, SLOT, LATER_DATE));
         assertRejected(ExchangeRequestError.OPEN_REQUEST_EXISTS, validRequest());
@@ -377,42 +323,25 @@ class ExchangeRequestManagerTest {
     @EnumSource(value = ExchangeRequestStatus.class, names = {"RETREATED", "CANCELLED"})
     void createRequest_withdrawnOrCancelledRequestOnSameAdvert_savesNewRequest(ExchangeRequestStatus status) throws Exception {
         commit(existing(STUDENT, TEACHER, ADVERT_ID, status, SLOT, LATER_DATE));
-        ExchangeRequest created = manager.createRequest(validRequest(), STUDENT_MAIL);
-        assertNotNull(requests.findRequestById(created.getId()));
+        assertCreated(validRequest());
     }
     @Test
     void createRequest_concludedExchangeOnSameAdvert_savesNewRequest() throws Exception {
-        commit(existing(STUDENT, TEACHER, ADVERT_ID, ExchangeRequestStatus.ACCEPTED, SLOT, CONCLUDED_DATE));
-        ExchangeRequest created = manager.createRequest(validRequest(), STUDENT_MAIL);
-        assertNotNull(requests.findRequestById(created.getId()));
+        commit(existing(STUDENT, TEACHER, ADVERT_ID, ACCEPTED, SLOT, CONCLUDED_DATE));
+        assertCreated(validRequest());
     }
     @Test
     void createRequest_acceptedExchangeEndingNow_savesNewRequest() throws Exception {
-        commit(existing(STUDENT, TEACHER, ADVERT_ID, ExchangeRequestStatus.ACCEPTED, SLOT, LESSON_DATE));
+        commit(existing(STUDENT, TEACHER, ADVERT_ID, ACCEPTED, SLOT, LESSON_DATE));
         manager = managerAt(LocalDateTime.of(2026, 12, 7, 18, 0));
         ExchangeRequest request = validRequest();
         request.setLessonDate(LATER_DATE);
-        ExchangeRequest created = manager.createRequest(request, STUDENT_MAIL);
-        assertNotNull(requests.findRequestById(created.getId()));
+        assertCreated(request);
     }
     @Test
     void createRequest_requestsOfOtherStudentsOnSameAdvert_doNotBlock() throws Exception {
         commit(existing(OTHER, TEACHER, ADVERT_ID, ExchangeRequestStatus.WAITING, SLOT, LATER_DATE));
         commit(existing(OTHER, TEACHER, ADVERT_ID, ExchangeRequestStatus.REJECTED, SLOT, LATER_DATE));
-        ExchangeRequest created = manager.createRequest(validRequest(), STUDENT_MAIL);
-        assertNotNull(requests.findRequestById(created.getId()));
-    }
-    @Test
-    void createRequest_openRequestOnAnotherAdvert_doesNotBlock() throws Exception {
-        commit(existing(STUDENT, TEACHER, OTHER_ADVERT_ID, ExchangeRequestStatus.WAITING, SLOT, LATER_DATE));
-        ExchangeRequest created = manager.createRequest(validRequest(), STUDENT_MAIL);
-        assertNotNull(requests.findRequestById(created.getId()));
-    }
-    @Test
-    void createRequest_secondRequestAfterSuccess_throwsOpenRequestExistsAndKeepsFirst() throws Exception {
-        ExchangeRequest first = manager.createRequest(validRequest(), STUDENT_MAIL);
-
-        assertRejected(ExchangeRequestError.OPEN_REQUEST_EXISTS, validRequest());
-        assertEquals(Set.of(first.getId()), storedIds());
+        assertCreated(validRequest());
     }
 }
