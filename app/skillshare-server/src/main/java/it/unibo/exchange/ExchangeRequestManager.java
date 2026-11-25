@@ -64,19 +64,6 @@ public class ExchangeRequestManager {
         this.clock = clock;
     }
 
-    /**
-     * @return il tag di {@code tags} equivalente a {@code tag} secondo {@link TagValidator#areEquivalent}, o
-     * {@code null}
-     */
-    private static Tag findEquivalent(List<Tag> tags, Tag tag) {
-        for (Tag candidate : tags) {
-            if (isNamed(candidate) && TagValidator.areEquivalent(candidate.getName(), tag.getName())) {
-                return candidate;
-            }
-        }
-        return null;
-    }
-
     private static boolean isNamed(Tag tag) {
         return tag != null && !isBlank(tag.getName());
     }
@@ -100,8 +87,8 @@ public class ExchangeRequestManager {
      *                                  esiste
      * @throws ExchangeRequestException con {@link ExchangeRequestError#INVALID_REQUEST} se la richiesta è {@code null},
      *                                  oppure con l'elenco di tutti gli errori di
-     *                                  {@link ExchangeRequestValidator#validate(ExchangeRequest)} se non è conforme; <br>
-     *                                  altrimenti con il primo errore riscontrato, nell'ordine:
+     *                                  {@link ExchangeRequestValidator#validate(ExchangeRequest)} se non è conforme;
+     *                                  <br> altrimenti con il primo errore riscontrato, nell'ordine:
      *                                  {@link ExchangeRequestError#ADVERT_NOT_AVAILABLE} (annuncio inesistente o
      *                                  dell'utente stesso), {@link ExchangeRequestError#TIME_SLOT_NOT_AVAILABLE},
      *                                  {@link ExchangeRequestError#INTEREST_SKILL_NOT_AVAILABLE},
@@ -112,7 +99,7 @@ public class ExchangeRequestManager {
      *                                  dell'utente per l'annuncio), {@link ExchangeRequestError#DATE_OCCUPIED}
      * @implNote Lettura dei dati, validazione e salvataggio avvengono nella stessa <b>transazione</b>: con la richiesta
      * rifiutata non viene modificato nulla. <br> Le sovrapposizioni con gli impegni del richiedente non impediscono
-     * l'invio: si rilevano con {@link #findCommitmentOverlaps(String, TimeSlot, String)}.
+     * l'invio: si rilevano con {@link #findOverlaps(String, TimeSlot, String)}.
      */
     public ExchangeRequest createRequest(ExchangeRequest request, String email) throws AuthException, ExchangeRequestException {
         return transactions.<ExchangeRequest,AuthException,ExchangeRequestException>call(() -> {
@@ -125,9 +112,7 @@ public class ExchangeRequestManager {
             }
             List<Tag> interests = requireTaughtInterests(advert, form.getInterestedSkills());
             List<Tag> offered = requireCompatibleSkills(advert, requester);
-            if (!lesson.start().isAfter(LocalDateTime.now(clock))) {
-                throw new ExchangeRequestException(ExchangeRequestError.LESSON_ALREADY_STARTED);
-            }
+            requireNotStarted(lesson);
             requireNoBlockingRequest(advert.getId(), requester.getUsername());
             if (!acceptedOverlapping(advert.getAuthor(), lesson).isEmpty()) {
                 throw new ExchangeRequestException(ExchangeRequestError.DATE_OCCUPIED);
@@ -160,7 +145,9 @@ public class ExchangeRequestManager {
 
     /** Verifica che la lezione non sia già iniziata. */
     private void requireNotStarted(Lesson lesson) throws ExchangeRequestException {
-
+        if (!lesson.start().isAfter(LocalDateTime.now(clock))) {
+            throw new ExchangeRequestException(ExchangeRequestError.LESSON_ALREADY_STARTED);
+        }
     }
 
     /**
@@ -176,13 +163,13 @@ public class ExchangeRequestManager {
      *                                  {@link ExchangeRequestValidator#validateLesson(TimeSlot, String)} se fascia e
      *                                  data non identificano una lezione
      */
-    public List<ExchangeRequest> findCommitmentOverlaps(String email, TimeSlot slot, String lessonDate) throws AuthException, ExchangeRequestException {
+    public List<ExchangeRequest> findOverlaps(String email, TimeSlot slot, String lessonDate) throws AuthException, ExchangeRequestException {
         User requester = users.requireProfile(email);
         List<ExchangeRequestError> errors = ExchangeRequestValidator.validateLesson(slot, lessonDate);
         if (!errors.isEmpty()) {
             throw new ExchangeRequestException(errors);
         }
-        return acceptedOverlapping(requester.getUsername(), Objects.requireNonNull(Lesson.parse(lessonDate, slot), "Data già validata da ExchangeRequestValidator"));
+        return acceptedOverlapping(requester.getUsername(), Objects.requireNonNull(Lesson.parse(lessonDate, slot), "Data già validata da " + ExchangeRequestValidator.class.getSimpleName()));
     }
 
     /**
@@ -210,11 +197,11 @@ public class ExchangeRequestManager {
     private List<Tag> requireTaughtInterests(Advert advert, List<Tag> interests) throws ExchangeRequestException {
         List<Tag> selected = new ArrayList<>();
         for (Tag interest : interests) {
-            Tag taught = findEquivalent(advert.getTaughtSkills(), interest);
+            Tag taught = TagValidator.findEquivalent(advert.getTaughtSkills(), interest.getName());
             if (taught == null) {
                 throw new ExchangeRequestException(ExchangeRequestError.INTEREST_SKILL_NOT_AVAILABLE);
             }
-            if (findEquivalent(selected, taught) == null) {
+            if (TagValidator.findEquivalent(selected, taught.getName()) == null) {
                 selected.add(new Tag(taught.getName()));
             }
         }
@@ -229,7 +216,7 @@ public class ExchangeRequestManager {
     private List<Tag> requireCompatibleSkills(Advert advert, User applicant) throws ExchangeRequestException {
         List<Tag> offered = new ArrayList<>();
         for (Tag skill : applicant.getTag()) { //                                               evita duplicati
-            if (isNamed(skill) && findEquivalent(advert.getRequestedSkills(), skill) != null && findEquivalent(offered, skill) == null) {
+            if (isNamed(skill) && TagValidator.findEquivalent(advert.getRequestedSkills(), skill.getName()) != null && TagValidator.findEquivalent(offered, skill.getName()) == null) {
                 offered.add(new Tag(skill.getName()));
             }
         }

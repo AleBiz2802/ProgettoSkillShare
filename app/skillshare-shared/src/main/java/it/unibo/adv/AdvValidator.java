@@ -103,11 +103,7 @@ public class AdvValidator {
     public static boolean isInProfile(Tag skill, Collection<Tag> authorTags) {
         if (skill == null || skill.getName() == null || authorTags == null)
             return false;
-        for (Tag tag : authorTags) {
-            if (tag != null && tag.getName() != null && TagValidator.areEquivalent(skill.getName(), tag.getName()))
-                return true;
-        }
-        return false;
+        return TagValidator.findEquivalent(authorTags, skill.getName()) != null;
     }
 
     private static boolean profileContainsAll(List<Tag> skills, Collection<Tag> authorTags) {

@@ -182,31 +182,29 @@ public class ProfileForm extends Composite implements HasChanges{
 		tagSection.setValue(initialTags, false);
 		this.tagFieldSection = new FieldSection("Tag", tagSection, "Scrivi un tag e premi Invio per aggiungerlo");
 		tagSection.addValueChangeHandler(event -> updateConfirmState());
-		tagSection.setOnRemoveRequested(tag -> {
-			personalizationService.getAdvertsUsingTag(tag,new AsyncCallback<List<String>>() {
-					@Override
-					public void onSuccess(List<String> advertIds) {
-						if (advertIds.isEmpty()) {
-							tagSection.remove(tag);
-						} 
-						else {
-							tagFieldSection.clearErrors();
-							String message = TagError.USED_IN_ANNOUNCEMENT.getMessage() + " Tag utilizzato in seguenti annunci: " + String.join(", ", advertIds);
-							tagFieldSection.showError(message);
-						}
-						updateConfirmState();
-					}
+		tagSection.setOnRemoveRequested(tag -> personalizationService.getAdvertsUsingTag(tag,new AsyncCallback<>() {
+                @Override
+                public void onSuccess(List<String> advertIds) {
+                    if (advertIds.isEmpty()) {
+                        tagSection.remove(tag);
+                    }
+                    else {
+                        tagFieldSection.clearErrors();
+                        String message = TagError.USED_IN_ANNOUNCEMENT.getMessage() + " Tag utilizzato in seguenti annunci: " + String.join(", ", advertIds);
+                        tagFieldSection.showError(message);
+                    }
+                    updateConfirmState();
+                }
 
-					@Override
-					public void onFailure(Throwable caught) {
-						if(App.redirectIfSessionExpired(caught)){
-							return;
-						}
-						errorBox.setShown(true);
-					}
-				}
-			);
-		});
+                @Override
+                public void onFailure(Throwable caught) {
+                    if(App.redirectIfSessionExpired(caught)){
+                        return;
+                    }
+                    errorBox.setShown(true);
+                }
+            }
+        ));
 
 		//Definizione degli errori
 		this.generalErrors = new ErrorList();
@@ -295,16 +293,8 @@ public class ProfileForm extends Composite implements HasChanges{
 		if (currentTags.size() != initialTags.size()) return true;
 
 		for (Tag initial : initialTags){
-			boolean found = false;
-			for (Tag current : currentTags){
-				if (TagValidator.areEquivalent(
-						initial.getName(),
-						current.getName())){
-					found = true;
-					break;
-				}
-			}
-			if (!found) return true;
+			if (TagValidator.findEquivalent(currentTags, initial.getName()) == null)
+                return true;
 		}
 		return false;
 	}

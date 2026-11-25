@@ -68,10 +68,8 @@ public class AdvRepository implements AdvInterface {
 		}
 		List<Advert> usersAdverts = getAdvertsByAuthor(username);
 		for (Advert adv : usersAdverts) {
-			if (adv.getTaughtSkills() != null
-					&& adv.getTaughtSkills().stream().anyMatch(t -> t != null && t.getName() != null
-					&& TagValidator.areEquivalent(t.getName(), tag.getName()))
-			) advertsWithTag.add(adv);
+			if (adv.getTaughtSkills() != null && TagValidator.findEquivalent(adv.getTaughtSkills(), tag.getName()) != null)
+				advertsWithTag.add(adv);
 		}
 		return advertsWithTag;
 	}

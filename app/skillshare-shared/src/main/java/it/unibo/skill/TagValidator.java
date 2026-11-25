@@ -1,6 +1,7 @@
 package it.unibo.skill;
 
 import java.text.Normalizer;
+import java.util.Collection;
 import java.util.Locale;
 
 /** Classe utilizzata per fare varie verifiche sulle tag inserite */
@@ -31,6 +32,20 @@ public class TagValidator {
      */
     public static boolean areEquivalent(String tagA, String tagB){
         return key(tagA).equals(key(tagB));
+    }
+
+    /** Cerca tra i tag indicati quello equivalente al nome dato
+     * <p>L'equivalenza è quella di {@link #areEquivalent(String, String)}.</p>
+     * @param candidates i tag tra cui cercare; quelli nulli o senza nome vengono ignorati
+     * @param name il nome del tag da cercare, non {@code null}
+     * @return il primo tag equivalente a {@code name}, <br> {@code null} se non ce ne sono
+     */
+    public static Tag findEquivalent(Collection<Tag> candidates, String name){
+        for (Tag candidate : candidates) {
+            if (candidate != null && candidate.getName() != null && areEquivalent(candidate.getName(), name))
+                return candidate;
+        }
+        return null;
     }
     /** Verifica se il nome del tag risponde ai requisiti.
      * <ul>
