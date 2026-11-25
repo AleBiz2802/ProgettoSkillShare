@@ -197,7 +197,7 @@ class AdvServiceImplTest {
     }
 
     @Test
-    void retrieveAdverts_authenticatedUser_returnsManagerAdverts() throws Exception {
+    void getOtherUsersAdverts_authenticatedUser_returnsManagerAdverts() throws Exception {
         loginUser();
         List<Advert> adverts = List.of(new Advert(), new Advert());
         when(manager.getOtherUsersAdverts(MAIL)).thenReturn(adverts);
@@ -206,7 +206,7 @@ class AdvServiceImplTest {
     }
 
     @Test
-    void retrieveAdverts_noSession_delegatesToManagerWithNullEmail() throws Exception {
+    void getOtherUsersAdverts_noSession_delegatesToManagerWithNullEmail() throws Exception {
         when(request.getSession(false)).thenReturn(null);
 
         service.getOtherUsersAdverts();
