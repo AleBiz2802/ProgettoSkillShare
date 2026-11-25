@@ -48,4 +48,10 @@ public interface AdvService extends RemoteService {
     Advert updateAdvert(String id, Advert advert) throws AuthException, AdvException;
 
     void removeAdvert(String advId) throws AdvException;
+
+    /**
+     * Recupera la lista degli annunci sul database a meno di quelli dell'utente loggato
+     * @param author
+     */
+    List<Advert> retrieveAdverts(String author) throws Exception;
 }

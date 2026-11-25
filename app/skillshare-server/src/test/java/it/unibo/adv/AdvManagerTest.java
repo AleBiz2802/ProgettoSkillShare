@@ -567,5 +567,25 @@ class AdvManagerTest {
         assertEquals(ExchangeRequestStatus.ATTESA, storedRequest.getStatus());
     }
 
+    @Test
+    void retrieveAdvertsTest() throws Exception {
+        commitAdvert(storedAdvert("adv-1", USERNAME, new Date(1000)));
+        commitAdvert(storedAdvert("adv-2", USERNAME, new Date(1000)));
+        commitAdvert(storedAdvert("adv-3", USERNAME, new Date(1000)));
+        commitAdvert(storedAdvert("adv-4", USERNAME, new Date(1000)));
+
+        commitAdvert(storedAdvert("adv-5", "hamilton", new Date(1000)));
+        commitAdvert(storedAdvert("adv-6", "verstappen", new Date(1000)));
+        commitAdvert(storedAdvert("adv-7", "leclerc", new Date(1000)));
+        commitAdvert(storedAdvert("adv-8", "vettel", new Date(1000)));
+
+        List<Advert> retrieved = manager.retrieveAdverts(USERNAME);
+
+        assertEquals(
+                List.of("adv-5", "adv-6", "adv-7", "adv-8"),
+                retrieved.stream().map(Advert::getId).sorted().toList()
+        );
+    }
+
 
 }

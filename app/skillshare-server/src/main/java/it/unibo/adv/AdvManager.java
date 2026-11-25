@@ -16,6 +16,7 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.Date;
 import java.util.List;
+import java.util.ArrayList;
 import java.util.UUID;
 
 /**
@@ -224,6 +225,23 @@ public class AdvManager {
 
             return saved;
         });
+    }
+
+    /**
+     * Restituisce tutti gli annunci tranne quelli dell'utente corrente.
+     *
+     * @param author nome utente dell'utente corrente
+     * @return lista degli annunci degli altri utenti
+     */
+    public List<Advert> retrieveAdverts(String author) throws Exception {
+        if (author == null || author.isBlank()) {
+            throw new IllegalArgumentException("author null");
+        }
+
+        ArrayList<Advert> result = new ArrayList<>(adverts.retrieveAdverts());
+        result.removeIf(advert -> author.equals(advert.getAuthor()));
+
+        return result;
     }
 
 }
