@@ -32,6 +32,9 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static it.unibo.exchange.ExchangeRequestStatus.ACCEPTED;
+import static it.unibo.exchange.ExchangeRequestStatus.WAITING;
+import static it.unibo.exchange.ExchangeRequestStatus.INVALIDATED;
+import static it.unibo.exchange.ExchangeRequestStatus.REJECTED;
 import static org.junit.jupiter.api.Assertions.*;
 
 class ExchangeRequestManagerTest {
@@ -76,7 +79,7 @@ class ExchangeRequestManagerTest {
     }
 
     static Stream<ExchangeRequestStatus> openStatus() {
-        return Stream.of(ExchangeRequestStatus.WAITING, ExchangeRequestStatus.INVALIDATED, ACCEPTED);
+        return Stream.of(WAITING, INVALIDATED, ACCEPTED);
     }
     private ExchangeRequestManager managerAt(LocalDateTime now) {
         Clock clock = Clock.fixed(now.toInstant(ZoneOffset.UTC), ZoneOffset.UTC);
@@ -160,7 +163,7 @@ class ExchangeRequestManagerTest {
         ExchangeRequest stored = requests.findRequestById(created.getId());
 
         assertNotNull(stored);
-        assertEquals(ExchangeRequestStatus.WAITING, stored.getStatus());
+        assertEquals(WAITING, stored.getStatus());
         assertEquals(ADVERT_ID, stored.getAdvertId());
         assertEquals(STUDENT, stored.getRequesterUsername());
         assertEquals(TEACHER, stored.getRecipientUsername());
@@ -192,7 +195,7 @@ class ExchangeRequestManagerTest {
         assertEquals(STUDENT, stored.getRequesterUsername());
         assertEquals(TEACHER, stored.getRecipientUsername());
         assertEquals(List.of("Cucina"), names(stored.getOfferedSkills()));
-        assertEquals(ExchangeRequestStatus.WAITING, stored.getStatus());
+        assertEquals(WAITING, stored.getStatus());
     }
     @Test
     void createRequest_interestedSkillsWithDifferentCaseAndDuplicates_storesAdvertNamesOnce() throws Exception {
@@ -289,7 +292,7 @@ class ExchangeRequestManagerTest {
         commit(asStudent);
         commit(asTeacher);
         commit(existing(STUDENT, OTHER, ADVERT_ID, ACCEPTED, SLOT, LATER_DATE));
-        commit(existing(STUDENT, OTHER, ADVERT_ID, ExchangeRequestStatus.WAITING, SLOT, LESSON_DATE));
+        commit(existing(STUDENT, OTHER, ADVERT_ID, WAITING, SLOT, LESSON_DATE));
         commit(existing(OTHER, TEACHER, OTHER_ADVERT_ID, ACCEPTED, SLOT, LESSON_DATE));
 
         List<ExchangeRequest> overlaps = manager.findOverlaps(STUDENT_MAIL, SLOT, LESSON_DATE);
@@ -316,7 +319,7 @@ class ExchangeRequestManagerTest {
     }
     @Test
     void createRequest_rejectedRequestOnSameAdvert_throwsRequestRejected() {
-        commit(existing(STUDENT, TEACHER, ADVERT_ID, ExchangeRequestStatus.REJECTED, SLOT, LATER_DATE));
+        commit(existing(STUDENT, TEACHER, ADVERT_ID, REJECTED, SLOT, LATER_DATE));
         assertRejected(ExchangeRequestError.REQUEST_REJECTED, validRequest());
     }
     @ParameterizedTest
@@ -340,8 +343,8 @@ class ExchangeRequestManagerTest {
     }
     @Test
     void createRequest_requestsOfOtherStudentsOnSameAdvert_doNotBlock() throws Exception {
-        commit(existing(OTHER, TEACHER, ADVERT_ID, ExchangeRequestStatus.WAITING, SLOT, LATER_DATE));
-        commit(existing(OTHER, TEACHER, ADVERT_ID, ExchangeRequestStatus.REJECTED, SLOT, LATER_DATE));
+        commit(existing(OTHER, TEACHER, ADVERT_ID, WAITING, SLOT, LATER_DATE));
+        commit(existing(OTHER, TEACHER, ADVERT_ID, REJECTED, SLOT, LATER_DATE));
         assertCreated(validRequest());
     }
 }
