@@ -587,5 +587,38 @@ class AdvManagerTest {
         );
     }
 
+    @Test
+    void getAdvertsByAuthor_authorWithAdverts_returnsOnlyHisAdvertsFromMostRecent() {
+        commitAdvert(storedAdvert("old", USERNAME, new Date(1000)));
+        commitAdvert(storedAdvert("new", USERNAME, new Date(3000)));
+        commitAdvert(storedAdvert("middle", USERNAME, new Date(2000)));
+        commitAdvert(storedAdvert("other", "altroAutore", new Date(4000)));
 
+        List<Advert> result = manager.retrieveAuthorsAdverts(USERNAME);
+
+        assertEquals(
+                List.of("new", "middle", "old"),
+                result.stream().map(Advert::getId).toList()
+        );
+    }
+
+    @Test
+    void getAdvertsByAuthor_authorWithoutAdverts_returnsEmptyList() {
+        commitAdvert(storedAdvert("other", "altroAutore", new Date(1000)));
+
+        List<Advert> result = manager.retrieveAuthorsAdverts(USERNAME);
+
+        assertNotNull(result);
+        assertTrue(result.isEmpty());
+    }
+
+    @Test
+    void getAdvertsByAuthor_nullUsername_returnsEmptyList() {
+        commitAdvert(storedAdvert("adv-1", USERNAME, new Date(1000)));
+
+        List<Advert> result = manager.retrieveAuthorsAdverts(null);
+
+        assertNotNull(result);
+        assertTrue(result.isEmpty());
+    }
 }

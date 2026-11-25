@@ -243,5 +243,13 @@ public class AdvManager {
 
         return result;
     }
+    
+    /**
+     * Recupera la lista degli annunci sul database solo dell'autore definito
+     * @param author l'autore degli annunci da mostrare
+     */
+    public List<Advert> retrieveAuthorsAdverts(String username){
+        return adverts.getAdvertsByAuthor(username);
+    }
 
 }
