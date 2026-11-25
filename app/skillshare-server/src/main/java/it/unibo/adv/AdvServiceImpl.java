@@ -99,4 +99,10 @@ public class AdvServiceImpl extends RemoteServiceServlet implements AdvService {
     public List<Advert> retrieveAdverts(String author) throws Exception{
         return this.manager.retrieveAdverts(author);
     }
+
+    /**{@inheritDoc} */
+    @Override
+    public List<Advert> retrieveAuthorsAdverts(String author){
+        return this.manager.retrieveAuthorsAdverts(author);
+    }
 }

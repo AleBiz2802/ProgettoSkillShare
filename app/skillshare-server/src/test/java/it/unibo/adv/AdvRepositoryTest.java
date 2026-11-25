@@ -7,7 +7,6 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import java.lang.reflect.Array;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
@@ -226,5 +225,18 @@ class AdvRepositoryTest {
         }
         assertNotEquals(0, repository.retrieveAdverts().size());
 
+    }
+
+    @Test
+    void getAdvertsByAuthor_multipleAuthors_returnsOnlyRequestedAuthor() {
+        repository.saveAdvert(advert("id-1", AUTHOR, 1000));
+        repository.saveAdvert(advert("id-2", "otherAuthor", 2000));
+        repository.saveAdvert(advert("id-3", AUTHOR, 3000));
+
+        List<Advert> result = repository.getAdvertsByAuthor(AUTHOR);
+
+        assertEquals(List.of("id-3", "id-1"), getAllId(result));
+        assertTrue(result.stream()
+                .allMatch(adv -> AUTHOR.equals(adv.getAuthor())));
     }
 }

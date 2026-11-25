@@ -54,4 +54,10 @@ public interface AdvService extends RemoteService {
      * @param author
      */
     List<Advert> retrieveAdverts(String author) throws Exception;
+
+    /**
+     * Recupera la lista degli annunci sul database solo dell'autore definito
+     * @param author l'autore degli annunci da mostrare
+     */
+    List<Advert> retrieveAuthorsAdverts(String author);
 }
