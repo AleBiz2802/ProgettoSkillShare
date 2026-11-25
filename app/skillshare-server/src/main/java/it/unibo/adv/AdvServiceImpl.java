@@ -86,4 +86,10 @@ public class AdvServiceImpl extends RemoteServiceServlet implements AdvService {
     public List<Advert> getOtherUsersAdverts() throws AuthException {
         return this.manager.getOtherUsersAdverts(UserSession.getEmail(getThreadLocalRequest()));
     }
+
+    /**{@inheritDoc} */
+    @Override
+    public List<Advert> retrieveAuthorsAdverts(String author){
+        return this.manager.retrieveAuthorsAdverts(author);
+    }
 }

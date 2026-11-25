@@ -227,5 +227,13 @@ public class AdvManager {
         advs.removeIf(advert -> Objects.equals(username, advert.getAuthor()));
         return advs;
     }
+    
+    /**
+     * Recupera la lista degli annunci sul database solo dell'autore definito
+     * @param author l'autore degli annunci da mostrare
+     */
+    public List<Advert> retrieveAuthorsAdverts(String username){
+        return adverts.getAdvertsByAuthor(username);
+    }
 
 }

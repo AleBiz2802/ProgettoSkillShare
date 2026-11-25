@@ -10,6 +10,9 @@ import java.lang.reflect.Field;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 class AdvServiceImplTest {
@@ -208,6 +211,43 @@ class AdvServiceImplTest {
         service.getOtherUsersAdverts();
 
         verify(manager).getOtherUsersAdverts(null);
+    }
+
+    @Test
+    void getAdvertsByAuthor_validUsername_returnsManagerAdverts() {
+        loginUser();
+
+        String username = "altroAutore";
+
+        Advert first = new Advert();
+        first.setAuthor(username);
+
+        Advert second = new Advert();
+        second.setAuthor(username);
+
+        List<Advert> adverts = List.of(first, second);
+
+        when(manager.retrieveAuthorsAdverts(username)).thenReturn(adverts);
+
+        assertEquals(adverts, service.retrieveAuthorsAdverts(username));
+
+        verify(manager).retrieveAuthorsAdverts(username);
+    }
+
+    @Test
+    void getAdvertsByAuthor_authorWithoutAdverts_returnsEmptyList() {
+        loginUser();
+
+        String username = "altroAutore";
+
+        when(manager.retrieveAuthorsAdverts(username)).thenReturn(List.of());
+
+        List<Advert> result = service.retrieveAuthorsAdverts(username);
+
+        assertNotNull(result);
+        assertTrue(result.isEmpty());
+
+        verify(manager).retrieveAuthorsAdverts(username);
     }
 
 }
