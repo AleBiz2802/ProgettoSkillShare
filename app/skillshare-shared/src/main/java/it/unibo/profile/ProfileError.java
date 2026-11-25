@@ -5,10 +5,10 @@ package it.unibo.profile;
  * <p>Ogni valore porta il messaggio da mostrare all'utente</p>
  */
 public enum ProfileError {
-    BIO_TOO_LONG("La biografia non può superare " + ProfileValidator.MAX_BIO_LENGTH + " caratteri."),
-    DUPLICATE_TAGS("Non puoi inserire due tag equivalenti."),
-    IMAGE_FORMAT("Formato immagine non supportato."),
-    IMAGE_TOO_LARGE("L'immagine supera la dimensione massima consentita.");
+    BIO_TOO_LONG("La biografia non può superare " + ProfileValidator.MAX_BIO_LENGTH + " caratteri"),
+    DUPLICATE_TAGS("Non puoi inserire due tag equivalenti"),
+    IMAGE_FORMAT("Formato immagine non supportato"),
+    IMAGE_TOO_LARGE("L'immagine supera la dimensione massima consentita");
 
     private final String message;
 
