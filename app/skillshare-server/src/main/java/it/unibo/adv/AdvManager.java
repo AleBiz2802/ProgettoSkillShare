@@ -17,7 +17,6 @@ import java.util.Set;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
-import java.util.ArrayList;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -43,7 +42,6 @@ public class AdvManager {
      * @param tags         <i>catalogo</i> dei tag: non {@code null}
      * @param transactions esecutore delle <i>transazioni</i>: non {@code null}
      */
-
     AdvManager(AdvInterface adverts, AuthenticationInterface users, TagRepository tags, ExchangeRequestRepository exchangeRequests, TransactionRunner transactions) {
         this.adverts = adverts;
         this.users = users;
@@ -105,7 +103,6 @@ public class AdvManager {
 
     /**
      * Rimuove un annuncio.
-     *
      * @param advertId l'id dell'annuncio da rimuovere
      * @implNote La rimozione avviene in una <b>transazione</b>: se fallisce l'annuncio non viene rimosso.
      */
@@ -114,28 +111,11 @@ public class AdvManager {
         transactions.call(() -> {
             adverts.removeAdvert(advert);
             return null;
-        });
-    }
-
-    /**
-     * Rimuove un annuncio dell'utente autenticato.
-     * @param advertId l'id dell'annuncio da rimuovere
-     * @param email    email dell'utente autenticato
-     * @throws AuthException con {@link AuthError#NOT_AUTHENTICATED} se l'email è {@code null} o l'utente non esiste
-     * @throws AdvException  con {@link AdvError#ADVERT_NOT_AVAILABLE} se l'annuncio non esiste o non appartiene all'utente
-     * @implNote Verifica del proprietario e rimozione avvengono nella stessa <b>transazione</b>.
-     */
-    public void removeAdvert(String advertId, String email) throws AuthException, AdvException{
-        transactions.<Void, AuthException, AdvException> call(() -> {
-            User author = users.requireProfile(email);
-            adverts.removeAdvert(getOwnedAdvert(advertId, author));
-            return null;
         }); // TODO: gli annunci non dovrebbero mai essere eliminati dal db ma solo marcati come RIMOSSI
     }
 
     /**
      * Pubblica un annuncio relativo ad un autore
-     *
      * @param advert annuncio compilato dall'utente, non {@code null}
      * @param email  email dell'utente autore
      * @return l'annuncio normalizzato e salvato, con i campi assegnati dal server
@@ -187,7 +167,6 @@ public class AdvManager {
 
     /**
      * Recupera un annuncio appartenente all'utente autenticato.
-     *
      * @param id    identificativo dell'annuncio
      * @param email email dell'utente autenticato
      * @return annuncio richiesto
@@ -200,7 +179,6 @@ public class AdvManager {
 
     /**
      * Modifica un anuncio normalizzando tutti i campi e poi riaggiustando i campi che prevengono dal server.
-     *
      * @param id            l'id dell'annuncio da modificare
      * @param email         la mail dell'utente per verificare la proprieta' dell'annuncio e prendere le sue tag
      * @param updatedAdvert Advert con i campi modificati creati dall'utente
@@ -210,9 +188,7 @@ public class AdvManager {
      * @implNote l'email viene recuperata dalla sessione <br>
      * Lettura del profilo e dell'annuncio, validazione e salvataggio avvengono nella stessa <b>transazione</b>.
      */
-
     public Advert modify(String id, String email, Advert updatedAdvert) throws AdvException, AuthException {
-
         return transactions.<Advert, AuthException, AdvException>call(() -> {
             User author = users.requireProfile(email);
             Advert original = getOwnedAdvert(id, author);
@@ -222,26 +198,21 @@ public class AdvManager {
             modifiedAdvert.setAuthor(original.getAuthor());
             modifiedAdvert.setPublicationDate(original.getPublicationDate());
 
-            // Individua le fasce eliminate o modificate
             Set<TimeSlot> removedSlots = new HashSet<>(original.getAvailability());
             removedSlots.removeAll(modifiedAdvert.getAvailability());
-
-            // Salva l'annuncio modificato
             Advert saved = persist(modifiedAdvert);
 
             // Invalida le richieste in attesa associate alle fasce rimosse
             if (!removedSlots.isEmpty()) {
                 for (ExchangeRequest request : exchangeRequests.findPendingRequestsByAdvertId(original.getId())) {
-
                     if (removedSlots.contains(request.getTimeSlot())) {
-                        request.setStatus(ExchangeRequestStatus.INVALIDATA);
+                        request.setStatus(ExchangeRequestStatus.INVALIDATED);
                         exchangeRequests.updateRequest(request);
                     }
                 }
             }
-
             return saved;
-        }); // TODO: persist
+        });
     }
 
     /**
