@@ -102,14 +102,17 @@ public class AdvManager {
     }
 
     /**
-     * Rimuove un annuncio.
+     * Rimuove un annuncio dell'utente autenticato.
      * @param advertId l'id dell'annuncio da rimuovere
-     * @implNote La rimozione avviene in una <b>transazione</b>: se fallisce l'annuncio non viene rimosso.
+     * @param email    email dell'utente autenticato
+     * @throws AuthException con {@link AuthError#NOT_AUTHENTICATED} se l'email è {@code null} o l'utente non esiste
+     * @throws AdvException  con {@link AdvError#ADVERT_NOT_AVAILABLE} se l'annuncio non esiste o non appartiene all'utente
+     * @implNote Verifica del proprietario e rimozione avvengono nella stessa <b>transazione</b>: se fallisce l'annuncio non viene rimosso.
      */
-    public void removeAdvert(String advertId) {
-        Advert advert = adverts.searchAdvertById(advertId);
-        transactions.call(() -> {
-            adverts.removeAdvert(advert);
+    public void removeAdvert(String advertId, String email) throws AuthException, AdvException {
+        transactions.<Void, AuthException, AdvException>call(() -> {
+            User author = users.requireProfile(email);
+            adverts.removeAdvert(getOwnedAdvert(advertId, author));
             return null;
         }); // TODO: gli annunci non dovrebbero mai essere eliminati dal db ma solo marcati come RIMOSSI
     }
@@ -230,7 +233,7 @@ public class AdvManager {
     
     /**
      * Recupera la lista degli annunci sul database solo dell'autore definito
-     * @param author l'autore degli annunci da mostrare
+     * @param username dell'autore degli annunci da mostrare
      */
     public List<Advert> retrieveAuthorsAdverts(String username){
         return adverts.getAdvertsByAuthor(username);

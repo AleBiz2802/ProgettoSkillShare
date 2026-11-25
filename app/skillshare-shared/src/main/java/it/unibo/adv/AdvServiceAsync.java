@@ -23,4 +23,7 @@ public interface AdvServiceAsync {
     /** {@link AdvService#getOtherUsersAdverts()} */
     void getOtherUsersAdverts(AsyncCallback<List<Advert>> callback);
 
+    /** {@link AdvService#retrieveAuthorsAdverts(String)} */
+    void retrieveAuthorsAdverts(String author, AsyncCallback<List<Advert>> callback);
+
 }

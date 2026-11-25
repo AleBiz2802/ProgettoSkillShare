@@ -212,14 +212,9 @@ class AdvManagerTest {
     }
 
     @Test
-    void removeAdvert_nullId_throwsIllegalArgumentException() {
-        assertThrows(IllegalArgumentException.class, () -> manager.removeAdvert(null));
-    }
-
-    @Test
     void removeAdvert_unknownAdvert_throwsAdvertNotAvailable() {
         for (String id : new String[]{null, "missing-id"}) {
-            AdvException thrown = assertThrows(AdvException.class, () -> manager.removeAdvert(id));
+            AdvException thrown = assertThrows(AdvException.class, () -> manager.removeAdvert(id, MAIL));
             assertEquals(List.of(AdvError.ADVERT_NOT_AVAILABLE), thrown.getErrors());
         }
     }
@@ -228,7 +223,7 @@ class AdvManagerTest {
     @Test
     void removeAdvert_otherUserAdvert_throwsAdvertNotAvailableAndKeepsAdvert() {
         commitAdvert(storedAdvert("adv-1", "altroUtente", new Date(1000)));
-        AdvException thrown = assertThrows(AdvException.class, () -> manager.removeAdvert("adv-1"));
+        AdvException thrown = assertThrows(AdvException.class, () -> manager.removeAdvert("adv-1", MAIL));
 
         assertEquals(List.of(AdvError.ADVERT_NOT_AVAILABLE), thrown.getErrors());
         assertNotNull(adverts.searchAdvertById("adv-1"));
@@ -237,7 +232,7 @@ class AdvManagerTest {
     @Test
     void removeAdvert_unauthenticatedUser_throwsNotAuthenticatedAndKeepsAdvert() {
         commitAdvert(storedAdvert("adv-1", USERNAME, new Date(1000)));
-        AuthException thrown = assertThrows(AuthException.class, () -> manager.removeAdvert("adv-1"));
+        AuthException thrown = assertThrows(AuthException.class, () -> manager.removeAdvert("adv-1", null));
 
         assertEquals(AuthError.NOT_AUTHENTICATED, thrown.getError());
         assertNotNull(adverts.searchAdvertById("adv-1"));
@@ -247,7 +242,7 @@ class AdvManagerTest {
     void removeAdvert_ownedAdvert_removesOnlyThatAdvert() throws Exception {
         commitAdvert(storedAdvert("toRemove", USERNAME, new Date(1000)));
         commitAdvert(storedAdvert("toKeep", USERNAME, new Date(2000)));
-        manager.removeAdvert("toRemove");
+        manager.removeAdvert("toRemove", MAIL);
 
         assertNull(adverts.searchAdvertById("toRemove"));   // l'annuncio è stato rimosso
         assertNotNull(adverts.searchAdvertById("toKeep"));  // l'altro annuncio resta
