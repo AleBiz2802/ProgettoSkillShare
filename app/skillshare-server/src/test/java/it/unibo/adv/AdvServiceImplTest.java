@@ -171,25 +171,21 @@ class AdvServiceImplTest {
     @Test
     void removeAdvert_authenticatedUser_delegatesToManagerWithSessionEmail() throws Exception {
         loginUser();
-
         service.removeAdvert("advId");
-
-        verify(manager).removeAdvert("advId", MAIL);
+        verify(manager).removeAdvert("advId");
     }
 
     @Test
     void removeAdvert_noSession_delegatesToManagerWithNullEmail() throws Exception {
         when(request.getSession(false)).thenReturn(null);
-
         service.removeAdvert("advId");
-
-        verify(manager).removeAdvert("advId", null);
+        verify(manager).removeAdvert("advId");
     }
 
     @Test
-    void removeAdvert_unknownOrOtherUserAdvert_propagatesAdvException() throws Exception {
+    void removeAdvert_unknownOrOtherUserAdvert_propagatesAdvException() {
         loginUser();
-        doThrow(new AdvException(List.of(AdvError.ADVERT_NOT_AVAILABLE))).when(manager).removeAdvert("advId", MAIL);
+        doThrow(new AdvException(List.of(AdvError.ADVERT_NOT_AVAILABLE))).when(manager).removeAdvert("advId");
 
         AdvException thrown = assertThrows(AdvException.class, () -> service.removeAdvert("advId"));
 
