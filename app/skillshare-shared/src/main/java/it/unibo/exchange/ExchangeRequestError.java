@@ -1,8 +1,14 @@
 package it.unibo.exchange;
 
+import it.unibo.error.ErrorWithMessage;
+
 /** Errori relativi alle richieste di scambio. */
-public enum ExchangeRequestError {
+public enum ExchangeRequestError implements ErrorWithMessage {
     INVALID_REQUEST("La richiesta contiene dati mancanti o non validi."),
+    TIME_SLOT_MISSING("Selezionare una fascia oraria."),
+    INVALID_LESSON_DATE("Indicare una data valida, che cada nel giorno della fascia oraria selezionata."),
+    INTEREST_SKILLS_MISSING("Indica almeno una competenza di interesse."),
+    MESSAGE_MISSING("Il messaggio è obbligatorio."),
     ADVERT_NOT_AVAILABLE("L'annuncio non è disponibile."),
     TIME_SLOT_NOT_AVAILABLE("La fascia oraria selezionata non è più disponibile."),
     INTEREST_SKILL_NOT_AVAILABLE("Una competenza di interesse non è più insegnata nell'annuncio."),
@@ -18,6 +24,7 @@ public enum ExchangeRequestError {
         this.message = message;
     }
 
+    @Override
     public String getMessage() {
         return message;
     }

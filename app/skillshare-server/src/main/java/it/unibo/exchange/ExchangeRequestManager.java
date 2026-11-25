@@ -12,7 +12,6 @@ import it.unibo.skill.Tag;
 import it.unibo.skill.TagValidator;
 
 import java.time.Clock;
-import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeParseException;
@@ -99,8 +98,10 @@ public class ExchangeRequestManager {
      * @return la richiesta salvata, con lo stato {@link ExchangeRequestStatus#WAITING} e i campi assegnati dal server
      * @throws AuthException            con {@link AuthError#NOT_AUTHENTICATED} se l'email è {@code null} o l'utente non
      *                                  esiste
-     * @throws ExchangeRequestException con il primo errore riscontrato, nell'ordine:
-     *                                  {@link ExchangeRequestError#INVALID_REQUEST} (campi mancanti o non validi),
+     * @throws ExchangeRequestException con {@link ExchangeRequestError#INVALID_REQUEST} se la richiesta è {@code null},
+     *                                  oppure con l'elenco di tutti gli errori di
+     *                                  {@link ExchangeRequestValidator#validate(ExchangeRequest)} se non è conforme; <br>
+     *                                  altrimenti con il primo errore riscontrato, nell'ordine:
      *                                  {@link ExchangeRequestError#ADVERT_NOT_AVAILABLE} (annuncio inesistente o
      *                                  dell'utente stesso), {@link ExchangeRequestError#TIME_SLOT_NOT_AVAILABLE},
      *                                  {@link ExchangeRequestError#INTEREST_SKILL_NOT_AVAILABLE},
@@ -116,12 +117,13 @@ public class ExchangeRequestManager {
     public ExchangeRequest createRequest(ExchangeRequest request, String email) throws AuthException, ExchangeRequestException {
         return transactions.<ExchangeRequest,AuthException,ExchangeRequestException>call(() -> {
             User requester = users.requireProfile(email);
-            Lesson lesson = requireValidLesson(request);
-            Advert advert = requireAdvertOfAnotherUser(request.getAdvertId(), requester);
+            ExchangeRequest form = validateAndNormalize(request);
+            Lesson lesson = Objects.requireNonNull(lessonOf(form), "Data già validata da ExchangeRequestValidator");
+            Advert advert = requireAdvertOfAnotherUser(form.getAdvertId(), requester);
             if (!advert.getAvailability().contains(lesson.slot())) {
                 throw new ExchangeRequestException(ExchangeRequestError.TIME_SLOT_NOT_AVAILABLE);
             }
-            List<Tag> interests = requireTaughtInterests(advert, request.getInterestedSkills());
+            List<Tag> interests = requireTaughtInterests(advert, form.getInterestedSkills());
             List<Tag> offered = requireCompatibleSkills(advert, requester);
             if (!lesson.start().isAfter(LocalDateTime.now(clock))) {
                 throw new ExchangeRequestException(ExchangeRequestError.LESSON_ALREADY_STARTED);
@@ -140,7 +142,7 @@ public class ExchangeRequestManager {
             created.setLessonDate(lesson.date().toString());
             created.setInterestedSkills(interests);
             created.setOfferedSkills(offered);
-            created.setInitialMessage(request.getInitialMessage().trim());
+            created.setInitialMessage(form.getInitialMessage());
             created.setStatus(ExchangeRequestStatus.WAITING);
             requests.saveRequest(created);
             return created;
@@ -170,35 +172,35 @@ public class ExchangeRequestManager {
      * vuota se non ce ne sono
      * @throws AuthException            con {@link AuthError#NOT_AUTHENTICATED} se l'email è {@code null} o l'utente non
      *                                  esiste
-     * @throws ExchangeRequestException con {@link ExchangeRequestError#INVALID_REQUEST} se la fascia è {@code null} o
-     *                                  la data non è valida
+     * @throws ExchangeRequestException con gli errori di
+     *                                  {@link ExchangeRequestValidator#validateLesson(TimeSlot, String)} se fascia e
+     *                                  data non identificano una lezione
      */
     public List<ExchangeRequest> findCommitmentOverlaps(String email, TimeSlot slot, String lessonDate) throws AuthException, ExchangeRequestException {
         User requester = users.requireProfile(email);
-        Lesson lesson = Lesson.parse(lessonDate, slot);
-        if (lesson == null) {
-            throw new ExchangeRequestException(ExchangeRequestError.INVALID_REQUEST);
+        List<ExchangeRequestError> errors = ExchangeRequestValidator.validateLesson(slot, lessonDate);
+        if (!errors.isEmpty()) {
+            throw new ExchangeRequestException(errors);
         }
-        return acceptedOverlapping(requester.getUsername(), lesson);
+        return acceptedOverlapping(requester.getUsername(), Objects.requireNonNull(Lesson.parse(lessonDate, slot), "Data già validata da ExchangeRequestValidator"));
     }
 
     /**
-     * Verifica che la richiesta contenga fascia oraria, data, messaggio, almeno una competenza di interesse e
-     * l'annuncio, e che la data cada nel giorno della settimana della fascia.
-     * @return la lezione richiesta
+     * Valida la richiesta e ne restituisce la copia normalizzata.
+     * @param request richiesta compilata dall'utente
+     * @return la copia normalizzata della richiesta
+     * @throws ExchangeRequestException con {@link ExchangeRequestError#INVALID_REQUEST} se la richiesta è {@code null},
+     *                                  oppure con l'elenco di tutti gli errori riscontrati se non è conforme
      */
-    private Lesson requireValidLesson(ExchangeRequest request) throws ExchangeRequestException {
-        if (request == null || isBlank(request.getAdvertId()) || isBlank(request.getInitialMessage()) || request.getTimeSlot() == null || request.getTimeSlot()
-                .getDay() == null || request.getInterestedSkills() == null || request.getInterestedSkills()
-                .stream()
-                .noneMatch(ExchangeRequestManager::isNamed)) {
+    private ExchangeRequest validateAndNormalize(ExchangeRequest request) throws ExchangeRequestException {
+        if (request == null) {
             throw new ExchangeRequestException(ExchangeRequestError.INVALID_REQUEST);
         }
-        Lesson lesson = lessonOf(request);
-        if (lesson == null || lesson.date().getDayOfWeek() != DayOfWeek.valueOf(lesson.slot().getDay().name())) {
-            throw new ExchangeRequestException(ExchangeRequestError.INVALID_REQUEST);
+        List<ExchangeRequestError> errors = ExchangeRequestValidator.validate(request);
+        if (!errors.isEmpty()) {
+            throw new ExchangeRequestException(errors);
         }
-        return lesson;
+        return ExchangeRequestValidator.normalize(request);
     }
 
     /**
@@ -208,10 +210,6 @@ public class ExchangeRequestManager {
     private List<Tag> requireTaughtInterests(Advert advert, List<Tag> interests) throws ExchangeRequestException {
         List<Tag> selected = new ArrayList<>();
         for (Tag interest : interests) {
-            if (!isNamed(interest)) {
-                continue;
-            }
-
             Tag taught = findEquivalent(advert.getTaughtSkills(), interest);
             if (taught == null) {
                 throw new ExchangeRequestException(ExchangeRequestError.INTEREST_SKILL_NOT_AVAILABLE);

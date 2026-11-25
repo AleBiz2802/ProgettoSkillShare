@@ -134,11 +134,15 @@ class ExchangeRequestManagerTest {
     }
 
     private void assertRejected(ExchangeRequestError expected, ExchangeRequest request) {
+        assertRejected(List.of(expected), request);
+    }
+
+    private void assertRejected(List<ExchangeRequestError> expected, ExchangeRequest request) {
         Set<String> before = storedIds();
 
         ExchangeRequestException thrown = assertThrows(ExchangeRequestException.class, () -> manager.createRequest(request, STUDENT_MAIL));
 
-        assertEquals(expected, thrown.getError());
+        assertEquals(expected, thrown.getErrors());
         assertEquals(before, storedIds());
     }
 
@@ -250,59 +254,22 @@ class ExchangeRequestManagerTest {
     }
 
     @Test
-    void createRequest_missingAdvertId_throwsInvalidRequest() {
-        ExchangeRequest request = validRequest();
-        request.setAdvertId(" ");
-
-        assertRejected(ExchangeRequestError.INVALID_REQUEST, request);
-    }
-
-    @Test
-    void createRequest_missingTimeSlot_throwsInvalidRequest() {
-        ExchangeRequest request = validRequest();
-        request.setTimeSlot(null);
-
-        assertRejected(ExchangeRequestError.INVALID_REQUEST, request);
-    }
-
-    @Test
-    void createRequest_missingDate_throwsInvalidRequest() {
-        ExchangeRequest request = validRequest();
-        request.setLessonDate(null);
-
-        assertRejected(ExchangeRequestError.INVALID_REQUEST, request);
-    }
-
-    @Test
-    void createRequest_malformedDate_throwsInvalidRequest() {
-        ExchangeRequest request = validRequest();
-        request.setLessonDate("07/12/2026");
-
-        assertRejected(ExchangeRequestError.INVALID_REQUEST, request);
-    }
-
-    @Test
-    void createRequest_dateOnDifferentWeekdayThanSlot_throwsInvalidRequest() {
+    void createRequest_nonCompliantRequest_throwsAllValidationErrors() {
         ExchangeRequest request = validRequest();
         request.setLessonDate(TUESDAY);
-
-        assertRejected(ExchangeRequestError.INVALID_REQUEST, request);
-    }
-
-    @Test
-    void createRequest_blankMessage_throwsInvalidRequest() {
-        ExchangeRequest request = validRequest();
+        request.setInterestedSkills(List.of());
         request.setInitialMessage("   ");
 
-        assertRejected(ExchangeRequestError.INVALID_REQUEST, request);
+        assertRejected(List.of(ExchangeRequestError.INVALID_LESSON_DATE, ExchangeRequestError.INTEREST_SKILLS_MISSING, ExchangeRequestError.MESSAGE_MISSING), request);
     }
 
     @Test
-    void createRequest_noInterestedSkills_throwsInvalidRequest() {
+    void createRequest_nonCompliantRequestForUnknownAdvert_throwsOnlyValidationErrors() {
         ExchangeRequest request = validRequest();
-        request.setInterestedSkills(List.of());
+        request.setAdvertId("inesistente");
+        request.setInitialMessage(null);
 
-        assertRejected(ExchangeRequestError.INVALID_REQUEST, request);
+        assertRejected(ExchangeRequestError.MESSAGE_MISSING, request);
     }
 
     @Test
@@ -319,7 +286,7 @@ class ExchangeRequestManagerTest {
 
         ExchangeRequestException thrown = assertThrows(ExchangeRequestException.class, () -> manager.createRequest(validRequest(), TEACHER_MAIL));
 
-        assertEquals(ExchangeRequestError.ADVERT_NOT_AVAILABLE, thrown.getError());
+        assertEquals(List.of(ExchangeRequestError.ADVERT_NOT_AVAILABLE), thrown.getErrors());
         assertEquals(before, storedIds());
     }
 
@@ -347,7 +314,7 @@ class ExchangeRequestManagerTest {
 
         ExchangeRequestException thrown = assertThrows(ExchangeRequestException.class, () -> manager.createRequest(validRequest(), "altro@b.it"));
 
-        assertEquals(ExchangeRequestError.NO_COMPATIBLE_SKILLS, thrown.getError());
+        assertEquals(List.of(ExchangeRequestError.NO_COMPATIBLE_SKILLS), thrown.getErrors());
         assertEquals(before, storedIds());
     }
 
@@ -444,10 +411,17 @@ class ExchangeRequestManagerTest {
     }
 
     @Test
-    void findCommitmentOverlaps_malformedDate_throwsInvalidRequest() {
+    void findCommitmentOverlaps_malformedDate_throwsInvalidLessonDate() {
         ExchangeRequestException thrown = assertThrows(ExchangeRequestException.class, () -> manager.findCommitmentOverlaps(STUDENT_MAIL, SLOT, "7 dicembre"));
 
-        assertEquals(ExchangeRequestError.INVALID_REQUEST, thrown.getError());
+        assertEquals(List.of(ExchangeRequestError.INVALID_LESSON_DATE), thrown.getErrors());
+    }
+
+    @Test
+    void findCommitmentOverlaps_missingSlot_throwsTimeSlotMissing() {
+        ExchangeRequestException thrown = assertThrows(ExchangeRequestException.class, () -> manager.findCommitmentOverlaps(STUDENT_MAIL, null, LESSON_DATE));
+
+        assertEquals(List.of(ExchangeRequestError.TIME_SLOT_MISSING), thrown.getErrors());
     }
 
     @ParameterizedTest
