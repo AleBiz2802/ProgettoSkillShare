@@ -6,6 +6,7 @@ import it.unibo.profile.AuthException;
 import it.unibo.profile.UserRepository;
 import it.unibo.profile.UserSession;
 import it.unibo.skill.TagRepository;
+import it.unibo.exchange.ExchangeRequestRepository;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -25,7 +26,7 @@ public class AdvServiceImpl extends RemoteServiceServlet implements AdvService {
      * <p> Crea l'{@link AdvManager} con i repository di annunci, utenti e tag e con un {@link DatabaseTransactionRunner} </p>
      */
     public AdvServiceImpl() {
-        this.manager = new AdvManager(new AdvRepository(), new UserRepository(), new TagRepository(), new DatabaseTransactionRunner());
+        this.manager = new AdvManager(new AdvRepository(), new UserRepository(), new TagRepository(), new ExchangeRequestRepository(), new DatabaseTransactionRunner());
     }
 
     /**
