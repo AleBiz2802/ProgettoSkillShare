@@ -14,9 +14,10 @@ import it.unibo.exchange.ExchangeRequestStatus;
 
 import java.util.HashSet;
 import java.util.Set;
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
-import java.util.ArrayList;
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -41,7 +42,6 @@ public class AdvManager {
      * @param tags         <i>catalogo</i> dei tag: non {@code null}
      * @param transactions esecutore delle <i>transazioni</i>: non {@code null}
      */
-
     AdvManager(AdvInterface adverts, AuthenticationInterface users, TagRepository tags, ExchangeRequestRepository exchangeRequests, TransactionRunner transactions) {
         this.adverts = adverts;
         this.users = users;
@@ -102,22 +102,23 @@ public class AdvManager {
     }
 
     /**
-     * Rimuove un annuncio.
-     *
+     * Rimuove un annuncio dell'utente autenticato.
      * @param advertId l'id dell'annuncio da rimuovere
-     * @implNote La rimozione avviene in una <b>transazione</b>: se fallisce l'annuncio non viene rimosso.
+     * @param email    email dell'utente autenticato
+     * @throws AuthException con {@link AuthError#NOT_AUTHENTICATED} se l'email è {@code null} o l'utente non esiste
+     * @throws AdvException  con {@link AdvError#ADVERT_NOT_AVAILABLE} se l'annuncio non esiste o non appartiene all'utente
+     * @implNote Verifica del proprietario e rimozione avvengono nella stessa <b>transazione</b>: se fallisce l'annuncio non viene rimosso.
      */
-    public void removeAdvert(String advertId) {
-        Advert advert = adverts.searchAdvertById(advertId);
-        transactions.call(() -> {
-            adverts.removeAdvert(advert);
+    public void removeAdvert(String advertId, String email) throws AuthException, AdvException {
+        transactions.<Void, AuthException, AdvException>call(() -> {
+            User author = users.requireProfile(email);
+            adverts.removeAdvert(getOwnedAdvert(advertId, author));
             return null;
-        });
+        }); // TODO: gli annunci non dovrebbero mai essere eliminati dal db ma solo marcati come RIMOSSI
     }
 
     /**
      * Pubblica un annuncio relativo ad un autore
-     *
      * @param advert annuncio compilato dall'utente, non {@code null}
      * @param email  email dell'utente autore
      * @return l'annuncio normalizzato e salvato, con i campi assegnati dal server
@@ -153,13 +154,12 @@ public class AdvManager {
 
     /**
      * Verifica che il proprietario dell'annuncio da modificare e la utente che sta cercando di fare la modifica siano coerenti
-     *
-     * @param id l'id dell'annuncio
+     * @param id    l'id dell'annuncio
      * @return l'annuncio da modificare
-     * @throws AdvException con  {@link AdvError#ADVERT_NOT_AVAILABLE}
-     * @implNote la email dell'utente viene preso dalla sessione in AdvserviceImpl e passata aquesto metodo
+     * @throws AdvException  con  {@link AdvError#ADVERT_NOT_AVAILABLE}
+     * @implNote la email dell'utente viene preso dalla sessione in {@link AdvServiceImpl} e passata aquesto metodo
      */
-    private Advert getOwnedAdvert(String id, User user) throws AdvException {
+    private Advert getOwnedAdvert(String id, User user) throws AdvException{
         Advert advert = adverts.searchAdvertById(id);
         String username = user.getUsername();
 
@@ -170,7 +170,6 @@ public class AdvManager {
 
     /**
      * Recupera un annuncio appartenente all'utente autenticato.
-     *
      * @param id    identificativo dell'annuncio
      * @param email email dell'utente autenticato
      * @return annuncio richiesto
@@ -183,7 +182,6 @@ public class AdvManager {
 
     /**
      * Modifica un anuncio normalizzando tutti i campi e poi riaggiustando i campi che prevengono dal server.
-     *
      * @param id            l'id dell'annuncio da modificare
      * @param email         la mail dell'utente per verificare la proprieta' dell'annuncio e prendere le sue tag
      * @param updatedAdvert Advert con i campi modificati creati dall'utente
@@ -193,9 +191,7 @@ public class AdvManager {
      * @implNote l'email viene recuperata dalla sessione <br>
      * Lettura del profilo e dell'annuncio, validazione e salvataggio avvengono nella stessa <b>transazione</b>.
      */
-
     public Advert modify(String id, String email, Advert updatedAdvert) throws AdvException, AuthException {
-
         return transactions.<Advert, AuthException, AdvException>call(() -> {
             User author = users.requireProfile(email);
             Advert original = getOwnedAdvert(id, author);
@@ -205,48 +201,39 @@ public class AdvManager {
             modifiedAdvert.setAuthor(original.getAuthor());
             modifiedAdvert.setPublicationDate(original.getPublicationDate());
 
-            // Individua le fasce eliminate o modificate
             Set<TimeSlot> removedSlots = new HashSet<>(original.getAvailability());
             removedSlots.removeAll(modifiedAdvert.getAvailability());
-
-            // Salva l'annuncio modificato
             Advert saved = persist(modifiedAdvert);
 
             // Invalida le richieste in attesa associate alle fasce rimosse
             if (!removedSlots.isEmpty()) {
                 for (ExchangeRequest request : exchangeRequests.findPendingRequestsByAdvertId(original.getId())) {
-
                     if (removedSlots.contains(request.getTimeSlot())) {
-                        request.setStatus(ExchangeRequestStatus.INVALIDATA);
+                        request.setStatus(ExchangeRequestStatus.INVALIDATED);
                         exchangeRequests.updateRequest(request);
                     }
                 }
             }
-
             return saved;
         });
     }
 
     /**
-     * Restituisce tutti gli annunci tranne quelli dell'utente corrente.
-     *
-     * @param author nome utente dell'utente corrente
-     * @return lista degli annunci degli altri utenti
+     * Restituisce tutti gli annunci sul database a meno di quelli dell'utente autenticato
+     * @param email email dell'utente autenticato
+     * @return lista di annunci
+     * @throws AuthException con {@link AuthError#NOT_AUTHENTICATED} se l'email è {@code null} o l'utente non esiste
      */
-    public List<Advert> retrieveAdverts(String author) throws Exception {
-        if (author == null || author.isBlank()) {
-            throw new IllegalArgumentException("author null");
-        }
-
-        ArrayList<Advert> result = new ArrayList<>(adverts.retrieveAdverts());
-        result.removeIf(advert -> author.equals(advert.getAuthor()));
-
-        return result;
+    public List<Advert> getOtherUsersAdverts(String email) throws AuthException{
+        String username = users.requireProfile(email).getUsername();
+        ArrayList<Advert> advs = new ArrayList<>(adverts.retrieveAdverts());
+        advs.removeIf(advert -> Objects.equals(username, advert.getAuthor()));
+        return advs;
     }
     
     /**
      * Recupera la lista degli annunci sul database solo dell'autore definito
-     * @param author l'autore degli annunci da mostrare
+     * @param username dell'autore degli annunci da mostrare
      */
     public List<Advert> retrieveAuthorsAdverts(String username){
         return adverts.getAdvertsByAuthor(username);

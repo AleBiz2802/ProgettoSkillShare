@@ -7,6 +7,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -46,26 +47,26 @@ class ExchangeRequestRepositoryTest {
     void saveRequest_validRequest_canBeRetrieved() {
 
         repository.saveRequest(
-                request("request-1", "advert-1", ExchangeRequestStatus.ATTESA)
+                request("request-1", "advert-1", ExchangeRequestStatus.WAITING)
         );
 
         ExchangeRequest result = repository.findRequestById("request-1");
 
         assertNotNull(result);
         assertEquals("advert-1", result.getAdvertId());
-        assertEquals(ExchangeRequestStatus.ATTESA, result.getStatus());
+        assertEquals(ExchangeRequestStatus.WAITING, result.getStatus());
     }
 
     @Test
     void saveRequest_duplicateId_throwsException() {
 
         repository.saveRequest(
-                request("request-1", "advert-1", ExchangeRequestStatus.ATTESA)
+                request("request-1", "advert-1", ExchangeRequestStatus.WAITING)
         );
 
         assertThrows(IllegalArgumentException.class, () ->
                 repository.saveRequest(
-                        request("request-1", "advert-2", ExchangeRequestStatus.ATTESA)
+                        request("request-1", "advert-2", ExchangeRequestStatus.WAITING)
                 )
         );
 
@@ -86,16 +87,16 @@ class ExchangeRequestRepositoryTest {
     void updateRequest_changesStatus() {
 
         repository.saveRequest(
-                request("request-1", "advert-1", ExchangeRequestStatus.ATTESA)
+                request("request-1", "advert-1", ExchangeRequestStatus.WAITING)
         );
 
         ExchangeRequest modified =
-                request("request-1", "advert-1", ExchangeRequestStatus.INVALIDATA);
+                request("request-1", "advert-1", ExchangeRequestStatus.INVALIDATED);
 
         repository.updateRequest(modified);
 
         assertEquals(
-                ExchangeRequestStatus.INVALIDATA,
+                ExchangeRequestStatus.INVALIDATED,
                 repository.findRequestById("request-1").getStatus()
         );
     }
@@ -105,7 +106,7 @@ class ExchangeRequestRepositoryTest {
 
         assertThrows(IllegalArgumentException.class, () ->
                 repository.updateRequest(
-                        request("unknown", "advert-1", ExchangeRequestStatus.ATTESA)
+                        request("unknown", "advert-1", ExchangeRequestStatus.WAITING)
                 )
         );
 
@@ -116,15 +117,15 @@ class ExchangeRequestRepositoryTest {
     void findRequestsByAdvertId_returnsOnlyMatchingAdvert() {
 
         repository.saveRequest(
-                request("request-1", "advert-1", ExchangeRequestStatus.ATTESA)
+                request("request-1", "advert-1", ExchangeRequestStatus.WAITING)
         );
 
         repository.saveRequest(
-                request("request-2", "advert-1", ExchangeRequestStatus.INVALIDATA)
+                request("request-2", "advert-1", ExchangeRequestStatus.INVALIDATED)
         );
 
         repository.saveRequest(
-                request("request-3", "advert-2", ExchangeRequestStatus.ATTESA)
+                request("request-3", "advert-2", ExchangeRequestStatus.WAITING)
         );
 
         List<ExchangeRequest> results =
@@ -140,15 +141,15 @@ class ExchangeRequestRepositoryTest {
     void findPendingRequestsByAdvertId_filtersByAdvertAndStatus() {
 
         repository.saveRequest(
-                request("request-1", "advert-1", ExchangeRequestStatus.ATTESA)
+                request("request-1", "advert-1", ExchangeRequestStatus.WAITING)
         );
 
         repository.saveRequest(
-                request("request-2", "advert-1", ExchangeRequestStatus.ACCETTATA)
+                request("request-2", "advert-1", ExchangeRequestStatus.ACCEPTED)
         );
 
         repository.saveRequest(
-                request("request-3", "advert-2", ExchangeRequestStatus.ATTESA)
+                request("request-3", "advert-2", ExchangeRequestStatus.WAITING)
         );
 
         List<ExchangeRequest> results =
@@ -158,23 +159,49 @@ class ExchangeRequestRepositoryTest {
         assertEquals("request-1", results.get(0).getId());
     }
 
+    private static ExchangeRequest between(String id, String requester, String recipient, ExchangeRequestStatus status) {
+        ExchangeRequest request = request(id, "advert-1", status);
+        request.setRequesterUsername(requester);
+        request.setRecipientUsername(recipient);
+        return request;
+    }
+
+    @Test
+    void findAcceptedRequestsByUser_userInAnyRole_returnsOnlyAcceptedRequestsOfThatUser() {
+        repository.saveRequest(between("request-1", "anna", "luca", ExchangeRequestStatus.ACCEPTED));
+        repository.saveRequest(between("request-2", "luca", "anna", ExchangeRequestStatus.ACCEPTED));
+        repository.saveRequest(between("request-3", "anna", "luca", ExchangeRequestStatus.WAITING));
+        repository.saveRequest(between("request-4", "marco", "luca", ExchangeRequestStatus.ACCEPTED));
+
+        List<ExchangeRequest> results = repository.findAcceptedRequestsByUser("anna");
+
+        assertEquals(Set.of("request-1", "request-2"), Set.copyOf(results.stream().map(ExchangeRequest::getId).toList()));
+    }
+
+    @Test
+    void findAcceptedRequestsByUser_nullUsername_returnsEmptyList() {
+        repository.saveRequest(between("request-1", "anna", "luca", ExchangeRequestStatus.ACCEPTED));
+
+        assertTrue(repository.findAcceptedRequestsByUser(null).isEmpty());
+    }
+
     @Test
     void updateRequest_rollbackRestoresOriginalStatus() {
 
         repository.saveRequest(
-                request("request-1", "advert-1", ExchangeRequestStatus.ATTESA)
+                request("request-1", "advert-1", ExchangeRequestStatus.WAITING)
         );
 
         DatabaseCore.commit();
 
         repository.updateRequest(
-                request("request-1", "advert-1", ExchangeRequestStatus.INVALIDATA)
+                request("request-1", "advert-1", ExchangeRequestStatus.INVALIDATED)
         );
 
         DatabaseCore.getDB().rollback();
 
         assertEquals(
-                ExchangeRequestStatus.ATTESA,
+                ExchangeRequestStatus.WAITING,
                 repository.findRequestById("request-1").getStatus()
         );
     }

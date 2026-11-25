@@ -47,17 +47,25 @@ public interface AdvService extends RemoteService {
      */
     Advert updateAdvert(String id, Advert advert) throws AuthException, AdvException;
 
-    void removeAdvert(String advId) throws AdvException;
-
     /**
-     * Recupera la lista degli annunci sul database a meno di quelli dell'utente loggato
-     * @param author
+     * Rimuove un annuncio appartenente all'utente autenticato.
+     * @param advId identificativo dell'annuncio
+     * @throws AuthException se l'utente non è autenticato
+     * @throws AdvException  se l'annuncio non esiste o appartiene a un altro utente
      */
-    List<Advert> retrieveAdverts(String author) throws Exception;
+    void removeAdvert(String advId) throws AuthException, AdvException;
 
     /**
-     * Recupera la lista degli annunci sul database solo dell'autore definito
-     * @param author l'autore degli annunci da mostrare
+     * Recupera la lista degli annunci sul database a meno di quelli dell'utente autenticato.
+     * @return gli annunci degli altri utenti
+     * @throws AuthException se l'utente non è autenticato
+     */
+    List<Advert> getOtherUsersAdverts() throws AuthException;
+
+    /**
+     * Recupera gli annunci pubblicati da un autore.
+     * @param author username dell'autore
+     * @return gli annunci dell'autore, ordinati dal più recente; lista vuota se non ne ha pubblicati
      */
     List<Advert> retrieveAuthorsAdverts(String author);
 }

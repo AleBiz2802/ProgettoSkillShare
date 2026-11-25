@@ -8,7 +8,6 @@ import com.google.gwt.user.client.ui.Composite;
 import com.google.gwt.user.client.ui.FlowPanel;
 import com.google.gwt.user.client.ui.HasValue;
 
-import java.util.Collection;
 import java.util.List;
 
 /**
@@ -50,20 +49,5 @@ public abstract class TagField extends Composite implements HasValue<List<Tag>>{
     /** Notifica agli handler registrati il valore attuale. */
     protected void fireValueChange(){
         ValueChangeEvent.fire(this, getValue());
-    }
-
-    /**
-     * Cerca tra i tag indicati quello equivalente al nome dato, secondo {@link TagValidator#areEquivalent(String, String)}.
-     * @param candidates i tag tra cui cercare; i tag senza nome vengono ignorati
-     * @param name       il nome del tag da cercare, non {@code null}
-     * @return il tag equivalente a {@code name}, o <br> {@code null} se non ce ne sono
-     */
-    protected static Tag findEquivalent(Collection<Tag> candidates, String name){
-        for (Tag candidate : candidates)
-            if (candidate != null && candidate.getName() != null && TagValidator.areEquivalent(candidate.getName(), name))
-                return candidate;
-        return null;
-
-        // return candidates.stream().filter(candidate -> TagValidator.areEquivalent(candidate.getName(), name)).findFirst().orElse(null);
     }
 }

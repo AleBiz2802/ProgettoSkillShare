@@ -10,7 +10,7 @@ public enum TagError {
 
     TOO_SHORT("Il tag deve contenere almeno "+ MIN_LETTERS +" lettere"),
     INVALID_CHARACTERS("Il nome contiene dei caratteri non permessi"),
-    USED_IN_ANNOUNCEMENT("Il tag e' attualmente utilizzato in un annuncio ");
+    USED_IN_ANNOUNCEMENT("Il tag e' attualmente utilizzato in un annuncio");
 
     private final String message;
 

@@ -6,7 +6,7 @@ package it.unibo.author;
  */
 public enum AuthorError {
 
-    AUTHOR_NOT_FOUND("Il profilo dell'autore richiesto non esiste o non è disponibile.");
+    AUTHOR_NOT_FOUND("Il profilo dell'autore richiesto non esiste o non è disponibile");
 
     private final String message;
 

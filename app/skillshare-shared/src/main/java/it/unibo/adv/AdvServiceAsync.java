@@ -2,7 +2,6 @@ package it.unibo.adv;
 
 import com.google.gwt.user.client.rpc.AsyncCallback;
 
-
 import java.util.List;
 
 public interface AdvServiceAsync {
@@ -18,13 +17,13 @@ public interface AdvServiceAsync {
     /** {@link AdvService#updateAdvert(String, Advert)} */
     void updateAdvert(String id, Advert advert, AsyncCallback<Advert> callback);
 
-    /** {@link AdvService#removeAdvert(String)} ()} */
-    void removeAdvert(String advId,AsyncCallback callback);
+    /** {@link AdvService#removeAdvert(String)} */
+    void removeAdvert(String advId,AsyncCallback<Void> callback);
 
-    /** {@link AdvService#retrieveAdverts(String)} } */
-    void retrieveAdverts(String author, AsyncCallback<List<Advert>> callback) ;
+    /** {@link AdvService#getOtherUsersAdverts()} */
+    void getOtherUsersAdverts(AsyncCallback<List<Advert>> callback);
 
-    /**{@link AdvService#retrieveAuthorsAdverts(String)} */
-    void retrieveAuthorsAdverts(String author,AsyncCallback<List<Advert>> callback);
+    /** {@link AdvService#retrieveAuthorsAdverts(String)} */
+    void retrieveAuthorsAdverts(String author, AsyncCallback<List<Advert>> callback);
 
 }

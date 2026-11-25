@@ -212,16 +212,37 @@ class AdvManagerTest {
     }
 
     @Test
-    void removeAdvertFailedTest() {
-        assertThrows(IllegalArgumentException.class, () -> manager.removeAdvert(null));
+    void removeAdvert_unknownAdvert_throwsAdvertNotAvailable() {
+        for (String id : new String[]{null, "missing-id"}) {
+            AdvException thrown = assertThrows(AdvException.class, () -> manager.removeAdvert(id, MAIL));
+            assertEquals(List.of(AdvError.ADVERT_NOT_AVAILABLE), thrown.getErrors());
+        }
+    }
+
+
+    @Test
+    void removeAdvert_otherUserAdvert_throwsAdvertNotAvailableAndKeepsAdvert() {
+        commitAdvert(storedAdvert("adv-1", "altroUtente", new Date(1000)));
+        AdvException thrown = assertThrows(AdvException.class, () -> manager.removeAdvert("adv-1", MAIL));
+
+        assertEquals(List.of(AdvError.ADVERT_NOT_AVAILABLE), thrown.getErrors());
+        assertNotNull(adverts.searchAdvertById("adv-1"));
     }
 
     @Test
-    void removeAdvertConfirmedTest() throws Exception {
+    void removeAdvert_unauthenticatedUser_throwsNotAuthenticatedAndKeepsAdvert() {
+        commitAdvert(storedAdvert("adv-1", USERNAME, new Date(1000)));
+        AuthException thrown = assertThrows(AuthException.class, () -> manager.removeAdvert("adv-1", null));
+
+        assertEquals(AuthError.NOT_AUTHENTICATED, thrown.getError());
+        assertNotNull(adverts.searchAdvertById("adv-1"));
+    }
+
+    @Test
+    void removeAdvert_ownedAdvert_removesOnlyThatAdvert() throws Exception {
         commitAdvert(storedAdvert("toRemove", USERNAME, new Date(1000)));
         commitAdvert(storedAdvert("toKeep", USERNAME, new Date(2000)));
-
-        manager.removeAdvert("toRemove");
+        manager.removeAdvert("toRemove", MAIL);
 
         assertNull(adverts.searchAdvertById("toRemove"));   // l'annuncio è stato rimosso
         assertNotNull(adverts.searchAdvertById("toKeep"));  // l'altro annuncio resta
@@ -370,7 +391,7 @@ class AdvManagerTest {
         request.setId("request-1");
         request.setAdvertId("adv-1");
         request.setTimeSlot(removedSlot);
-        request.setStatus(ExchangeRequestStatus.ATTESA);
+        request.setStatus(ExchangeRequestStatus.WAITING);
 
         exchangeRequests.saveRequest(request);
         DatabaseCore.commit();
@@ -384,7 +405,7 @@ class AdvManagerTest {
         // La richiesta associata alla vecchia fascia deve essere invalidata
         ExchangeRequest stored = exchangeRequests.findRequestById("request-1");
 
-        assertEquals(ExchangeRequestStatus.INVALIDATA, stored.getStatus());
+        assertEquals(ExchangeRequestStatus.INVALIDATED, stored.getStatus());
     }
 
     @Test
@@ -398,7 +419,7 @@ class AdvManagerTest {
         request.setAdvertId("adv-1");
         request.setTimeSlot(removedSlot);
         request.setLessonDate("2026-12-07");
-        request.setStatus(ExchangeRequestStatus.ACCETTATA);
+        request.setStatus(ExchangeRequestStatus.ACCEPTED);
 
         exchangeRequests.saveRequest(request);
         DatabaseCore.commit();
@@ -411,7 +432,7 @@ class AdvManagerTest {
 
         ExchangeRequest stored = exchangeRequests.findRequestById("request-1");
 
-        assertEquals(ExchangeRequestStatus.ACCETTATA, stored.getStatus());
+        assertEquals(ExchangeRequestStatus.ACCEPTED, stored.getStatus());
         assertEquals("2026-12-07", stored.getLessonDate());
         assertEquals(removedSlot, stored.getTimeSlot());
     }
@@ -431,7 +452,7 @@ class AdvManagerTest {
         request.setId("request-1");
         request.setAdvertId("adv-1");
         request.setTimeSlot(unchangedSlot);
-        request.setStatus(ExchangeRequestStatus.ATTESA);
+        request.setStatus(ExchangeRequestStatus.WAITING);
 
         exchangeRequests.saveRequest(request);
         DatabaseCore.commit();
@@ -444,7 +465,7 @@ class AdvManagerTest {
 
         ExchangeRequest stored = exchangeRequests.findRequestById("request-1");
 
-        assertEquals(ExchangeRequestStatus.ATTESA, stored.getStatus());
+        assertEquals(ExchangeRequestStatus.WAITING, stored.getStatus());
     }
 
 
@@ -461,7 +482,7 @@ class AdvManagerTest {
         request.setId("request-1");
         request.setAdvertId("adv-2");
         request.setTimeSlot(slot);
-        request.setStatus(ExchangeRequestStatus.ATTESA);
+        request.setStatus(ExchangeRequestStatus.WAITING);
 
         exchangeRequests.saveRequest(request);
         DatabaseCore.commit();
@@ -474,7 +495,7 @@ class AdvManagerTest {
 
         ExchangeRequest stored = exchangeRequests.findRequestById("request-1");
 
-        assertEquals(ExchangeRequestStatus.ATTESA, stored.getStatus());
+        assertEquals(ExchangeRequestStatus.WAITING, stored.getStatus());
     }
 
     @Test
@@ -487,7 +508,7 @@ class AdvManagerTest {
         request.setId("request-1");
         request.setAdvertId("adv-1");
         request.setTimeSlot(slot);
-        request.setStatus(ExchangeRequestStatus.ATTESA);
+        request.setStatus(ExchangeRequestStatus.WAITING);
 
         exchangeRequests.saveRequest(request);
         DatabaseCore.commit();
@@ -500,7 +521,7 @@ class AdvManagerTest {
 
         ExchangeRequest stored = exchangeRequests.findRequestById("request-1");
 
-        assertEquals(ExchangeRequestStatus.ATTESA, stored.getStatus());
+        assertEquals(ExchangeRequestStatus.WAITING, stored.getStatus());
         assertEquals("Nuovo titolo", adverts.searchAdvertById("adv-1").getTitle());
     }
 
@@ -515,7 +536,7 @@ class AdvManagerTest {
         request.setId("request-1");
         request.setAdvertId("adv-1");
         request.setTimeSlot(originalSlot);
-        request.setStatus(ExchangeRequestStatus.ATTESA);
+        request.setStatus(ExchangeRequestStatus.WAITING);
 
         exchangeRequests.saveRequest(request);
         DatabaseCore.commit();
@@ -526,7 +547,7 @@ class AdvManagerTest {
 
         manager.modify("adv-1", MAIL, updated);
 
-        assertEquals(ExchangeRequestStatus.INVALIDATA, exchangeRequests.findRequestById("request-1").getStatus());
+        assertEquals(ExchangeRequestStatus.INVALIDATED, exchangeRequests.findRequestById("request-1").getStatus());
     }
 
 
@@ -542,7 +563,7 @@ class AdvManagerTest {
         request.setId("request-1");
         request.setAdvertId("adv-1");
         request.setTimeSlot(originalSlot);
-        request.setStatus(ExchangeRequestStatus.ATTESA);
+        request.setStatus(ExchangeRequestStatus.WAITING);
 
         exchangeRequests.saveRequest(request);
         DatabaseCore.commit();
@@ -561,14 +582,14 @@ class AdvManagerTest {
         Advert stored = adverts.searchAdvertById("adv-1");
         assertEquals(List.of(originalSlot), stored.getAvailability());
 
-        // Anche la richiesta deve tornare in stato ATTESA
+        // Anche la richiesta deve tornare in stato WAITING
         ExchangeRequest storedRequest = exchangeRequests.findRequestById("request-1");
 
-        assertEquals(ExchangeRequestStatus.ATTESA, storedRequest.getStatus());
+        assertEquals(ExchangeRequestStatus.WAITING, storedRequest.getStatus());
     }
 
     @Test
-    void retrieveAdvertsTest() throws Exception {
+    void getOtherUsersAdverts_ownAndOtherAdverts_returnsOnlyOtherAdverts() throws Exception {
         commitAdvert(storedAdvert("adv-1", USERNAME, new Date(1000)));
         commitAdvert(storedAdvert("adv-2", USERNAME, new Date(1000)));
         commitAdvert(storedAdvert("adv-3", USERNAME, new Date(1000)));
@@ -579,14 +600,20 @@ class AdvManagerTest {
         commitAdvert(storedAdvert("adv-7", "leclerc", new Date(1000)));
         commitAdvert(storedAdvert("adv-8", "vettel", new Date(1000)));
 
-        List<Advert> retrieved = manager.retrieveAdverts(USERNAME);
+        List<Advert> retrieved = manager.getOtherUsersAdverts(MAIL);
 
         assertEquals(
                 List.of("adv-5", "adv-6", "adv-7", "adv-8"),
                 retrieved.stream().map(Advert::getId).sorted().toList()
         );
     }
-
+    @Test
+    void getOtherUsersAdverts_unauthenticatedUser_throwsNotAuthenticated() {
+        for (String email : new String[]{null, "inesistente@email.it"}) {
+            AuthException thrown = assertThrows(AuthException.class, () -> manager.getOtherUsersAdverts(email));
+            assertEquals(AuthError.NOT_AUTHENTICATED, thrown.getError());
+        }
+    }
     @Test
     void getAdvertsByAuthor_authorWithAdverts_returnsOnlyHisAdvertsFromMostRecent() {
         commitAdvert(storedAdvert("old", USERNAME, new Date(1000)));

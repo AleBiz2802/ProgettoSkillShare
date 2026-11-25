@@ -1,5 +1,7 @@
 package it.unibo.adv;
 
+import it.unibo.error.ErrorWithMessage;
+
 import static it.unibo.adv.AdvValidator.MIN_SLOT_MINUTES;
 import static it.unibo.adv.AdvValidator.SLOT_STEP_MINUTES;
 
@@ -7,7 +9,7 @@ import static it.unibo.adv.AdvValidator.SLOT_STEP_MINUTES;
  *
  * <p>Ogni valore porta il messaggio da mostrare all'utente</p>
  */
-public enum AdvError {
+public enum AdvError implements ErrorWithMessage {
     TITLE_MISSING("Il titolo è obbligatorio"),
     TAUGHT_SKILLS_MISSING("Indica almeno una competenza insegnata"),
     SKILL_NOT_IN_PROFILE("Competenza non presente nel profilo"),
@@ -19,8 +21,8 @@ public enum AdvError {
             + "a passi di " + SLOT_STEP_MINUTES + " minuti, con l'inizio prima della fine"),
     TIME_SLOT_DUPLICATE("Fascia oraria già impostata"),
     NO_PROFILE_TAGS("Non puoi creare un annuncio senza tag di competenza nel profilo"),
-    ADVERT_NOT_AVAILABLE("Annuncio non disponibile per la modifica."),
-    INVALID_ADVERT("Dati dell'annuncio mancanti o non validi.");
+    ADVERT_NOT_AVAILABLE("Annuncio non disponibile"),
+    INVALID_ADVERT("Dati dell'annuncio mancanti o non validi");
 
     private final String message;
 
@@ -31,6 +33,7 @@ public enum AdvError {
     /** Restituisce il messaggio associato all'errore
      * @return il messaggio da mostrare all'utente
      */
+    @Override
     public String getMessage() {
         return message;
     }
