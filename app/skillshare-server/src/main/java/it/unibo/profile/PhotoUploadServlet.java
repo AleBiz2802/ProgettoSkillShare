@@ -156,14 +156,16 @@ public class PhotoUploadServlet extends HttpServlet {
 	}
 
 	/**
-	 * Recupera la foto profilo dell'utente autenticato tramite
+	 * Recupera la foto profilo dell'utente autenticato
+	 * oppure dell'utente identificato dal parametro username.
+	 *
+	 * Se la foto esiste, la invia al client tramite
 	 * {@link PhotoStorage}.
-	 * Se la foto esiste, la invia al client.
+	 *
+	 * L'accesso è consentito esclusivamente agli utenti autenticati.
 	 */
 	@Override
-	protected void doGet(
-			HttpServletRequest req,
-			HttpServletResponse resp) throws IOException {
+	protected void doGet(HttpServletRequest req,HttpServletResponse resp) throws IOException {
 
 		String email = UserSession.getEmail(req);
 
@@ -174,12 +176,34 @@ public class PhotoUploadServlet extends HttpServlet {
 			return;
 		}
 
-		String photoName = loggedUser.getPhoto();
+		String username = req.getParameter("username");
+
+    	User requestedUser;
+		if (username == null) {
+			// Existing behavior: authenticated user's photo
+			requestedUser = loggedUser;
+		} 
+		else {
+			// New behavior: another author's public photo
+			if (username.isBlank()) {
+				resp.sendError(HttpServletResponse.SC_BAD_REQUEST);
+				return;
+			}
+
+			requestedUser = userRepository.findByUsername(username);
+
+			if (requestedUser == null) {
+				resp.sendError(HttpServletResponse.SC_NOT_FOUND);
+				return;
+			}
+		}
+
+		String photoName = requestedUser.getPhoto();
 
 		if (photoName == null || photoName.trim().isEmpty()) {
 			resp.sendError(HttpServletResponse.SC_NOT_FOUND);
 			return;
-		}
+		} 
 
 		Path photoPath = storage.resolve(photoName);
 
@@ -188,17 +212,12 @@ public class PhotoUploadServlet extends HttpServlet {
 			return;
 		}
 
-		resp.setContentType(
-				PhotoStorage.contentTypeOf(photoName)
-		);
+		resp.setContentType(PhotoStorage.contentTypeOf(photoName));
 
 		resp.setHeader("Cache-Control", "no-store");
 		resp.setHeader("X-Content-Type-Options", "nosniff");
 
-		Files.copy(
-				photoPath,
-				resp.getOutputStream()
-		);
+		Files.copy(photoPath,resp.getOutputStream());
 	}
 	private void sendProfileError( HttpServletResponse resp,ProfileError error,int status) throws IOException {
 		resp.setStatus(status);
