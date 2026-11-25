@@ -9,13 +9,11 @@ import it.unibo.skill.Tag;
 import it.unibo.skill.TagException;
 import it.unibo.skill.TagRepository;
 
-import java.lang.reflect.Array;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
-import java.util.function.Consumer;
 
 /**
  * Gestisce la pubblicazione degli annunci.
@@ -148,7 +146,7 @@ public class AdvManager{
 	 * @param id    l'id dell'annuncio
 	 * @return l'annuncio da modificare
 	 * @throws AdvException  con  {@link AdvError#ADVERT_NOT_AVAILABLE}
-	 * @implNote la email dell'utente viene preso dalla sessione in AdvserviceImpl e passata aquesto metodo
+	 * @implNote la email dell'utente viene preso dalla sessione in {@link AdvServiceImpl} e passata aquesto metodo
 	 */
 	private Advert getOwnedAdvert(String id, User user) throws AdvException{
 		Advert advert = adverts.searchAdvertById(id);
@@ -172,7 +170,7 @@ public class AdvManager{
 	}
 
 	/**
-	 * Modifica un anuncio normalizzando tutti i campi e poi riaggiustando i campi che prevengono dal server.
+	 * Modifica un annuncio normalizzando tutti i campi e poi riaggiustando i campi che prevengono dal server.
 	 * @param id            l'id dell'annuncio da modificare
 	 * @param email         la mail dell'utente per verificare la proprieta' dell'annuncio e prendere le sue tag
 	 * @param updatedAdvert Advert con i campi modificati creati dall'utente

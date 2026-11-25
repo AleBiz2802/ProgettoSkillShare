@@ -146,14 +146,10 @@ public class AdvForm extends Composite {
 
         if (advert.getTaughtSkills() != null) {
             for (Tag tag : advert.getTaughtSkills()) {
-
                 if (tag == null || tag.getName() == null) {
                     continue;
-                }
-
-                boolean inProfile = TagValidator.findEquivalent(profileTags, tag.getName()) != null;
-
-                if (!inProfile && TagValidator.findEquivalent(availableOptions, tag.getName()) == null) {
+                }   // Veririca se il tag è già presente tra  i tag del profilo o tra le opzioni già disponibili
+                if (TagValidator.findEquivalent(profileTags, tag.getName()) == null && TagValidator.findEquivalent(availableOptions, tag.getName()) == null) {
                     availableOptions.add(tag);
                 }
             }
