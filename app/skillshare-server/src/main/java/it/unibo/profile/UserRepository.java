@@ -166,4 +166,11 @@ public class UserRepository implements AuthenticationInterface{
 		rawUser.getProfile().setFirstAccess(firstAccess);
 		users().put(normalizeEmail(email), rawUser);
 	}
+
+	/** {@inheritDoc} */
+	@Override
+	public User findByUsername(String username) {
+		return users().get(username).getProfile();
+		
+	}
 }
