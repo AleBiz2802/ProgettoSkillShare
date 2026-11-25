@@ -2,10 +2,14 @@ package it.unibo.exchange;
 
 import com.google.gwt.user.server.rpc.jakarta.RemoteServiceServlet;
 import it.unibo.adv.AdvRepository;
+import it.unibo.adv.TimeSlot;
 import it.unibo.database.DatabaseTransactionRunner;
 import it.unibo.profile.AuthException;
 import it.unibo.profile.UserRepository;
 import it.unibo.profile.UserSession;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Implementazione server del servizio di invio delle richieste di scambio.
@@ -38,4 +42,14 @@ public class ExchangeRequestServiceImpl extends RemoteServiceServlet implements 
     public ExchangeRequest sendRequest(ExchangeRequest request) throws AuthException, ExchangeRequestException {
         return manager.createRequest(request, UserSession.getEmail(getThreadLocalRequest()));
     }
+
+    /**
+     * {@inheritDoc}
+     * @implNote legge l'email dell'utente con {@link UserSession#getEmail} e delega a
+     * {@link ExchangeRequestManager#findOverlaps(String, TimeSlot, String)} la ricerca delle sovrapposizioni.
+     */
+    @Override
+    public List<ExchangeRequest> findOverlaps(TimeSlot slot, String lessonDate) throws AuthException, ExchangeRequestException {
+        return new ArrayList<>(manager.findOverlaps(UserSession.getEmail(getThreadLocalRequest()), slot, lessonDate));
+    }   // GWT-RPC serializza solo alcune liste concrete
 }

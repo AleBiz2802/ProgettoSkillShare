@@ -1,6 +1,8 @@
 package it.unibo.exchange;
 
 import com.google.gwt.user.server.rpc.jakarta.AbstractRemoteServiceServlet;
+import it.unibo.adv.TimeSlot;
+import it.unibo.adv.Weekday;
 import it.unibo.profile.AuthException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
@@ -16,6 +18,8 @@ import static org.mockito.Mockito.*;
 
 class ExchangeRequestServiceImplTest {
     private static final String MAIL = "a@b.it";
+    private static final String LESSON_DATE = "2026-12-07";
+    private static final TimeSlot SLOT = new TimeSlot(Weekday.MONDAY, 15 * 60, 18 * 60);
 
     private ExchangeRequestManager manager;
     private ExchangeRequestServiceImpl service;
@@ -73,6 +77,25 @@ class ExchangeRequestServiceImplTest {
         when(manager.createRequest(form, MAIL)).thenThrow(expected);
 
         ExchangeRequestException thrown = assertThrows(ExchangeRequestException.class, () -> service.sendRequest(form));
+        assertSame(expected, thrown);
+    }
+    @Test
+    void findOverlaps_authenticatedUser_returnsOverlapsOfManager() throws Exception {
+        loginUser();
+        ExchangeRequest overlapping = new ExchangeRequest();
+        overlapping.setId("req-1");
+        when(manager.findOverlaps(MAIL, SLOT, LESSON_DATE)).thenReturn(List.of(overlapping));
+
+        assertEquals(List.of(overlapping), service.findOverlaps(SLOT, LESSON_DATE));
+        verify(manager).findOverlaps(MAIL, SLOT, LESSON_DATE);
+    }
+    @Test
+    void findOverlaps_managerRejectsLesson_propagatesSameException() throws ExchangeRequestException, AuthException {
+        loginUser();
+        ExchangeRequestException expected = new ExchangeRequestException();
+        when(manager.findOverlaps(MAIL, SLOT, LESSON_DATE)).thenThrow(expected);
+
+        ExchangeRequestException thrown = assertThrows(ExchangeRequestException.class, () -> service.findOverlaps(SLOT, LESSON_DATE));
         assertSame(expected, thrown);
     }
 }
