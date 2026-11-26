@@ -378,17 +378,6 @@ class ExchangeRequestManagerTest {
         commit(existing(STUDENT, TEACHER, ADVERT_ID, REJECTED, SLOT, LATER_DATE));
         assertRejected(ExchangeRequestError.REQUEST_REJECTED, validRequest());
     }
-    @ParameterizedTest
-    @EnumSource(value = ExchangeRequestStatus.class, names = {"RETREATED", "CANCELLED"})
-    void createRequest_withdrawnOrCancelledRequestOnSameAdvert_savesNewRequest(ExchangeRequestStatus status) throws Exception {
-        commit(existing(STUDENT, TEACHER, ADVERT_ID, status, SLOT, LATER_DATE));
-        assertCreated(validRequest());
-    }
-    @Test
-    void createRequest_concludedExchangeOnSameAdvert_savesNewRequest() throws Exception {
-        commit(existing(STUDENT, TEACHER, ADVERT_ID, ACCEPTED, SLOT, CONCLUDED_DATE));
-        assertCreated(validRequest());
-    }
     @Test
     void createRequest_acceptedExchangeEndingNow_savesNewRequest() throws Exception {
         commit(existing(STUDENT, TEACHER, ADVERT_ID, ACCEPTED, SLOT, LESSON_DATE));
@@ -398,9 +387,100 @@ class ExchangeRequestManagerTest {
         assertCreated(request);
     }
     @Test
-    void createRequest_requestsOfOtherStudentsOnSameAdvert_doNotBlock() throws Exception {
+    void findBlockingRequest_noRequests_returnsNull() throws Exception {
+        assertNull(manager.findBlockingRequest(STUDENT_MAIL, ADVERT_ID));
+    }
+    @ParameterizedTest
+    @MethodSource("openStatus")
+    void findBlockingRequest_openRequestOnSameAdvert_returnsIt(ExchangeRequestStatus status) throws Exception {
+        ExchangeRequest open = existing(STUDENT, TEACHER, ADVERT_ID, status, SLOT, LATER_DATE);
+        commit(open);
+
+        ExchangeRequest blocking = manager.findBlockingRequest(STUDENT_MAIL, ADVERT_ID);
+
+        assertEquals(open.getId(), blocking.getId());
+        assertEquals(status, blocking.getStatus());
+    }
+    @Test
+    void findBlockingRequest_rejectedRequestOnSameAdvert_returnsIt() throws Exception {
+        ExchangeRequest rejected = existing(STUDENT, TEACHER, ADVERT_ID, REJECTED, SLOT, LATER_DATE);
+        commit(rejected);
+
+        ExchangeRequest blocking = manager.findBlockingRequest(STUDENT_MAIL, ADVERT_ID);
+
+        assertEquals(rejected.getId(), blocking.getId());
+        assertEquals(REJECTED, blocking.getStatus());
+    }
+    @ParameterizedTest
+    @EnumSource(value = ExchangeRequestStatus.class, names = {"RETREATED", "CANCELLED"})
+    void findBlockingRequest_withdrawnOrCancelledRequestOnSameAdvert_returnsNull(ExchangeRequestStatus status) throws Exception {
+        commit(existing(STUDENT, TEACHER, ADVERT_ID, status, SLOT, LATER_DATE));
+
+        assertNull(manager.findBlockingRequest(STUDENT_MAIL, ADVERT_ID));
+    }
+    @Test
+    void findBlockingRequest_concludedExchangeOnSameAdvert_returnsNull() throws Exception {
+        commit(existing(STUDENT, TEACHER, ADVERT_ID, ACCEPTED, SLOT, CONCLUDED_DATE));
+
+        assertNull(manager.findBlockingRequest(STUDENT_MAIL, ADVERT_ID));
+    }
+    @Test
+    void findBlockingRequest_acceptedExchangeNotYetConcluded_returnsIt() throws Exception {
+        ExchangeRequest accepted = existing(STUDENT, TEACHER, ADVERT_ID, ACCEPTED, SLOT, LATER_DATE);
+        commit(accepted);
+
+        assertEquals(accepted.getId(), manager.findBlockingRequest(STUDENT_MAIL, ADVERT_ID).getId());
+    }
+    @Test
+    void findBlockingRequest_requestsOfOtherStudentsOnSameAdvert_areIgnored() throws Exception {
         commit(existing(OTHER, TEACHER, ADVERT_ID, WAITING, SLOT, LATER_DATE));
         commit(existing(OTHER, TEACHER, ADVERT_ID, REJECTED, SLOT, LATER_DATE));
-        assertCreated(validRequest());
+
+        assertNull(manager.findBlockingRequest(STUDENT_MAIL, ADVERT_ID));
+    }
+    @Test
+    void findBlockingRequest_openRequestOnOtherAdvert_returnsNull() throws Exception {
+        commit(existing(STUDENT, TEACHER, OTHER_ADVERT_ID, WAITING, SLOT, LATER_DATE));
+
+        assertNull(manager.findBlockingRequest(STUDENT_MAIL, ADVERT_ID));
+    }
+    @Test
+    void findBlockingRequest_unknownAdvert_returnsNull() throws Exception {
+        assertNull(manager.findBlockingRequest(STUDENT_MAIL, "inesistente"));
+    }
+    @Test
+    void findBlockingRequest_nullAdvertId_returnsNull() throws Exception {
+        assertNull(manager.findBlockingRequest(STUDENT_MAIL, null));
+    }
+    @ParameterizedTest
+    @EnumSource(value = ExchangeRequestStatus.class, names = {"WAITING", "REJECTED"})
+    void findBlockingRequest_blockingRequest_givesTheErrorOfCreateRequest(ExchangeRequestStatus status) throws Exception {
+        commit(existing(STUDENT, TEACHER, ADVERT_ID, status, SLOT, LATER_DATE));
+        ExchangeRequestError error = ExchangeRequestError.blockedBy(manager.findBlockingRequest(STUDENT_MAIL, ADVERT_ID));
+
+        ExchangeRequestException thrown = assertThrows(ExchangeRequestException.class, () -> manager.createRequest(validRequest(), STUDENT_MAIL));
+
+        assertEquals(List.of(error), thrown.getErrors());
+    }
+    @Test
+    void findBlockingRequest_afterCreatingRequest_returnsWaitingRequest() throws Exception {
+        ExchangeRequest created = manager.createRequest(validRequest(), STUDENT_MAIL);
+
+        ExchangeRequest blocking = manager.findBlockingRequest(STUDENT_MAIL, ADVERT_ID);
+
+        assertEquals(created.getId(), blocking.getId());
+        assertEquals(WAITING, blocking.getStatus());
+    }
+    @Test
+    void findBlockingRequest_unknownUser_throwsNotAuthenticated() {
+        AuthException thrown = assertThrows(AuthException.class, () -> manager.findBlockingRequest("sconosciuto@b.it", ADVERT_ID));
+
+        assertEquals(AuthError.NOT_AUTHENTICATED, thrown.getError());
+    }
+    @Test
+    void findBlockingRequest_nullEmail_throwsNotAuthenticated() {
+        AuthException thrown = assertThrows(AuthException.class, () -> manager.findBlockingRequest(null, ADVERT_ID));
+
+        assertEquals(AuthError.NOT_AUTHENTICATED, thrown.getError());
     }
 }

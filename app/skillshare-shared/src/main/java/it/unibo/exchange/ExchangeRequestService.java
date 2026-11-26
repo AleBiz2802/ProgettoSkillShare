@@ -13,7 +13,8 @@ public interface ExchangeRequestService extends RemoteService {
 
     /**
      * Invia una richiesta di scambio relativa a un annuncio.
-     * <p>Il server assegna ID, <i>studente</i>, <i>insegnante</i> e stato iniziale {@link ExchangeRequestStatus#WAITING}</p>
+     * <p>Il server assegna ID, <i>studente</i>, <i>insegnante</i> e stato iniziale
+     * {@link ExchangeRequestStatus#WAITING}</p>
      * @param request dati della richiesta compilata dall'utente
      * @return richiesta completa dei dati assegnati dal server
      */
@@ -52,18 +53,18 @@ public interface ExchangeRequestService extends RemoteService {
     List<String> findOccupiedDates(String advertId, TimeSlot slot, String fromDate, String toDate) throws AuthException, ExchangeRequestException;
 
     /**
-     * Verifica se l'utente autenticato può inviare una richiesta per un annuncio.
-     * <p>
-     * Non può se non ha competenze compatibili con la controprestazione dell'annuncio, se ha già una richiesta aperta
-     * o se l'insegnante gliene ha rifiutata una: sono i motivi per cui {@link #sendRequest(ExchangeRequest)} fallirebbe
-     * con {@link ExchangeRequestError#NO_COMPATIBLE_SKILLS}, {@link ExchangeRequestError#OPEN_REQUEST_EXISTS} o
-     * {@link ExchangeRequestError#REQUEST_REJECTED}.
-     * </p>
+     * Restituisce la richiesta dell'utente autenticato che gli impedisce di inviarne un'altra per un annuncio.
+     * <p> Una richiesta con {@link ExchangeRequestStatus#REJECTED} blocca l'annuncio all'utente. </p>
+     * <p> Una richiesta aperta (con {@link ExchangeRequestStatus#WAITING}, {@link ExchangeRequestStatus#INVALIDATED},
+     * {@link ExchangeRequestStatus#ACCEPTED} e scambio non concluso) ne impedisce un'altra <br> sono i casi per cui
+     * {@link #sendRequest(ExchangeRequest)} fallirebbe con {@link ExchangeRequestError#REQUEST_REJECTED} o
+     * {@link ExchangeRequestError#OPEN_REQUEST_EXISTS}, che {@link ExchangeRequestError#blockedBy(ExchangeRequest)}
+     * ricava dalla richiesta. </p>
      * @param advertId identificativo dell'annuncio
-     * @return l'esito, con i dati aggiornati dell'annuncio, il motivo del blocco e la richiesta che lo causa
-     * @throws AuthException            se l'utente non è autenticato
-     * @throws ExchangeRequestException se l'annuncio non è disponibile
-     * @implNote Dopo l'esito il server ripete le verifiche all'invio: l'esito serve a non offrire un modulo inutile.
+     * @return la richiesta rifiutata o aperta dell'utente per l'annuncio, con il suo stato; <br> {@code null} se non esistono ancora richieste
+     * @throws AuthException se l'utente non è autenticato
+     * @implSpec Non verifica le competenze dell'utente, che si confrontano con
+     * {@link ExchangeRequestValidator#compatibleSkills}: il server ripete tutte le verifiche all'invio.
      */
-    ExchangeRequestAccess checkAccess(String advertId) throws AuthException, ExchangeRequestException;
+    ExchangeRequest findBlockingRequest(String advertId) throws AuthException;
 }

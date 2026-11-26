@@ -27,8 +27,8 @@ public interface ExchangeRequestServiceAsync {
     void findOccupiedDates(String advertId, TimeSlot slot, String fromDate, String toDate, AsyncCallback<List<String>> callback);
 
     /**
-     * Richiede al server se l'utente può inviare una richiesta per un annuncio.
-     * @see ExchangeRequestService#checkAccess(String)
+     * Richiede al server la richiesta che impedisce all'utente di inviarne un'altra per un annuncio.
+     * @see ExchangeRequestService#findBlockingRequest(String)
      */
-    void checkAccess(String advertId, AsyncCallback<ExchangeRequestAccess> callback);
+    void findBlockingRequest(String advertId, AsyncCallback<ExchangeRequest> callback);
 }

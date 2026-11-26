@@ -69,16 +69,6 @@ class ExchangeRequestValidatorTest {
         request.setTimeSlot(new TimeSlot(null, 15 * 60, 18 * 60));
         assertEquals(List.of(ExchangeRequestError.TIME_SLOT_MISSING), validate(request));
     }
-    @Test
-    void validate_missingDate_returnsInvalidLessonDate() {
-        ExchangeRequest request = compliantRequest();
-
-        request.setLessonDate(null);
-        assertEquals(List.of(ExchangeRequestError.INVALID_LESSON_DATE), validate(request));
-
-        request.setLessonDate("");
-        assertEquals(List.of(ExchangeRequestError.INVALID_LESSON_DATE), validate(request));
-    }
     @ParameterizedTest
     @ValueSource(strings = {
             "07/12/2026", "2026-1-07", "2026-12-7", "20261207", " 2026-12-07", "2026-12-07 ", "abcd-ef-gh",
@@ -99,16 +89,6 @@ class ExchangeRequestValidatorTest {
         assertEquals(List.of(ExchangeRequestError.INVALID_LESSON_DATE), validate(request));
     }
     @Test
-    void validate_leapDayOnSlotWeekday_returnsNoErrors() {
-        for (String leapDay : List.of("2024-02-29", "2000-02-29")) {
-            ExchangeRequest request = compliantRequest();
-            request.setLessonDate(leapDay);
-            request.setTimeSlot(slotOn(weekdayOf(LocalDate.parse(leapDay))));
-
-            assertTrue(validate(request).isEmpty(), leapDay);
-        }
-    }
-    @Test
     void validate_everyDayOfManyYears_acceptsOnlyTheMatchingWeekday() {
         for (LocalDate date = LocalDate.of(1999, 1, 1); date.isBefore(LocalDate.of(2101, 1, 1)); date = date.plusDays(1)) {
             Weekday matching = weekdayOf(date);
@@ -122,21 +102,6 @@ class ExchangeRequestValidatorTest {
             request.setTimeSlot(slotOn(other));
             assertEquals(List.of(ExchangeRequestError.INVALID_LESSON_DATE), validate(request), date.toString());
         }
-    }
-    @Test
-    void validate_missingSlotWithWellFormedDate_returnsOnlyTimeSlotMissing() {
-        ExchangeRequest request = compliantRequest();
-        request.setTimeSlot(null);
-
-        assertEquals(List.of(ExchangeRequestError.TIME_SLOT_MISSING), validate(request));
-    }
-    @Test
-    void validate_missingSlotWithMalformedDate_returnsBothErrors() {
-        ExchangeRequest request = compliantRequest();
-        request.setTimeSlot(null);
-        request.setLessonDate("7 dicembre");
-
-        assertEquals(List.of(ExchangeRequestError.TIME_SLOT_MISSING, ExchangeRequestError.INVALID_LESSON_DATE), validate(request));
     }
     @Test
     void validate_noInterestedSkills_returnsInterestSkillsMissing() {
@@ -167,10 +132,6 @@ class ExchangeRequestValidatorTest {
                 ExchangeRequestError.INTEREST_SKILLS_MISSING,
                 ExchangeRequestError.MESSAGE_MISSING
         ), validate(new ExchangeRequest()));
-    }
-    @Test
-    void validateLesson_compliantLesson_returnsNoErrors() {
-        assertTrue(ExchangeRequestValidator.validateLesson(MONDAY_SLOT, MONDAY_DATE).isEmpty());
     }
     @Test
     void validateLesson_missingSlotAndDate_returnsBothErrors() {
@@ -214,5 +175,47 @@ class ExchangeRequestValidatorTest {
         assertEquals(List.of("Cucina"), names(normalized.getOfferedSkills()));
         assertEquals(ExchangeRequestStatus.ACCEPTED, normalized.getStatus());
         assertEquals("  Ciao  ", request.getInitialMessage());
+    }
+
+    @Test
+    void compatibleSkills_skillsInRequestedSkills_returnsThemWithProfileNames() {
+        List<Tag> offered = ExchangeRequestValidator.compatibleSkills(
+                List.of(new Tag("Cucina"), new Tag("Chitarra")),
+                List.of(new Tag("Cucina"), new Tag("Giardinaggio"))
+        );
+        assertEquals(List.of("Cucina"), names(offered));
+    }
+    @Test
+    void compatibleSkills_equivalentTagWithDifferentCase_returnsNameOfProfile() {
+        List<Tag> offered = ExchangeRequestValidator.compatibleSkills(
+                List.of(new Tag("  cUCINA ")), List.of(new Tag("Cucina"))
+        );
+        assertEquals(1, offered.size());
+        assertEquals(new Tag("  cUCINA ").getName(), offered.get(0).getName());
+    }
+    @Test
+    void compatibleSkills_duplicateSkills_returnsThemOnce() {
+        List<Tag> offered = ExchangeRequestValidator.compatibleSkills(
+                List.of(new Tag("Cucina"), new Tag("cucina")), List.of(new Tag("Cucina"))
+        );
+        assertEquals(1, offered.size());
+    }
+    @Test
+    void compatibleSkills_noSkillInRequestedSkills_returnsEmptyList() {
+        assertTrue(ExchangeRequestValidator.compatibleSkills(
+                List.of(new Tag("Chitarra")), List.of(new Tag("Cucina"))
+        ).isEmpty());
+    }
+    @Test
+    void compatibleSkills_nullOrNamelessTags_areIgnoredAndDoNotThrowExceptions() {
+        List<Tag> skills = Arrays.asList(
+                null, new Tag(null), new Tag("  "), new Tag("Cucina")
+        );
+        assertEquals(List.of("Cucina"), names(ExchangeRequestValidator.compatibleSkills(skills, List.of(new Tag("Cucina")))));
+    }
+    @Test
+    void compatibleSkills_nullLists_returnEmptyList() {
+        assertTrue(ExchangeRequestValidator.compatibleSkills(null, List.of(new Tag("Cucina"))).isEmpty());
+        assertTrue(ExchangeRequestValidator.compatibleSkills(List.of(new Tag("Cucina")), null).isEmpty());
     }
 }

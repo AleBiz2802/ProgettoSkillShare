@@ -70,14 +70,6 @@ public class ExchangeRequestManager {
         this.clock = clock;
     }
 
-    private static boolean isNamed(Tag tag) {
-        return tag != null && !isBlank(tag.getName());
-    }
-
-    private static boolean isBlank(String text) {
-        return text == null || text.isBlank();
-    }
-
     private static int minuteOfDay(LocalDateTime time) {
         return time.getHour() * 60 + time.getMinute();
     }
@@ -213,8 +205,8 @@ public class ExchangeRequestManager {
      * @param toDate   ultima data da controllare, inclusa, nel formato ISO YYYY-MM-DD
      * @return le date occupate che cadono nel giorno della fascia, in ordine cronologico, nel formato ISO YYYY-MM-DD;
      * <br> lista vuota se non ce ne sono
-     * @throws AuthException            <br> con {@link AuthError#NOT_AUTHENTICATED} se l'email è {@code null} o l'utente non
-     *                                  esiste. <br>
+     * @throws AuthException            <br> con {@link AuthError#NOT_AUTHENTICATED} se l'email è {@code null} o
+     *                                  l'utente non esiste. <br>
      * @throws ExchangeRequestException <ul>
      *                                  <li> con {@link ExchangeRequestError#ADVERT_NOT_AVAILABLE} se l'annuncio non esiste o
      *                                  è dell'utente stesso;  </li>
@@ -249,6 +241,26 @@ public class ExchangeRequestManager {
             }
         }
         return occupied;
+    }
+
+    /**
+     * Restituisce la richiesta dello <i>studente</i> che gli impedisce di inviarne un'altra per un annuncio, con le
+     * stesse regole di {@link #createRequest(ExchangeRequest, String)}.
+     * <p>
+     * Impedisce l'invio una richiesta {@link ExchangeRequestStatus#REJECTED} o una aperta; richieste ritirate,
+     * annullate e scambi conclusi non impediscono nulla.
+     * </p>
+     * @param email    email dello <i>studente</i>
+     * @param advertId identificativo dell'annuncio
+     * @return la richiesta rifiutata o aperta dello studente per l'annuncio, di cui
+     * {@link ExchangeRequestError#blockedBy(ExchangeRequest)} dà l'errore; <br> {@code null} se non ce ne sono
+     * @throws AuthException con {@link AuthError#NOT_AUTHENTICATED} se l'email è {@code null} o l'utente non esiste
+     * @implNote Lettura sola, senza transazione. L'annuncio non viene letto: senza richieste per quell'id, anche se non
+     * esiste, il risultato è {@code null}.
+     * @see #isOpen(ExchangeRequest)
+     */
+    public ExchangeRequest findBlockingRequest(String email, String advertId) throws AuthException {
+        return blockingRequestOf(advertId, users.requireProfile(email).getUsername());
     }
 
     /**
@@ -293,12 +305,7 @@ public class ExchangeRequestManager {
      * @throws ExchangeRequestException con {@link ExchangeRequestError#NO_COMPATIBLE_SKILLS} se non ce ne sono
      */
     private List<Tag> requireCompatibleSkills(Advert advert, User applicant) throws ExchangeRequestException {
-        List<Tag> offered = new ArrayList<>();
-        for (Tag skill : applicant.getTag()) { //                                               evita duplicati
-            if (isNamed(skill) && TagValidator.findEquivalent(advert.getRequestedSkills(), skill.getName()) != null && TagValidator.findEquivalent(offered, skill.getName()) == null) {
-                offered.add(new Tag(skill.getName()));
-            }
-        }
+        List<Tag> offered = ExchangeRequestValidator.compatibleSkills(applicant.getTag(), advert.getRequestedSkills());
         if (offered.isEmpty()) {
             throw new ExchangeRequestException(ExchangeRequestError.NO_COMPATIBLE_SKILLS);
         }
@@ -308,7 +315,7 @@ public class ExchangeRequestManager {
     /**
      * Applica le regole sulle richieste già presenti dell'utente per l'annuncio:
      * <p>
-     * Una richiesta {@link ExchangeRequestStatus#REJECTED} chiude l'annuncio all'utente, <br> una aperta impedisce di
+     * Una richiesta {@link ExchangeRequestStatus#REJECTED} chiude l'annuncio all'utente, <br> una <i>aperta</i> impedisce di
      * inviarne un'altra;
      * </p>
      * <p>Richieste {@link ExchangeRequestStatus#RETREATED}, {@link ExchangeRequestStatus#CANCELLED} e scambi conclusi
@@ -316,17 +323,23 @@ public class ExchangeRequestManager {
      * @see #isOpen(ExchangeRequest)
      */
     private void requireNoBlockingRequest(String advertId, String studentUsername) throws ExchangeRequestException {
+        ExchangeRequest blocking = blockingRequestOf(advertId, studentUsername);
+        if (blocking != null) {
+            throw new ExchangeRequestException(ExchangeRequestError.blockedBy(blocking));
+        }
+    }
+
+    /**
+     * @return la prima richiesta dello <i>studente</i> per l'annuncio che gli impedisce di inviarne un'altra, cioè
+     * {@link ExchangeRequestStatus#REJECTED} o <i>aperta</i>; <br> {@code null} se non ce ne sono
+     */
+    private ExchangeRequest blockingRequestOf(String advertId, String studentUsername) {
         for (ExchangeRequest existing : requests.findRequestsByAdvertId(advertId)) {
-            if (!Objects.equals(studentUsername, existing.getStudentUsername())) {
-                continue;
-            }
-            if (existing.getStatus() == ExchangeRequestStatus.REJECTED) {
-                throw new ExchangeRequestException(ExchangeRequestError.REQUEST_REJECTED);
-            }
-            if (isOpen(existing)) {
-                throw new ExchangeRequestException(ExchangeRequestError.OPEN_REQUEST_EXISTS);
+            if (Objects.equals(studentUsername, existing.getStudentUsername()) && (existing.getStatus() == ExchangeRequestStatus.REJECTED || isOpen(existing))) {
+                return existing;
             }
         }
+        return null;
     }
 
     /**

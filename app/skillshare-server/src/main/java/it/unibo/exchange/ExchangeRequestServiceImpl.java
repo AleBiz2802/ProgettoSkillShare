@@ -63,4 +63,14 @@ public class ExchangeRequestServiceImpl extends RemoteServiceServlet implements 
     public List<String> findOccupiedDates(String advertId, TimeSlot slot, String fromDate, String toDate) throws AuthException, ExchangeRequestException {
         return new ArrayList<>(manager.findOccupiedDates(UserSession.getEmail(getThreadLocalRequest()), advertId, slot, fromDate, toDate));
     }
+
+    /**
+     * {@inheritDoc}
+     * @implNote legge l'email dell'utente con {@link UserSession#getEmail} e delega a
+     * {@link ExchangeRequestManager#findBlockingRequest(String, String)} la ricerca.
+     */
+    @Override
+    public ExchangeRequest findBlockingRequest(String advertId) throws AuthException {
+        return manager.findBlockingRequest(UserSession.getEmail(getThreadLocalRequest()), advertId);
+    }
 }

@@ -24,6 +24,16 @@ public enum ExchangeRequestError implements ErrorWithMessage {
         this.message = message;
     }
 
+    /**
+     * Restituisce l'errore con cui una richiesta impedisce allo <i>studente</i> di inviarne un'altra per lo stesso
+     * annuncio.
+     * @param blocking la richiesta, rifiutata o aperta, dello studente
+     * @return {@link #REQUEST_REJECTED} se è rifiutata, {@link #OPEN_REQUEST_EXISTS} altrimenti
+     */
+    public static ExchangeRequestError blockedBy(ExchangeRequest blocking) {
+        return blocking.getStatus() == ExchangeRequestStatus.REJECTED ? REQUEST_REJECTED : OPEN_REQUEST_EXISTS;
+    }
+
     @Override
     public String getMessage() {
         return message;

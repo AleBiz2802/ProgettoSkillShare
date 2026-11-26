@@ -3,6 +3,7 @@ package it.unibo.exchange;
 import it.unibo.adv.TimeSlot;
 import it.unibo.adv.Weekday;
 import it.unibo.skill.Tag;
+import it.unibo.skill.TagValidator;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -42,8 +43,8 @@ public class ExchangeRequestValidator {
      * <p>Non verifica le regole che dipendono dai dati del server (annuncio, profilo, altre richieste, orologio).</p>
      * @param request la richiesta da verificare, non {@code null}
      * @return l'elenco ordinato degli errori riscontrati, vuoto se la richiesta è conforme
-     * @see ExchangeRequestError
      * @implSpec Non controlla il caso di {@code null}
+     * @see ExchangeRequestError
      */
     public static List<ExchangeRequestError> validate(ExchangeRequest request) {
         ExchangeRequest normalized = normalize(request);
@@ -82,6 +83,29 @@ public class ExchangeRequestValidator {
             errors.add(ExchangeRequestError.INVALID_LESSON_DATE);
         }
         return errors;
+    }
+
+    /**
+     * Determina le <i>competenze di un utente comprese nella controprestazione di un annuncio</i>: <br> sono le <b>competenze
+     * offerte</b> della richiesta.
+     * @param skills          le competenze del profilo dell'utente
+     * @param requestedSkills i tag della controprestazione dell'annuncio
+     * @return le competenze offerte, senza duplicati e con i nomi usati nel profilo; <br> vuoto se non ce ne sono
+     * @see TagValidator#findEquivalent(java.util.Collection, String)
+     */
+    public static List<Tag> compatibleSkills(List<Tag> skills, List<Tag> requestedSkills) {
+        List<Tag> offered = new ArrayList<>();
+        if (skills == null || requestedSkills == null) {
+            return offered;
+        }
+        for (Tag skill : skills) {
+            if (skill != null && skill.getName() != null && !skill.getName().trim().isEmpty() &&
+                TagValidator.findEquivalent(requestedSkills, skill.getName()) != null &&
+                TagValidator.findEquivalent(offered, skill.getName()) == null) {
+                    offered.add(new Tag(skill.getName()));
+            }
+        }
+        return offered;
     }
 
     /** Copia le competenze con un nome, scartando quelle nulle o con nome vuoto. */

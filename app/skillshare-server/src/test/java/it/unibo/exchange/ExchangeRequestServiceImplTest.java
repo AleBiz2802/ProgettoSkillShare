@@ -3,6 +3,7 @@ package it.unibo.exchange;
 import com.google.gwt.user.server.rpc.jakarta.AbstractRemoteServiceServlet;
 import it.unibo.adv.TimeSlot;
 import it.unibo.adv.Weekday;
+import it.unibo.profile.AuthError;
 import it.unibo.profile.AuthException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
@@ -113,6 +114,32 @@ class ExchangeRequestServiceImplTest {
         when(manager.findOccupiedDates(MAIL, "advert-1", SLOT, LESSON_DATE, "2026-12-20")).thenThrow(expected);
 
         ExchangeRequestException thrown = assertThrows(ExchangeRequestException.class, () -> service.findOccupiedDates("advert-1", SLOT, LESSON_DATE, "2026-12-20"));
+        assertSame(expected, thrown);
+    }
+    @Test
+    void findBlockingRequest_authenticatedUser_returnsRequestOfManager() throws Exception {
+        loginUser();
+        ExchangeRequest blocking = new ExchangeRequest();
+        blocking.setId("req-1");
+        when(manager.findBlockingRequest(MAIL, "advert-1")).thenReturn(blocking);
+
+        assertSame(blocking, service.findBlockingRequest("advert-1"));
+        verify(manager).findBlockingRequest(MAIL, "advert-1");
+    }
+    @Test
+    void findBlockingRequest_managerFindsNothing_returnsNull() throws Exception {
+        loginUser();
+        when(manager.findBlockingRequest(MAIL, "advert-1")).thenReturn(null);
+
+        assertNull(service.findBlockingRequest("advert-1"));
+    }
+    @Test
+    void findBlockingRequest_managerRejectsUser_propagatesSameException() throws AuthException {
+        loginUser();
+        AuthException expected = new AuthException(AuthError.NOT_AUTHENTICATED);
+        when(manager.findBlockingRequest(MAIL, "advert-1")).thenThrow(expected);
+
+        AuthException thrown = assertThrows(AuthException.class, () -> service.findBlockingRequest("advert-1"));
         assertSame(expected, thrown);
     }
 }
