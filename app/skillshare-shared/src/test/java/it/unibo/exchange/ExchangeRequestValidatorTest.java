@@ -197,8 +197,8 @@ class ExchangeRequestValidatorTest {
     void normalize_request_keepsOtherFieldsAndLeavesOriginalUntouched() {
         ExchangeRequest request = compliantRequest();
         request.setId("request-1");
-        request.setRequesterUsername("studente");
-        request.setRecipientUsername("docente");
+        request.setStudentUsername("studente");
+        request.setTeacherUsername("docente");
         request.setOfferedSkills(List.of(new Tag("Cucina")));
         request.setStatus(ExchangeRequestStatus.ACCEPTED);
         request.setInitialMessage("  Ciao  ");
@@ -207,8 +207,8 @@ class ExchangeRequestValidatorTest {
         assertNotSame(request, normalized);
         assertEquals("request-1", normalized.getId());
         assertEquals("advert-1", normalized.getAdvertId());
-        assertEquals("studente", normalized.getRequesterUsername());
-        assertEquals("docente", normalized.getRecipientUsername());
+        assertEquals("studente", normalized.getStudentUsername());
+        assertEquals("docente", normalized.getTeacherUsername());
         assertEquals(MONDAY_SLOT, normalized.getTimeSlot());
         assertEquals(MONDAY_DATE, normalized.getLessonDate());
         assertEquals(List.of("Cucina"), names(normalized.getOfferedSkills()));

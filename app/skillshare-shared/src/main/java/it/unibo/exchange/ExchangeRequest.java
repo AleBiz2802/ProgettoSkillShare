@@ -13,8 +13,10 @@ import java.util.List;
 public class ExchangeRequest implements Serializable {
     private String id;
     private String advertId;
-    private String requesterUsername;
-    private String recipientUsername;
+    /** Studente: l'utente che ha inviato la richiesta e impara. */
+    private String studentUsername;
+    /** Insegnante: l'autore dell'annuncio, che insegna. */
+    private String teacherUsername;
     private TimeSlot timeSlot;
     /**
      * Data della lezione nel formato ISO YYYY-MM-DD.
@@ -46,20 +48,20 @@ public class ExchangeRequest implements Serializable {
         this.advertId = advertId;
     }
 
-    public String getRequesterUsername() {
-        return requesterUsername;
+    public String getStudentUsername() {
+        return studentUsername;
     }
 
-    public void setRequesterUsername(String requesterUsername) {
-        this.requesterUsername = requesterUsername;
+    public void setStudentUsername(String studentUsername) {
+        this.studentUsername = studentUsername;
     }
 
-    public String getRecipientUsername() {
-        return recipientUsername;
+    public String getTeacherUsername() {
+        return teacherUsername;
     }
 
-    public void setRecipientUsername(String recipientUsername) {
-        this.recipientUsername = recipientUsername;
+    public void setTeacherUsername(String teacherUsername) {
+        this.teacherUsername = teacherUsername;
     }
 
     public TimeSlot getTimeSlot() {

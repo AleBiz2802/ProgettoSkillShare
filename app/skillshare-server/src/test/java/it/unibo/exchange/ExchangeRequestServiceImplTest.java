@@ -62,12 +62,12 @@ class ExchangeRequestServiceImplTest {
     void sendRequest_requesterInRequestDiffersFromSession_usesSessionEmail() throws Exception {
         loginUser();
         ExchangeRequest form = new ExchangeRequest();
-        form.setRequesterUsername("altroUtente");
+        form.setStudentUsername("altroUtente");
         service.sendRequest(form);
 
         verify(manager).createRequest(form, MAIL);
         verifyNoMoreInteractions(manager);
-        assertEquals("altroUtente", form.getRequesterUsername());
+        assertEquals("altroUtente", form.getStudentUsername());
     }
     @Test
     void sendRequest_managerRejectsRequest_propagatesSameException() throws ExchangeRequestException, AuthException {
@@ -96,6 +96,23 @@ class ExchangeRequestServiceImplTest {
         when(manager.findOverlaps(MAIL, SLOT, LESSON_DATE)).thenThrow(expected);
 
         ExchangeRequestException thrown = assertThrows(ExchangeRequestException.class, () -> service.findOverlaps(SLOT, LESSON_DATE));
+        assertSame(expected, thrown);
+    }
+    @Test
+    void findOccupiedDates_authenticatedUser_returnsDatesOfManager() throws Exception {
+        loginUser();
+        when(manager.findOccupiedDates(MAIL, "advert-1", SLOT, LESSON_DATE, "2026-12-20")).thenReturn(List.of(LESSON_DATE));
+
+        assertEquals(List.of(LESSON_DATE), service.findOccupiedDates("advert-1", SLOT, LESSON_DATE, "2026-12-20"));
+        verify(manager).findOccupiedDates(MAIL, "advert-1", SLOT, LESSON_DATE, "2026-12-20");
+    }
+    @Test
+    void findOccupiedDates_managerRejectsQuery_propagatesSameException() throws ExchangeRequestException, AuthException {
+        loginUser();
+        ExchangeRequestException expected = new ExchangeRequestException();
+        when(manager.findOccupiedDates(MAIL, "advert-1", SLOT, LESSON_DATE, "2026-12-20")).thenThrow(expected);
+
+        ExchangeRequestException thrown = assertThrows(ExchangeRequestException.class, () -> service.findOccupiedDates("advert-1", SLOT, LESSON_DATE, "2026-12-20"));
         assertSame(expected, thrown);
     }
 }

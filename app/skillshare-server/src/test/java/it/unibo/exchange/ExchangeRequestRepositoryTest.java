@@ -159,10 +159,10 @@ class ExchangeRequestRepositoryTest {
         assertEquals("request-1", results.get(0).getId());
     }
 
-    private static ExchangeRequest between(String id, String requester, String recipient, ExchangeRequestStatus status) {
+    private static ExchangeRequest between(String id, String student, String teacher, ExchangeRequestStatus status) {
         ExchangeRequest request = request(id, "advert-1", status);
-        request.setRequesterUsername(requester);
-        request.setRecipientUsername(recipient);
+        request.setStudentUsername(student);
+        request.setTeacherUsername(teacher);
         return request;
     }
 

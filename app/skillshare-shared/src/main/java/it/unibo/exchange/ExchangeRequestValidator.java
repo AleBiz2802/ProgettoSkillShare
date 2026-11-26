@@ -25,8 +25,8 @@ public class ExchangeRequestValidator {
         ExchangeRequest normalized = new ExchangeRequest();
         normalized.setId(request.getId());
         normalized.setAdvertId(request.getAdvertId());
-        normalized.setRequesterUsername(request.getRequesterUsername());
-        normalized.setRecipientUsername(request.getRecipientUsername());
+        normalized.setStudentUsername(request.getStudentUsername());
+        normalized.setTeacherUsername(request.getTeacherUsername());
         normalized.setTimeSlot(request.getTimeSlot());
         normalized.setLessonDate(request.getLessonDate());
         normalized.setInterestedSkills(namedTags(request.getInterestedSkills()));
