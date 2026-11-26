@@ -27,6 +27,7 @@ public class PersonalizeGUI implements Page{
 
 		//Pannello principale della pagina
 		FlowPanel mainPanel = new FlowPanel();
+		mainPanel.setStyleName("form-page");
 		mainPanel.add(resultMessage);
 		RootPanel.get().add(mainPanel);
 

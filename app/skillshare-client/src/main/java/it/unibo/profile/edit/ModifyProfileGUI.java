@@ -44,6 +44,7 @@ public class ModifyProfileGUI implements Page{
 
 		// Pannello principale della pagina
 		FlowPanel mainPanel = new FlowPanel();
+		mainPanel.setStyleName("form-page"); // a tutta larghezza, per l'ingresso dei riquadri
 		mainPanel.add(resultMessage);
 		RootPanel.get().add(mainPanel);
 

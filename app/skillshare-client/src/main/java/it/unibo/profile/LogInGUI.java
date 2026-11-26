@@ -8,6 +8,7 @@ import it.unibo.App;
 import it.unibo.Page;
 import it.unibo.Route;
 import it.unibo.notice.ErrorBox;
+import it.unibo.notice.ErrorMessages;
 import it.unibo.notice.InlineNotice;
 import it.unibo.form.FieldSection;
 /**
@@ -63,6 +64,8 @@ public class LogInGUI implements Page{
 		FieldSection passwordSection = new FieldSection("Password", passwordField).inline();
 		InlineNotice credentialsError = new InlineNotice(new ErrorBox("Email e/o password errate"));
 		credentialsError.setShown(false);
+		InlineNotice genericFailure = new InlineNotice(new ErrorBox(ErrorMessages.GENERIC_ERROR)); // errore imprevisto della chiamata
+		genericFailure.setShown(false);
 
 		FlowPanel intro = new FlowPanel();      // sottotitolo, con a destra l'errore delle credenziali
 		intro.setStyleName("form-intro");
@@ -93,6 +96,7 @@ public class LogInGUI implements Page{
 		form.add(passwordSection);
 		form.add(actions);
 		form.add(resultMessage);
+		form.add(genericFailure);
 		FlowPanel page = new FlowPanel();       // a tutta larghezza, per l'ingresso del riquadro di errore
 		page.setStyleName("form-page");
 		page.add(form);
@@ -102,6 +106,7 @@ public class LogInGUI implements Page{
 		loginButton.addClickHandler(event -> {
 			boolean valid = true;
 			credentialsError.setShown(false);
+			genericFailure.setShown(false);
 			resultMessage.setText("");
 
 			String email = emailField.getText();
@@ -127,11 +132,12 @@ public class LogInGUI implements Page{
 				public void onFailure(Throwable caught){
 					if (App.redirectIfSessionExpired(caught)) return;
 					loginButton.setEnabled(true);
+					resultMessage.setText("");
 
-					if (caught instanceof AuthException authException){
-						resultMessage.setText("Autenticazione fallita: " + authException.getError().getMessage());
+					if (caught instanceof AuthException authException && authException.getError() == AuthError.INVALID_CREDENTIALS){
+						credentialsError.setShown(true);
 					} else{
-						resultMessage.setText("Autenticazione fallita: si è verificato un errore, riprova più tardi");
+						genericFailure.setShown(true);
 					}
 				}
 

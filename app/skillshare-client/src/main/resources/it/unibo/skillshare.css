@@ -69,6 +69,10 @@ h1 {
 .form-page {
 	overflow-x: clip;
 }
+/* Dentro il pannello i riquadri non sono ritagliati dal loro contenitore: entrano dal bordo della pagina, dove li ritaglia il pannello */
+.form-page .notice-host {
+	overflow-x: visible;
+}
 .form-subtitle {
 	color: var(--color-text-muted);
 }

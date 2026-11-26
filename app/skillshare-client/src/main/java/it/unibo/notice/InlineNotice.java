@@ -9,6 +9,11 @@ import com.google.gwt.user.client.ui.FlowPanel;
  * Nascosto mantiene lo spazio, così il contenuto vicino non si sposta quando compare. Entra scorrendo dal bordo della
  * finestra più vicino, a meno che non si disattivi con {@link #setAnimated(boolean)}.
  * </p>
+ * <p>
+ * Il contenitore del riquadro ne ritaglia l'entrata, che quindi parte dal bordo della colonna in cui si trova. Per farlo
+ * entrare dal bordo della finestra la pagina va avvolta in un pannello con lo stile {@code form-page}, che ritaglia al
+ * posto del contenitore.
+ * </p>
  */
 public class InlineNotice extends Composite implements Notice {
     private final NoticeBox box;

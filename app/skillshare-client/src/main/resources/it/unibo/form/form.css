@@ -14,10 +14,6 @@
 	margin-bottom: 0;
 	padding: 6px 12px;
 }
-/* Nella riga dell'introduzione il riquadro è affiancato al testo: il ritaglio lo fa la pagina (form-page) */
-.form-intro > .notice-host {
-	overflow-x: visible;
-}
 .form-field {
 	margin-bottom: 20px;
 }

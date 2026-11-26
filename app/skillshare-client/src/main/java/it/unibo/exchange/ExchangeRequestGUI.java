@@ -80,7 +80,10 @@ public class ExchangeRequestGUI implements Page, HasChanges {
         page.setStyleName("form");
         page.addStyleName("form-wide");
         page.add(new HTML("<h1>Richiesta di scambio</h1>"));
-        RootPanel.get().add(page);
+        FlowPanel holder = new FlowPanel(); // a tutta larghezza, per l'ingresso dei riquadri
+        holder.setStyleName("form-page");
+        holder.add(page);
+        RootPanel.get().add(holder);
 
         if (advertId == null) {
             showProblem(ExchangeRequestError.ADVERT_NOT_AVAILABLE.getMessage());
