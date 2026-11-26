@@ -24,10 +24,30 @@ public interface ExchangeRequestService extends RemoteService {
      * <p> Le sovrapposizioni non impediscono l'invio della richiesta: servono a segnalarle all'utente. </p>
      * @param slot       fascia oraria della lezione
      * @param lessonDate data della lezione, nel formato ISO YYYY-MM-DD
-     * @return gli scambi accettati, come studente o come insegnante, che si sovrappongono alla lezione;<br> lista vuota se
-     * non ce ne sono
+     * @return gli scambi accettati, come studente o come insegnante, che si sovrappongono alla lezione;<br> lista vuota
+     * se non ce ne sono
      * @throws AuthException            se l'utente non è autenticato
      * @throws ExchangeRequestException se fascia e data non identificano una lezione
      */
     List<ExchangeRequest> findOverlaps(TimeSlot slot, String lessonDate) throws AuthException, ExchangeRequestException;
+
+    /**
+     * Restituisce le date in cui l'insegnante di un annuncio è occupato per una fascia dell'annuncio.
+     * <p>
+     * Una data è occupata se l'insegnante ha uno scambio accettato, in qualunque ruolo, che si sovrappone alla lezione
+     * della fascia in quella data: <br> sono le date per cui {@link #sendRequest(ExchangeRequest)} fallirebbe con
+     * {@link ExchangeRequestError#DATE_OCCUPIED}.
+     * </p>
+     * @param advertId identificativo dell'annuncio
+     * @param slot     fascia oraria dell'annuncio
+     * @param fromDate prima data da controllare, inclusa, nel formato ISO YYYY-MM-DD
+     * @param toDate   ultima data da controllare, inclusa, nel formato ISO YYYY-MM-DD
+     * @return le date occupate che cadono nel giorno della fascia, in ordine cronologico, nel formato ISO YYYY-MM-DD;
+     * <br> lista vuota se non ce ne sono
+     * @throws AuthException            se l'utente non è autenticato
+     * @throws ExchangeRequestException se l'annuncio non è disponibile, la fascia non è dell'annuncio o l'intervallo
+     *                                  non è valido
+     * @implNote Restituisce solo le date, senza i dati degli scambi dell'insegnante.
+     */
+    List<String> findOccupiedDates(String advertId, TimeSlot slot, String fromDate, String toDate) throws AuthException, ExchangeRequestException;
 }
