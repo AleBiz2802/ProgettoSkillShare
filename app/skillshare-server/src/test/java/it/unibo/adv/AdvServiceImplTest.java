@@ -170,21 +170,18 @@ class AdvServiceImplTest {
 
         assertEquals(List.of(AdvError.INVALID_ADVERT), thrown.getErrors());
     }
-
     @Test
     void removeAdvert_authenticatedUser_delegatesToManagerWithSessionEmail() throws Exception {
         loginUser();
         service.removeAdvert("advId");
         verify(manager).removeAdvert("advId", MAIL);
     }
-
     @Test
     void removeAdvert_noSession_delegatesToManagerWithNullEmail() throws Exception {
         when(request.getSession(false)).thenReturn(null);
         service.removeAdvert("advId");
         verify(manager).removeAdvert("advId", null);
     }
-
     @Test
     void removeAdvert_unknownOrOtherUserAdvert_propagatesAdvException() throws Exception {
         loginUser();
@@ -194,7 +191,6 @@ class AdvServiceImplTest {
 
         assertEquals(List.of(AdvError.ADVERT_NOT_AVAILABLE), thrown.getErrors());
     }
-
     @Test
     void getOtherUsersAdverts_authenticatedUser_returnsManagerAdverts() throws Exception {
         loginUser();
@@ -203,7 +199,6 @@ class AdvServiceImplTest {
 
         assertEquals(adverts, service.getOtherUsersAdverts());
     }
-
     @Test
     void getOtherUsersAdverts_noSession_delegatesToManagerWithNullEmail() throws Exception {
         when(request.getSession(false)).thenReturn(null);
@@ -211,6 +206,30 @@ class AdvServiceImplTest {
         service.getOtherUsersAdverts();
 
         verify(manager).getOtherUsersAdverts(null);
+    }
+    @Test
+    void getOtherUsersAdvert_authenticatedUser_returnsManagerAdvert() throws Exception {
+        loginUser();
+        Advert advert = new Advert();
+        when(manager.getOtherUsersAdvert("adv-1", MAIL)).thenReturn(advert);
+
+        assertSame(advert, service.getOtherUsersAdvert("adv-1"));
+        verify(manager).getOtherUsersAdvert("adv-1", MAIL);
+    }
+    @Test
+    void getOtherUsersAdvert_noSession_delegatesToManagerWithNullEmail() throws Exception {
+        when(request.getSession(false)).thenReturn(null);
+        service.getOtherUsersAdvert("adv-1");
+
+        verify(manager).getOtherUsersAdvert("adv-1", null);
+    }
+    @Test
+    void getOtherUsersAdvert_advertNotAvailable_propagatesAdvException() throws Exception {
+        loginUser();
+        when(manager.getOtherUsersAdvert("adv-1", MAIL)).thenThrow(new AdvException(List.of(AdvError.ADVERT_NOT_AVAILABLE)));
+        AdvException thrown = assertThrows(AdvException.class, () -> service.getOtherUsersAdvert("adv-1"));
+
+        assertEquals(List.of(AdvError.ADVERT_NOT_AVAILABLE), thrown.getErrors());
     }
 
     @Test

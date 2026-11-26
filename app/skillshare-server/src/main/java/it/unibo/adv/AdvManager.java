@@ -232,11 +232,27 @@ public class AdvManager {
     }
     
     /**
+     * Recupera un annuncio pubblicato da un altro utente.
+     * @param id    identificativo dell'annuncio
+     * @param email email dell'utente autenticato
+     * @return l'annuncio richiesto
+     * @throws AuthException con {@link AuthError#NOT_AUTHENTICATED} se l'email è {@code null} o l'utente non esiste
+     * @throws AdvException  con {@link AdvError#ADVERT_NOT_AVAILABLE} se l'annuncio non esiste o è dell'utente stesso
+     */
+    public Advert getOtherUsersAdvert(String id, String email) throws AuthException, AdvException {
+        String username = users.requireProfile(email).getUsername();
+        Advert advert = adverts.searchAdvertById(id);
+        if (advert == null || Objects.equals(username, advert.getAuthor())) {
+            throw new AdvException(List.of(AdvError.ADVERT_NOT_AVAILABLE));
+        }
+        return advert;
+    }
+
+    /**
      * Recupera la lista degli annunci sul database solo dell'autore definito
      * @param username dell'autore degli annunci da mostrare
      */
     public List<Advert> retrieveAuthorsAdverts(String username){
         return adverts.getAdvertsByAuthor(username);
     }
-
 }
