@@ -10,6 +10,7 @@ import it.unibo.App;
 import it.unibo.adv.Advert;
 import it.unibo.adv.TimeSlot;
 import it.unibo.adv.calendar.TimeSlotSelector;
+import it.unibo.form.ErrorBox;
 import it.unibo.form.ErrorList;
 import it.unibo.form.FieldSection;
 import it.unibo.form.FormErrors;
@@ -17,7 +18,6 @@ import it.unibo.profile.User;
 import it.unibo.skill.Tag;
 import it.unibo.skill.TagChips;
 import it.unibo.skill.TagPicker;
-import it.unibo.skill.TagValidator;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -53,14 +53,18 @@ class ExchangeRequestForm extends Composite {
     private final Advert advert;
     private final List<Tag> offeredSkills;
     private final List<Tag> initialInterests;
+
     private final TimeSlotSelector slotSelector = new TimeSlotSelector();
-    private final LessonDatePicker datePicker = new LessonDatePicker();
-    private final TagPicker interestPicker = new TagPicker();
-    private final FlowPanel overlapWarning = new FlowPanel();
     private final FieldSection slotField;
+    private final LessonDatePicker datePicker = new LessonDatePicker();
     private final FieldSection dateField;
+    private final TagPicker interestPicker = new TagPicker();
     private final FieldSection interestField;
+    private final FlowPanel overlapWarning = new FlowPanel();
     private final FieldSection offeredField;
+
+    /** Errore imprevisto dell'invio, che non riguarda i campi */
+    private final ErrorBox failure = new ErrorBox("Impossibile completare l'operazione. Riprova.");
     private final ErrorList generalErrors = new ErrorList();
     private final FormErrors<ExchangeRequestError> formErrors;
     /** Campi aggiunti da chi usa il modulo, per gli errori che li riguardano */
@@ -76,7 +80,7 @@ class ExchangeRequestForm extends Composite {
      */
     ExchangeRequestForm(User user, Advert advert) {
         this.advert = advert;
-        this.offeredSkills = compatibleSkills(user, advert);
+        this.offeredSkills = ExchangeRequestValidator.compatibleSkills(user.getTag(), advert.getRequestedSkills());
 
         slotSelector.setValue(advert.getAvailability());
         interestPicker.setOptions(advert.getTaughtSkills());
@@ -90,7 +94,8 @@ class ExchangeRequestForm extends Composite {
         offeredField = new FieldSection("Competenze offerte", offeredChips, "Sono le tue competenze comprese nella controprestazione di questo annuncio");
         formErrors = new FormErrors<>(generalErrors, this::fieldOf, ExchangeRequestError::getMessage);
 
-        overlapWarning.setStyleName("form-warning");
+        failure.setShown(false);
+        overlapWarning.setStyleName("warning-box");
         overlapWarning.setVisible(false);
 
         slotSelector.addSelectionHandler(event -> onSlotSelected(event.getSelectedItem()));
@@ -101,7 +106,7 @@ class ExchangeRequestForm extends Composite {
         datePicker.addShowRangeHandler(event -> loadUnavailableDates());
         interestPicker.addValueChangeHandler(event -> interestField.clearErrors());
 
-        FlowPanel lessonRow = new FlowPanel(); // fascia e data, affiancate se c'è spazio
+        FlowPanel lessonRow = new FlowPanel();  // Contiene il TimeSlotSelector e il LessonDatePicker
         lessonRow.setStyleName("exchange-lesson-row");
         lessonRow.add(slotField);
         lessonRow.add(dateField);
@@ -119,19 +124,8 @@ class ExchangeRequestForm extends Composite {
         }
     }
 
-    /** @return le competenze dell'utente comprese nella controprestazione dell'annuncio, con i nomi del profilo */
-    private static List<Tag> compatibleSkills(User user, Advert advert) {
-        List<Tag> compatible = new ArrayList<>();
-        for (Tag skill : user.getTag()) {
-            if (TagValidator.findEquivalent(advert.getRequestedSkills(), skill.getName()) != null) {
-                compatible.add(skill);
-            }
-        }
-        return compatible;
-    }
-
     /**
-     * Aggiunge un campo in fondo al modulo.
+     * Aggiunge, in fondo al modulo, un FieldSection con gli errori che lo riguardano
      * @param field  il campo da aggiungere
      * @param errors gli errori da mostrare nel campo
      */
@@ -148,6 +142,7 @@ class ExchangeRequestForm extends Composite {
      */
     void addActions(FlowPanel actions) {
         container.add(generalErrors);
+        container.add(failure);
         container.add(actions);
     }
 
@@ -159,10 +154,7 @@ class ExchangeRequestForm extends Composite {
         return !offeredSkills.isEmpty();
     }
 
-    /**
-     * Raccoglie i valori inseriti dall'utente; identificativo, studente, insegnante, competenze offerte e stato li
-     * assegna il server.
-     */
+    /** Raccoglie i valori inseriti dall'utente e li assegna il server. */
     ExchangeRequest buildRequest() {
         ExchangeRequest request = new ExchangeRequest();
         request.setAdvertId(advert.getId());
@@ -172,10 +164,7 @@ class ExchangeRequestForm extends Composite {
         return request;
     }
 
-    /**
-     * Verifica la richiesta con le regole condivise con il server.
-     * @return gli errori riscontrati, vuoto se la richiesta è conforme
-     */
+    /** @return gli errori riscontrati, vuoto se la richiesta è conforme */
     List<ExchangeRequestError> validate(ExchangeRequest request) {
         List<ExchangeRequestError> errors = new ArrayList<>(ExchangeRequestValidator.validate(request));
         if (!canSend()) {
@@ -196,9 +185,12 @@ class ExchangeRequestForm extends Composite {
         formErrors.show(errors);
     }
 
-    /** Mostra un errore che non riguarda un campo. */
-    void showGeneralError(String message) {
-        generalErrors.show(message);
+    /**
+     * Mostra o nasconde l'errore imprevisto dell'invio.
+     * @param shown {@code true} per mostrarlo
+     */
+    void showFailure(boolean shown) {
+        failure.setShown(shown);
     }
 
     /** Indica se l'utente ha scelto qualcosa rispetto ai valori iniziali del modulo. */
@@ -226,7 +218,7 @@ class ExchangeRequestForm extends Composite {
         };
     }
 
-    /** La data scelta non vale per un'altra fascia: la toglie e prepara il selettore alla nuova fascia. */
+    /** Rimuove la data scelta e prepara il selettore alla nuova fascia. */
     private void onSlotSelected(TimeSlot slot) {
         slotField.clearErrors();
         dateField.clearErrors();
@@ -263,13 +255,13 @@ class ExchangeRequestForm extends Composite {
         });
     }
 
-    /** Fascia o data sono cambiate: segnala le sovrapposizioni con gli impegni dell'utente. */
+    /** Segnala le eventuali sovrapposizioni con gli impegni dell'utente. */
     private void onLessonChanged() {
-        int request = ++overlapRequest;
+        int request = ++overlapRequest; // Serve a ignorare le risposte alle sovrapposizioni superate da una nuova scelta
         overlapWarning.setVisible(false);
         TimeSlot slot = slotSelector.getSelected();
         String date = datePicker.getLessonDate();
-        if (slot == null || date == null) {
+        if (date == null) {
             return;
         }
         int navigationId = App.getNavigationRequest();
@@ -284,7 +276,7 @@ class ExchangeRequestForm extends Composite {
             @Override
             public void onFailure(Throwable caught) {
                 if (navigationId == App.getNavigationRequest()) {
-                    App.redirectIfSessionExpired(caught); // la sovrapposizione è solo un avviso
+                    App.redirectIfSessionExpired(caught);
                 }
             }
         });
