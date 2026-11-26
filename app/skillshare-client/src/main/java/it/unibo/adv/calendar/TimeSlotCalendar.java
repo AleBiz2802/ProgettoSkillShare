@@ -172,7 +172,7 @@ public class TimeSlotCalendar extends Composite implements TakesValue<List<TimeS
     }
 
     /** Orario nella forma {@code hh:mm} */
-    private static String formatTime(int minutes){
+    public static String formatTime(int minutes){
         int hours = minutes / 60;
         int mins = minutes % 60;
         return (hours < 10 ? "0" : "") + hours + ":" + (mins < 10 ? "0" : "") + mins;

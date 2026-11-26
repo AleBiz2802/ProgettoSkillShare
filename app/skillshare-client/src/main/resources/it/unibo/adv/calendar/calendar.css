@@ -187,3 +187,23 @@
 .tse-drag-resize * {
 	cursor: ns-resize !important;
 }
+/*----------------------------------- TIMESLOT SELECTOR (tss): scelta di una fascia -------------------------------*/
+.tss-select .tsc-slot {
+	cursor: pointer;
+}
+.tss-select .tsc-slot:hover {
+	filter: brightness(0.94);
+}
+.tss-select .tsc-slot:focus-visible {
+	z-index: 3;
+	outline: var(--outline-px) solid var(--color-dark-green);
+	outline-offset: var(--outline-px);
+}
+/* Fascia scelta: stessi colori dei chip selezionati, con bordo più marcato */
+.tss-select .tsc-slot-selected {
+	z-index: 2;
+	border-color: var(--color-dark-green);
+	background: var(--color-primary-green);
+	color: #fff;
+	box-shadow: 0 0 0 1px var(--color-dark-green);
+}
