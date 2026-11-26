@@ -76,7 +76,7 @@ public class LogInGUI implements Page{
 
 		Anchor registrationLink = new Anchor("Non hai un account? Registrati");
 		registrationLink.setStyleName("link");
-		registrationLink.addClickHandler(event -> new RegistrationGui().show());
+		registrationLink.addClickHandler(event -> App.navigate(Route.REGISTER));
 
 		FlowPanel actions = new FlowPanel();    // pannello inferiore delle azioni
 		actions.setStyleName("form-actions");
