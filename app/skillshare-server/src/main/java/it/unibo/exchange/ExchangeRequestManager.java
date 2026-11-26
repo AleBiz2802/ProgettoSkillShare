@@ -15,6 +15,7 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeParseException;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -32,6 +33,11 @@ import java.util.stream.Collectors;
  * </p>
  */
 public class ExchangeRequestManager {
+    /**
+     * Numero massimo di giorni dell'intervallo di {@link #findOccupiedDates}: copre le settimane di un mese del
+     * calendario
+     */
+    static final int MAX_RANGE_DAYS = 62;
     private final ExchangeRequestRepository requests;
     /** Repository degli annunci */
     private final AdvInterface adverts;
@@ -72,16 +78,35 @@ public class ExchangeRequestManager {
         return text == null || text.isBlank();
     }
 
-    /** @return la lezione della richiesta, o <br> {@code null} se fascia o data non sono valide */
-    private static Lesson lessonOf(ExchangeRequest request) {
-        return Lesson.parse(request.getLessonDate(), request.getTimeSlot());
+    private static int minuteOfDay(LocalDateTime time) {
+        return time.getHour() * 60 + time.getMinute();
+    }
+
+    /** @return la data, o <br> {@code null} se è {@code null} o non è nel formato <i>ISO YYYY-MM-DD</i> */
+    private static LocalDate parseDate(String date) {
+        if (date == null) {
+            return null;
+        }
+        try {
+            return LocalDate.parse(date);
+        } catch (DateTimeParseException e) {
+            return null;
+        }
+    }
+
+    /** @return le richieste, tra quelle indicate, la cui lezione si sovrappone a {@code lesson} */
+    private static List<ExchangeRequest> overlapping(List<ExchangeRequest> accepted, Lesson lesson) {
+        return accepted.stream().filter(request -> {
+            Lesson other = request.getLesson();
+            return other != null && lesson.overlaps(other);
+        }).collect(Collectors.toCollection(ArrayList::new));
     }
 
     /**
      * Crea e salva una richiesta di scambio per l'annuncio indicato.
-     * @param request dati compilati dall'utente; identificativo, richiedente, destinatario, competenze offerte e stato
-     *                sono ignorati
-     * @param email   email dell'utente richiedente
+     * @param request dati compilati dall'utente; identificativo, <i>studente</i>, <i>insegnante</i>, competenze offerte
+     *                e stato sono ignorati
+     * @param email   email dello <i>studente</i> richiedente
      * @return la richiesta salvata, con lo stato {@link ExchangeRequestStatus#WAITING} e i campi assegnati dal server
      * @throws AuthException            con {@link AuthError#NOT_AUTHENTICATED} se l'email è {@code null} o l'utente non
      *                                  esiste
@@ -98,22 +123,22 @@ public class ExchangeRequestManager {
      *                                  {@link ExchangeRequestError#OPEN_REQUEST_EXISTS} (richieste già presenti
      *                                  dell'utente per l'annuncio), {@link ExchangeRequestError#DATE_OCCUPIED}
      * @implNote Lettura dei dati, validazione e salvataggio avvengono nella stessa <b>transazione</b>: con la richiesta
-     * rifiutata non viene modificato nulla. <br> Le sovrapposizioni con gli impegni del richiedente non impediscono
+     * rifiutata non viene modificato nulla. <br> Le sovrapposizioni con gli impegni dello studente non impediscono
      * l'invio: si rilevano con {@link #findOverlaps(String, TimeSlot, String)}.
      */
     public ExchangeRequest createRequest(ExchangeRequest request, String email) throws AuthException, ExchangeRequestException {
         return transactions.<ExchangeRequest,AuthException,ExchangeRequestException>call(() -> {
-            User requester = users.requireProfile(email);
+            User student = users.requireProfile(email);
             ExchangeRequest form = validateAndNormalize(request);
-            Lesson lesson = Objects.requireNonNull(lessonOf(form), "Data già validata da ExchangeRequestValidator");
-            Advert advert = requireAdvertOfAnotherUser(form.getAdvertId(), requester);
-            if (!advert.getAvailability().contains(lesson.slot())) {
+            Lesson lesson = Objects.requireNonNull(form.getLesson(), "Data già validata da ExchangeRequestValidator");
+            Advert advert = requireAdvertOfAnotherUser(form.getAdvertId(), student);
+            if (!advert.getAvailability().contains(lesson.getSlot())) {
                 throw new ExchangeRequestException(ExchangeRequestError.TIME_SLOT_NOT_AVAILABLE);
             }
             List<Tag> interests = requireTaughtInterests(advert, form.getInterestedSkills());
-            List<Tag> offered = requireCompatibleSkills(advert, requester);
+            List<Tag> offered = requireCompatibleSkills(advert, student);
             requireNotStarted(lesson);
-            requireNoBlockingRequest(advert.getId(), requester.getUsername());
+            requireNoBlockingRequest(advert.getId(), student.getUsername());
             if (!acceptedOverlapping(advert.getAuthor(), lesson).isEmpty()) {
                 throw new ExchangeRequestException(ExchangeRequestError.DATE_OCCUPIED);
             }
@@ -121,10 +146,10 @@ public class ExchangeRequestManager {
             ExchangeRequest created = new ExchangeRequest();
             created.setId(UUID.randomUUID().toString());
             created.setAdvertId(advert.getId());
-            created.setRequesterUsername(requester.getUsername());
-            created.setRecipientUsername(advert.getAuthor());
-            created.setTimeSlot(lesson.slot());
-            created.setLessonDate(lesson.date().toString());
+            created.setStudentUsername(student.getUsername());
+            created.setTeacherUsername(advert.getAuthor());
+            created.setTimeSlot(lesson.getSlot());
+            created.setLessonDate(lesson.getDate());
             created.setInterestedSkills(interests);
             created.setOfferedSkills(offered);
             created.setInitialMessage(form.getInitialMessage());
@@ -135,9 +160,9 @@ public class ExchangeRequestManager {
     }
 
     /** Verifica che l'annuncio esista e che il suo autore sia un altro utente. */
-    private Advert requireAdvertOfAnotherUser(String advertId, User requester) throws ExchangeRequestException {
+    private Advert requireAdvertOfAnotherUser(String advertId, User student) throws ExchangeRequestException {
         Advert advert = adverts.searchAdvertById(advertId);
-        if (advert == null || Objects.equals(advert.getAuthor(), requester.getUsername())) {
+        if (advert == null || Objects.equals(advert.getAuthor(), student.getUsername())) {
             throw new ExchangeRequestException(ExchangeRequestError.ADVERT_NOT_AVAILABLE);
         }
         return advert;
@@ -145,17 +170,19 @@ public class ExchangeRequestManager {
 
     /** Verifica che la lezione non sia già iniziata. */
     private void requireNotStarted(Lesson lesson) throws ExchangeRequestException {
-        if (!lesson.start().isAfter(LocalDateTime.now(clock))) {
+        LocalDateTime now = LocalDateTime.now(clock);
+        if (lesson.hasStarted(now.toLocalDate().toString(), minuteOfDay(now))) {
             throw new ExchangeRequestException(ExchangeRequestError.LESSON_ALREADY_STARTED);
         }
     }
 
     /**
-     * Restituisce gli scambi accettati del richiedente che si sovrappongono a una lezione.
-     * @param email      email dell'utente richiedente
+     * Restituisce gli scambi accettati dello <i>studente</i> che si sovrappongono a una lezione.
+     * @param email      email dello <i>studente</i> richiedente
      * @param slot       fascia oraria della lezione
      * @param lessonDate data della lezione, nel formato ISO YYYY-MM-DD
-     * @return gli scambi accettati, come studente o come insegnante, che si sovrappongono alla lezione; <br> lista
+     * @return gli scambi accettati, come <i>studente</i> o come <i>insegnante</i>, che si sovrappongono alla lezione;
+     * <br> lista
      * vuota se non ce ne sono
      * @throws AuthException            con {@link AuthError#NOT_AUTHENTICATED} se l'email è {@code null} o l'utente non
      *                                  esiste
@@ -164,12 +191,64 @@ public class ExchangeRequestManager {
      *                                  data non identificano una lezione
      */
     public List<ExchangeRequest> findOverlaps(String email, TimeSlot slot, String lessonDate) throws AuthException, ExchangeRequestException {
-        User requester = users.requireProfile(email);
+        User student = users.requireProfile(email);
         List<ExchangeRequestError> errors = ExchangeRequestValidator.validateLesson(slot, lessonDate);
         if (!errors.isEmpty()) {
             throw new ExchangeRequestException(errors);
         }
-        return acceptedOverlapping(requester.getUsername(), Objects.requireNonNull(Lesson.parse(lessonDate, slot), "Data già validata da " + ExchangeRequestValidator.class.getSimpleName()));
+        return acceptedOverlapping(student.getUsername(), Objects.requireNonNull(Lesson.parse(slot, lessonDate), "Data già validata da " + ExchangeRequestValidator.class.getSimpleName()));
+    }
+
+    /**
+     * Restituisce le date in cui l'<i>insegnante</i> di un annuncio è occupato per una fascia dell'annuncio.
+     * <p>
+     * Una data è occupata se l'<i>insegnante</i> ha uno scambio accettato, in qualunque ruolo, che si sovrappone alla
+     * lezione della fascia in quella data: <br> sono le date per cui {@link #createRequest(ExchangeRequest, String)}
+     * fallirebbe con {@link ExchangeRequestError#DATE_OCCUPIED}.
+     * </p>
+     * @param email    email dello <i>studente</i>.
+     * @param advertId identificativo dell'annuncio
+     * @param slot     fascia oraria dell'annuncio
+     * @param fromDate prima data da controllare, inclusa, nel formato ISO YYYY-MM-DD
+     * @param toDate   ultima data da controllare, inclusa, nel formato ISO YYYY-MM-DD
+     * @return le date occupate che cadono nel giorno della fascia, in ordine cronologico, nel formato ISO YYYY-MM-DD;
+     * <br> lista vuota se non ce ne sono
+     * @throws AuthException            <br> con {@link AuthError#NOT_AUTHENTICATED} se l'email è {@code null} o l'utente non
+     *                                  esiste. <br>
+     * @throws ExchangeRequestException <ul>
+     *                                  <li> con {@link ExchangeRequestError#ADVERT_NOT_AVAILABLE} se l'annuncio non esiste o
+     *                                  è dell'utente stesso;  </li>
+     *                                  <li> {@link ExchangeRequestError#TIME_SLOT_MISSING} se la
+     *                                  * fascia manca;</li>
+     *                                  <li> {@link ExchangeRequestError#TIME_SLOT_NOT_AVAILABLE} se la fascia
+     *                                  * non è tra quelle dell'annuncio,</li>
+     *                                  <li> {@link ExchangeRequestError#INVALID_REQUEST} se
+     *                                  * le date non sono valide, sono invertite o l'intervallo supera
+     *                                  </ul>
+     */
+    public List<String> findOccupiedDates(String email, String advertId, TimeSlot slot, String fromDate, String toDate) throws AuthException, ExchangeRequestException {
+        User student = users.requireProfile(email);
+        Advert advert = requireAdvertOfAnotherUser(advertId, student);
+        if (slot == null || slot.getDay() == null) {
+            throw new ExchangeRequestException(ExchangeRequestError.TIME_SLOT_MISSING);
+        }
+        if (!advert.getAvailability().contains(slot)) {
+            throw new ExchangeRequestException(ExchangeRequestError.TIME_SLOT_NOT_AVAILABLE);
+        }
+        LocalDate from = parseDate(fromDate);
+        LocalDate to = parseDate(toDate);
+        if (from == null || to == null || to.isBefore(from) || ChronoUnit.DAYS.between(from, to) >= MAX_RANGE_DAYS) {
+            throw new ExchangeRequestException(ExchangeRequestError.INVALID_REQUEST);
+        }
+        List<ExchangeRequest> accepted = requests.findAcceptedRequestsByUser(advert.getAuthor());
+        List<String> occupied = new ArrayList<>();
+        for (LocalDate date = from; !date.isAfter(to); date = date.plusDays(1)) {
+            Lesson lesson = Lesson.parse(slot, date.toString());
+            if (lesson != null && !overlapping(accepted, lesson).isEmpty()) {
+                occupied.add(lesson.getDate());
+            }
+        }
+        return occupied;
     }
 
     /**
@@ -209,8 +288,8 @@ public class ExchangeRequestManager {
     }
 
     /**
-     * Determina le competenze del richiedente comprese nella controprestazione dell'annuncio.
-     * @return le competenze offerte, senza duplicati e con i nomi usati nel profilo
+     * Determina le competenze dello <i>studente</i> comprese nella controprestazione dell'annuncio.
+     * @return le <b>competenze offerte</b>, senza duplicati e con i nomi usati nel profilo
      * @throws ExchangeRequestException con {@link ExchangeRequestError#NO_COMPATIBLE_SKILLS} se non ce ne sono
      */
     private List<Tag> requireCompatibleSkills(Advert advert, User applicant) throws ExchangeRequestException {
@@ -234,10 +313,11 @@ public class ExchangeRequestManager {
      * </p>
      * <p>Richieste {@link ExchangeRequestStatus#RETREATED}, {@link ExchangeRequestStatus#CANCELLED} e scambi conclusi
      * non impediscono nulla.</p>
+     * @see #isOpen(ExchangeRequest)
      */
-    private void requireNoBlockingRequest(String advertId, String requesterUsername) throws ExchangeRequestException {
+    private void requireNoBlockingRequest(String advertId, String studentUsername) throws ExchangeRequestException {
         for (ExchangeRequest existing : requests.findRequestsByAdvertId(advertId)) {
-            if (!Objects.equals(requesterUsername, existing.getRequesterUsername())) {
+            if (!Objects.equals(studentUsername, existing.getStudentUsername())) {
                 continue;
             }
             if (existing.getStatus() == ExchangeRequestStatus.REJECTED) {
@@ -250,7 +330,7 @@ public class ExchangeRequestManager {
     }
 
     /**
-     * Una richiesta è <i>OPEN</i> se lo scambio non è ancora concluso e è in uno dei seguenti stati:
+     * Una richiesta è <i>OPEN</i> se lo scambio non è ancora concluso e si trova in uno dei seguenti stati:
      * <ul>
      *     <li>{@link ExchangeRequestStatus#WAITING}</li>
      *     <li>{@link ExchangeRequestStatus#INVALIDATED}</li>
@@ -265,8 +345,9 @@ public class ExchangeRequestManager {
         if (status != ExchangeRequestStatus.ACCEPTED) {
             return false;
         }
-        Lesson lesson = lessonOf(request);
-        return lesson == null || lesson.end().isAfter(LocalDateTime.now(clock));
+        Lesson lesson = request.getLesson();
+        LocalDateTime now = LocalDateTime.now(clock);
+        return lesson == null || !lesson.hasEnded(now.toLocalDate().toString(), minuteOfDay(now));
     }
 
     /**
@@ -276,45 +357,6 @@ public class ExchangeRequestManager {
      * @return la lista delle richieste accettate che si sovrappongono alla lezione
      */
     private List<ExchangeRequest> acceptedOverlapping(String username, Lesson lesson) {
-        return requests.findAcceptedRequestsByUser(username).stream().filter(accepted -> {
-            Lesson other = lessonOf(accepted);
-            return other != null && lesson.overlaps(other);
-        }).collect(Collectors.toCollection(ArrayList::new));
-    }
-
-    /**
-     * Lezione di una richiesta
-     * @param date la data della lezione
-     * @param slot la fascia oraria della lezione
-     */
-    private record Lesson(LocalDate date, TimeSlot slot) {
-
-        /**
-         * @return la lezione, o <br> {@code null} se la fascia è {@code null} o la data non è nel formato <i>ISO
-         * YYYY-MM-DD</i>
-         */
-        static Lesson parse(String date, TimeSlot slot) {
-            if (date == null || slot == null) {
-                return null;
-            }
-            try {
-                return new Lesson(LocalDate.parse(date), slot);
-            } catch (DateTimeParseException e) {
-                return null;
-            }
-        }
-
-        LocalDateTime start() {
-            return date.atStartOfDay().plusMinutes(slot.getStartTime());
-        }
-
-        LocalDateTime end() {
-            return date.atStartOfDay().plusMinutes(slot.getEndTime());
-        }
-
-        /** Due lezioni si sovrappongono se i loro intervalli si intersecano; la fine è esclusa. */
-        boolean overlaps(Lesson other) {
-            return start().isBefore(other.end()) && other.start().isBefore(end());
-        }
+        return overlapping(requests.findAcceptedRequestsByUser(username), lesson);
     }
 }

@@ -76,14 +76,14 @@ public class ExchangeRequestRepository {
     }
 
     /**
-     * @return le richieste {@link ExchangeRequestStatus#ACCEPTED} in cui l'utente è richiedente o destinatario, in
-     * qualunque ruolo.
+     * @return le richieste {@link ExchangeRequestStatus#ACCEPTED} in cui l'utente è <i>studente</i> o <i>insegnante</i>
+     * (in qualunque ruolo).
      */
     public List<ExchangeRequest> findAcceptedRequestsByUser(String username) {
         return username == null ? new ArrayList<>() : requests().values()
                 .stream()
                 .filter(request -> request.getStatus() == ExchangeRequestStatus.ACCEPTED)
-                .filter(request -> username.equals(request.getRequesterUsername()) || username.equals(request.getRecipientUsername()))
+                .filter(request -> username.equals(request.getStudentUsername()) || username.equals(request.getTeacherUsername()))
                 .collect(Collectors.toCollection(ArrayList::new));
     }
 
