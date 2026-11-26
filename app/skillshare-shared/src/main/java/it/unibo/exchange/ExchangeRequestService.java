@@ -50,4 +50,20 @@ public interface ExchangeRequestService extends RemoteService {
      * @implNote Restituisce solo le date, senza i dati degli scambi dell'insegnante.
      */
     List<String> findOccupiedDates(String advertId, TimeSlot slot, String fromDate, String toDate) throws AuthException, ExchangeRequestException;
+
+    /**
+     * Verifica se l'utente autenticato può inviare una richiesta per un annuncio.
+     * <p>
+     * Non può se non ha competenze compatibili con la controprestazione dell'annuncio, se ha già una richiesta aperta
+     * o se l'insegnante gliene ha rifiutata una: sono i motivi per cui {@link #sendRequest(ExchangeRequest)} fallirebbe
+     * con {@link ExchangeRequestError#NO_COMPATIBLE_SKILLS}, {@link ExchangeRequestError#OPEN_REQUEST_EXISTS} o
+     * {@link ExchangeRequestError#REQUEST_REJECTED}.
+     * </p>
+     * @param advertId identificativo dell'annuncio
+     * @return l'esito, con i dati aggiornati dell'annuncio, il motivo del blocco e la richiesta che lo causa
+     * @throws AuthException            se l'utente non è autenticato
+     * @throws ExchangeRequestException se l'annuncio non è disponibile
+     * @implNote Dopo l'esito il server ripete le verifiche all'invio: l'esito serve a non offrire un modulo inutile.
+     */
+    ExchangeRequestAccess checkAccess(String advertId) throws AuthException, ExchangeRequestException;
 }

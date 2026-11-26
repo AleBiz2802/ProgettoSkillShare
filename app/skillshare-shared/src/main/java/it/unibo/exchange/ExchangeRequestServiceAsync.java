@@ -25,4 +25,10 @@ public interface ExchangeRequestServiceAsync {
      * @see ExchangeRequestService#findOccupiedDates(String, TimeSlot, String, String)
      */
     void findOccupiedDates(String advertId, TimeSlot slot, String fromDate, String toDate, AsyncCallback<List<String>> callback);
+
+    /**
+     * Richiede al server se l'utente può inviare una richiesta per un annuncio.
+     * @see ExchangeRequestService#checkAccess(String)
+     */
+    void checkAccess(String advertId, AsyncCallback<ExchangeRequestAccess> callback);
 }
