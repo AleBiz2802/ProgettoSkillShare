@@ -97,10 +97,7 @@ public class LogInGUI implements Page{
 		form.add(actions);
 		form.add(resultMessage);
 		form.add(genericFailure);
-		FlowPanel page = new FlowPanel();       // a tutta larghezza, per l'ingresso del riquadro di errore
-		page.setStyleName("form-page");
-		page.add(form);
-		RootPanel.get().add(page);
+		RootPanel.get().add(form);
 
 		// Gestisce il tentativo di log in
 		loginButton.addClickHandler(event -> {

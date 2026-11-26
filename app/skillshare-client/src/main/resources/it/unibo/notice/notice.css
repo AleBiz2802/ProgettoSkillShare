@@ -35,16 +35,21 @@
 	text-decoration: underline;
 	white-space: nowrap;
 }
-/* Riquadro nel layout (InlineNotice): il contenitore ritaglia l'entrata laterale, nascosto il riquadro mantiene lo spazio */
-.notice-host {
-	overflow-x: clip;
-}
+/* Riquadro nel layout (InlineNotice): nascosto mantiene lo spazio */
 .notice-hidden {
 	visibility: hidden;
 }
+/* Durata dell'entrata: la legge anche NoticeBox, per sapere quando togliere il ritaglio della pagina */
+:root {
+	--notice-entrance-duration: 0.7s;
+}
 .notice-entering {
-	transition: transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+	transition: transform var(--notice-entrance-duration) cubic-bezier(0.16, 1, 0.3, 1);
 }/*https://cubic-bezier.com/#.16,1,.3,1*/
+/* Sulla pagina (html) per la durata dell'entrata: la ritaglia in orizzontale, così il riquadro che parte da fuori finestra non fa comparire barre di scorrimento */
+.notice-clipping {
+	overflow-x: clip;
+}
 /* Riquadri sopra tutto (FloatingNotice): strato ancorato alla finestra, che non sposta il layout e resta al cambio di pagina */
 .notice-layer {
 	position: fixed;
