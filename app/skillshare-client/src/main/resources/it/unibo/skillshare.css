@@ -3,7 +3,6 @@
 	--color-primary-green: #1f7a3f;
 	--color-light-green: #ace5ba;
 	--color-alert: #b3261e;
-	--color-danger: #a12d20;
 	--color-alert-light: #ffd9d4;
 	--color-warning: #7a4d00;
 	--color-warning-light: #fff1cc;
@@ -11,6 +10,15 @@
 	--color-grid-light: #e8ece9;
 	--color-title-shoe-wax: #2c2b2b;
 	--color-field-line: #8a948d;
+	--color-surface: #fff;
+	--color-on-primary: #fff;
+	--color-text: #333;
+	--color-text-muted: #666;
+	--color-text-disabled: #aaa;
+	--color-on-disabled: #5f6862;
+	--color-shadow: rgba(0, 0, 0, 0.25);
+	--color-shadow-soft: rgba(0, 0, 0, 0.06);
+	--color-overlay: rgba(0, 0, 0, 0.45);
 	--font-size-action: 1.2em;
 	--outline-px: 1px;
 }
@@ -38,6 +46,37 @@ h1 {
 	outline: var(--outline-px) solid var(--color-primary-green);
 	outline-offset: var(--outline-px);
 }
+/*-------- PAGINE DEI MODULI: colonna, sottotitolo e azioni (gli stili dei campi sono in form.css) --------*/
+/* Colonna centrata di una pagina con un modulo; .form-wide la allarga per i campi che occupano molto (calendario settimanale) */
+.form {
+	max-width: 600px;
+	margin: 0 auto;
+	padding: 0 16px 40px;
+}
+.form-wide {
+	max-width: 900px;
+}
+/* Nelle pagine con l'avviso che entra dal bordo, per non far comparire barre di scorrimento */
+.form-page {
+	overflow-x: clip;
+}
+.form-subtitle {
+	color: var(--color-text-muted);
+}
+/* Riga dei pulsanti in fondo al modulo; un collegamento va a sinistra */
+.form-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: flex-end;
+	gap: 12px;
+	margin-bottom: 12px;
+	font-weight: bold;
+}
+.form-actions > .link {
+	margin-right: auto;
+	font-size: var(--font-size-action);
+}
 /*-------- BOTTONI (btn): classe base + variante --------*/
 /* Sostituiscono lo stile di .gwt-Button: sui Button di GWT si usa setStyleName("btn") e addStyleName("btn-...") */
 /* Senza variante il bottone resta senza sfondo né bordo: solo testo verde scuro che passa a verde primario; le varianti ridefiniscono le variabili */
@@ -50,7 +89,7 @@ button.gwt-Button {
 	--btn-bg-hover: var(--color-primary-green);
 	--btn-bg-active: var(--color-dark-green);
 	--btn-border: transparent;
-	--btn-text: #fff;
+	--btn-text: var(--color-on-primary);
 }
 .btn {
 	display: inline-flex;
@@ -90,24 +129,24 @@ button.gwt-Button {
 	--btn-bg-hover: color-mix(in srgb, var(--btn-color), black 12%);
 	--btn-bg-active: color-mix(in srgb, var(--btn-color), black 22%);
 	--btn-border: transparent;
-	--btn-text: #fff;
-	--btn-text-hover: #fff;
-	box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+	--btn-text: var(--color-on-primary);
+	--btn-text-hover: var(--color-on-primary);
+	box-shadow: 0 1px 2px var(--color-shadow);
 }
 .btn-primary:hover:not(:disabled),
 .btn-danger:hover:not(:disabled) {
-	box-shadow: 0 3px 8px rgba(0, 0, 0, 0.3);
+	box-shadow: 0 3px 8px var(--color-shadow);
 }
 .btn-primary {
 	--btn-color: var(--color-primary-green);
 }
 .btn-danger {
-	--btn-color: var(--color-danger);
+	--btn-color: var(--color-alert);
 }
 .btn-primary:disabled,
 .btn-danger:disabled {
 	--btn-color: var(--color-grid);
-	--btn-text: #5f6862;
+	--btn-text: var(--color-on-disabled);
 	box-shadow: none;
 	opacity: 1;
 }
@@ -133,6 +172,6 @@ button.gwt-Button:focus-visible {
 button.gwt-Button:disabled {
 	border-color: var(--color-grid);
 	background: var(--color-grid);
-	color: #5f6862;
+	color: var(--color-on-disabled);
 	cursor: not-allowed;
 }

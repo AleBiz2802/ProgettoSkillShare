@@ -115,9 +115,7 @@ public class TimeSlotSelector extends TimeSlotCalendar implements HasSelectionHa
         }
         selected = slot;
         for (Map.Entry<Integer,FlowPanel> entry : blocks.entrySet()) {
-            if (entry.getKey() < slots.size()) {
-                showSelection(entry.getValue(), slots.get(entry.getKey()));
-            }
+            showSelection(entry.getValue(), slots.get(entry.getKey()));
         }
         if (fireEvents) {
             SelectionEvent.fire(this, selected);

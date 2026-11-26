@@ -1,7 +1,6 @@
 package it.unibo.adv;
 
 import com.google.gwt.core.client.GWT;
-import com.google.gwt.dom.client.StyleInjector;
 import com.google.gwt.user.client.rpc.AsyncCallback;
 import com.google.gwt.user.client.ui.*;
 
@@ -21,10 +20,6 @@ public class NewAdvGUI implements HasChanges, Page {
     private static final String GENERIC_ERROR = "Si è verificato un errore, riprova più tardi";
 
     private static final String PAGE_TITLE = "Nuovo annuncio";
-
-    static {
-        StyleInjector.inject(NewAdvResources.INSTANCE.css().getText());
-    }
 
     private final AdvServiceAsync advService = GWT.create(AdvService.class);
 
@@ -65,7 +60,8 @@ public class NewAdvGUI implements HasChanges, Page {
         actions.add(publishButton);
 
         FlowPanel page = new FlowPanel();
-        page.setStyleName("adv-form");
+        page.setStyleName("form");
+        page.addStyleName("form-wide");
         page.add(new HTML("<h1>" + PAGE_TITLE + "</h1>"));
         page.add(advForm);
 

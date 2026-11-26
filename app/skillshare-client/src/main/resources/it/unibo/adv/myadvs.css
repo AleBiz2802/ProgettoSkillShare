@@ -1,126 +1,143 @@
 .my-advs-page {
-    max-width: 900px;
-    margin: 40px auto;
-    padding: 24px;
+	max-width: 900px;
+	margin: 40px auto;
+	padding: 24px;
 }
 .my-advs-header {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    margin-bottom: 24px;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 16px;
+	margin-bottom: 24px;
 }
 .my-advs-title {
-    color: var(--color-title-shoe-wax);
-    font-size: 28px;
-    font-weight: bold;
+	color: var(--color-title-shoe-wax);
+	font-size: 28px;
+	font-weight: bold;
 }
 .my-advs-actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 12px;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 12px;
 }
 .my-advs-list {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-    margin-top: 24px;
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+	margin-top: 24px;
 }
 .my-advs-card {
-    background: #ffffff;
-    border: 2px solid var(--color-primary-green);
-    border-radius: 10px;
-    padding: 20px;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+	background: #ffffff;
+	background: var(--color-surface);
+	border: 2px solid var(--color-primary-green);
+	border-radius: 10px;
+	padding: 20px;
+	box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+	box-shadow: 0 2px 6px var(--color-shadow-soft);
 }
 .my-advs-card-title {
-    color: var(--color-dark-green);
-    font-size: 20px;
-    font-weight: bold;
-    margin-bottom: 12px;
+	color: var(--color-dark-green);
+	font-size: 20px;
+	font-weight: bold;
+	margin-bottom: 12px;
 }
 .my-advs-card-label {
-    margin-bottom: 8px;
+	margin-bottom: 8px;
 }
 .my-advs-card > div {
-    margin-bottom: 8px;
+	margin-bottom: 8px;
 }
 .my-advs-card > div:last-child {
-    margin-bottom: 0;
+	margin-bottom: 0;
 }
 .my-advs-delete-btn {
-    background-color: rgba(211, 47, 47, 0.15);
-    color: #d32f2f;
-    border: 1px solid rgba(211, 47, 47, 0.5);
-    border-radius: 6px;
-    padding: 8px 14px;
-    font-size: 14px;
-    cursor: pointer;
-    margin-top: 10px;
-    transition: background-color 0.2s;
+	background-color: rgba(211, 47, 47, 0.15);
+	color: #d32f2f;
+	border: 1px solid rgba(211, 47, 47, 0.5);
+	background-color: color-mix(in srgb, var(--color-alert) 15%, transparent);
+	color: var(--color-alert);
+	border: 1px solid color-mix(in srgb, var(--color-alert) 50%, transparent);
+	border-radius: 6px;
+	padding: 8px 14px;
+	font-size: 14px;
+	cursor: pointer;
+	margin-top: 10px;
+	transition: background-color 0.2s;
 }
 
 .my-advs-delete-btn:hover {
-    background-color: rgba(211, 47, 47, 0.3);
+	background-color: rgba(211, 47, 47, 0.3);
+	background-color: color-mix(in srgb, var(--color-alert) 30%, transparent);
 }
 
 .delete-popup-glass {
-    background-color: rgba(0, 0, 0, 0.45);
+	background-color: rgba(0, 0, 0, 0.45);
+	background-color: var(--color-overlay);
 }
 
 .delete-popup {
-    background-color: #fff;
-    border-radius: 10px;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
-    border: none;
+	background-color: #fff;
+	background-color: var(--color-surface);
+	border-radius: 10px;
+	box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+	box-shadow: 0 8px 24px var(--color-shadow);
+	border: none;
 }
 
 .delete-popup-content {
-    padding: 24px 28px;
-    min-width: 280px;
-    text-align: center;
+	padding: 24px 28px;
+	min-width: 280px;
+	text-align: center;
 }
 
 .delete-popup-message {
-    font-size: 16px;
-    font-weight: 600;
-    color: #333;
-    margin-bottom: 20px;
+	font-size: 16px;
+	font-weight: 600;
+	color: #333;
+	color: var(--color-text);
+	margin-bottom: 20px;
 }
 
 .delete-popup-buttons {
-    display: flex;
-    justify-content: center;
-    gap: 12px;
+	display: flex;
+	justify-content: center;
+	gap: 12px;
 }
 
 .delete-popup-cancel-btn,
 .delete-popup-confirm-btn {
-    padding: 8px 18px;
-    font-size: 14px;
-    border-radius: 6px;
-    cursor: pointer;
-    transition: background-color 0.2s;
+	padding: 8px 18px;
+	font-size: 14px;
+	border-radius: 6px;
+	cursor: pointer;
+	transition: background-color 0.2s;
 }
 
 .delete-popup-cancel-btn {
-    background-color: #f0f0f0;
-    color: #333;
-    border: 1px solid #ccc;
+	background-color: #f0f0f0;
+	color: #333;
+	border: 1px solid #ccc;
+	background-color: var(--color-grid-light);
+	color: var(--color-text);
+	border: 1px solid var(--color-grid);
 }
 
 .delete-popup-cancel-btn:hover {
-    background-color: #e0e0e0;
+	background-color: #e0e0e0;
+	background-color: var(--color-grid);
 }
 
 .delete-popup-confirm-btn {
-    background-color: rgba(211, 47, 47, 0.9);
-    color: #fff;
-    border: none;
+	background-color: rgba(211, 47, 47, 0.9);
+	color: #fff;
+	background-color: var(--color-alert);
+	color: var(--color-on-primary);
+	border: none;
 }
 
 .delete-popup-confirm-btn:hover {
-    background-color: #b71c1c;
+	background-color: #b71c1c;
+	background-color: color-mix(in srgb, var(--color-alert), black 12%);
 }
