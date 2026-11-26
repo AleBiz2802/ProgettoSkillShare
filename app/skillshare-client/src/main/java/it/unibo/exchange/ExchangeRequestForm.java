@@ -10,10 +10,12 @@ import it.unibo.App;
 import it.unibo.adv.Advert;
 import it.unibo.adv.TimeSlot;
 import it.unibo.adv.calendar.TimeSlotSelector;
-import it.unibo.form.ErrorBox;
+import it.unibo.notice.ErrorBox;
 import it.unibo.form.ErrorList;
 import it.unibo.form.FieldSection;
 import it.unibo.form.FormErrors;
+import it.unibo.notice.InlineNotice;
+import it.unibo.notice.WarningBox;
 import it.unibo.profile.User;
 import it.unibo.skill.Tag;
 import it.unibo.skill.TagChips;
@@ -60,11 +62,11 @@ class ExchangeRequestForm extends Composite {
     private final FieldSection dateField;
     private final TagPicker interestPicker = new TagPicker();
     private final FieldSection interestField;
-    private final FlowPanel overlapWarning = new FlowPanel();
+    private final WarningBox overlapWarning = new WarningBox();
     private final FieldSection offeredField;
 
     /** Errore imprevisto dell'invio, che non riguarda i campi */
-    private final ErrorBox failure = new ErrorBox("Impossibile completare l'operazione. Riprova.");
+    private final InlineNotice failure = new InlineNotice(new ErrorBox("Impossibile completare l'operazione. Riprova."));
     private final ErrorList generalErrors = new ErrorList();
     private final FormErrors<ExchangeRequestError> formErrors;
     /** Campi aggiunti da chi usa il modulo, per gli errori che li riguardano */
@@ -95,7 +97,6 @@ class ExchangeRequestForm extends Composite {
         formErrors = new FormErrors<>(generalErrors, this::fieldOf, ExchangeRequestError::getMessage);
 
         failure.setShown(false);
-        overlapWarning.setStyleName("warning-box");
         overlapWarning.setVisible(false);
 
         slotSelector.addSelectionHandler(event -> onSlotSelected(event.getSelectedItem()));

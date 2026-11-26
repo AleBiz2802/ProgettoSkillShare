@@ -7,7 +7,7 @@ import com.google.gwt.event.logical.shared.ValueChangeEvent;
 import com.google.gwt.user.client.rpc.AsyncCallback;
 import com.google.gwt.user.client.ui.*;
 import it.unibo.App;
-import it.unibo.form.ErrorMessages;
+import it.unibo.notice.ErrorMessages;
 
 import java.util.ArrayList;
 import java.util.List;

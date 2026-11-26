@@ -10,7 +10,8 @@ import com.google.gwt.user.client.ui.RootPanel;
 import it.unibo.App;
 import it.unibo.Page;
 import it.unibo.Route;
-import it.unibo.form.ErrorBox;
+import it.unibo.notice.ErrorBox;
+import it.unibo.notice.WarningBox;
 import it.unibo.profile.User;
 
 import java.util.ArrayList;
@@ -34,7 +35,7 @@ public class AdvertsGUI implements Page {
     private final FlowPanel advertsList = new FlowPanel();
     private final Label messageLabel = new Label();
     /** Avviso mostrato se non ci sono annunci */
-    private final Label emptyWarning = new Label("Non ci sono annunci disponibili.");
+    private final WarningBox emptyWarning = new WarningBox("Non ci sono annunci disponibili.");
     /** Errore del caricamento, con il collegamento per riprovare; visibile solo dopo un guasto */
     private final ErrorBox loadError = new ErrorBox("Impossibile caricare gli annunci.");
     /** Scheda con i dettagli aperti, {@code null} se non ce n'è */
@@ -47,7 +48,7 @@ public class AdvertsGUI implements Page {
      */
     public AdvertsGUI(User user) {
         this.user = user;
-        loadError.addLink("Riprova", this::retry);
+        loadError.addAction("Riprova", this::retry);
     }
 
     /** Mostra la pagina e recupera gli annunci dal server. */
@@ -75,7 +76,6 @@ public class AdvertsGUI implements Page {
         messageLabel.setStyleName("adverts-message");
         messageLabel.setText("Caricamento annunci...");
         page.add(messageLabel);
-        emptyWarning.setStyleName("warning-box");
         emptyWarning.setVisible(false);
         page.add(emptyWarning);
         loadError.setVisible(false);

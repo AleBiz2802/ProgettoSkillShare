@@ -6,7 +6,7 @@ import com.google.gwt.user.client.ui.FlowPanel;
 import com.google.gwt.user.client.ui.Label;
 import com.google.gwt.user.client.ui.PopupPanel;
 import it.unibo.App;
-import it.unibo.form.ErrorMessages;
+import it.unibo.notice.ErrorMessages;
 
 public class DeleteAdvPopUp extends PopupPanel {
     private Advert adv;
@@ -74,4 +74,4 @@ public class DeleteAdvPopUp extends PopupPanel {
         this.onDeleted = run;
     }
 
-}
+}

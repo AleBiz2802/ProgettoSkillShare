@@ -16,20 +16,13 @@
 	opacity: 0.6;
 	pointer-events: none;
 }
-.exchange-sent {
-	margin-bottom: 16px;
-	padding: 16px 20px;
-	border: 1px solid var(--color-primary-green);
-	border-radius: 8px;
-	background: var(--color-light-green);
-	color: var(--color-dark-green);
-}
+/* Riepilogo della richiesta inviata, dentro il SuccessBox: titolo in evidenza e righe distanziate */
 .exchange-sent-title {
 	margin-bottom: 8px;
 	font-size: 1.2em;
 	font-weight: bold;
 }
-.exchange-sent-line {
+.exchange-sent-summary > :not(.exchange-sent-title) {
 	margin-top: 4px;
 }
 /* Fascia e data affiancate se il modulo è largo almeno 600px: conta la larghezza del contenitore, non della finestra */
@@ -70,17 +63,13 @@
 	min-height: 100%;
 	grid-template-rows: auto 1fr;
 }
-.exchange-try-note {
-	margin-bottom: 16px;
-	color: var(--color-text-muted);
+/* Azione "Richiedi scambio" nei dettagli di un annuncio: o l'azione solo testo, allineata al contenuto, o il riquadro che spiega perché non c'è */
+.exchange-action > .btn {
+	padding-left: 0;
+	padding-right: 0;
 }
-.exchange-try-caption {
-	margin: 12px 0 4px;
-	color: var(--color-dark-green);
-	font-weight: bold;
-}
-.exchange-try-request {
-	margin-top: 16px;
+.exchange-action .warning-box {
+	margin: 0;
 }
 /*----------------------------------- SELETTORE DELLA DATA (LessonDatePicker) -------------------------------*/
 /* Sullo stile del DatePicker di GWT (tema Clean): i giorni selezionabili sono evidenziati, gli altri sono spenti */

@@ -1,7 +1,7 @@
 package it.unibo.exchange;
 
 import it.unibo.adv.AdvException;
-import it.unibo.form.ErrorMessages;
+import it.unibo.notice.ErrorMessages;
 
 /** Traduzione in messaggi per l'utente delle chiamate al server fallite, comune alle pagine della richiesta di scambio */
 final class ExchangeFailures {

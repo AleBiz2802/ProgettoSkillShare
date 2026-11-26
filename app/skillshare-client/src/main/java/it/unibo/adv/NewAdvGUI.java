@@ -8,7 +8,7 @@ import it.unibo.App;
 import it.unibo.HasChanges;
 import it.unibo.Page;
 import it.unibo.Route;
-import it.unibo.form.ErrorMessages;
+import it.unibo.notice.ErrorMessages;
 import it.unibo.profile.User;
 
 import java.util.List;

@@ -7,7 +7,8 @@ import com.google.gwt.user.client.ui.*;
 import it.unibo.App;
 import it.unibo.Page;
 import it.unibo.Route;
-import it.unibo.form.ErrorBox;
+import it.unibo.notice.ErrorBox;
+import it.unibo.notice.WarningBox;
 import it.unibo.profile.User;
 
 import java.util.ArrayList;
@@ -29,7 +30,7 @@ public class MyAdvsGUI implements Page {
     private final FlowPanel advList = new FlowPanel();
     private final Label messageLabel = new Label();
     /** Avviso mostrato se l'utente non ha annunci */
-    private final Label emptyWarning = new Label("Non hai ancora pubblicato nessun annuncio.");
+    private final WarningBox emptyWarning = new WarningBox("Non hai ancora pubblicato nessun annuncio.");
     /** Errore del caricamento, con il collegamento per riprovare; visibile solo dopo un guasto */
     private final ErrorBox loadError = new ErrorBox("Impossibile caricare gli annunci.");
     /**
@@ -44,8 +45,8 @@ public class MyAdvsGUI implements Page {
      */
     public MyAdvsGUI(User user) {
         this.currentUser = user;
-        profileTagsError.addLink("Modifica profilo", () -> App.navigate(Route.MODIFY_PROFILE));
-        loadError.addLink("Riprova", this::retry);
+        profileTagsError.addAction("Modifica profilo", () -> App.navigate(Route.MODIFY_PROFILE));
+        loadError.addAction("Riprova", this::retry);
     }
 
     /**
@@ -88,7 +89,6 @@ public class MyAdvsGUI implements Page {
 
         messageLabel.setText("Caricamento annunci...");
         page.add(messageLabel);
-        emptyWarning.setStyleName("warning-box");
         emptyWarning.setVisible(false);
         page.add(emptyWarning);
         loadError.setVisible(false);

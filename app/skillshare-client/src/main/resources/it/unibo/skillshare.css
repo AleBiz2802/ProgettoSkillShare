@@ -55,24 +55,6 @@ h1 {
 	background: var(--color-warning-light);
 	color: var(--color-warning);
 }
-/* Avviso con un collegamento per rimediare: sta a destra del testo e va a capo, sempre a destra, se non c'è posto */
-.warning-box-action {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: 4px 16px;
-}
-.warning-box-action > :not(.link) {
-	flex: 1 1 auto;
-}
-.warning-box-action > .link {
-	flex: none;
-	margin-left: auto;
-	color: inherit;
-	font-weight: bold;
-	text-decoration: underline;
-	white-space: nowrap;
-}
 /*-------- PAGINE DEI MODULI: colonna, sottotitolo e azioni (gli stili dei campi sono in form.css) --------*/
 /* Colonna centrata di una pagina con un modulo; .form-wide la allarga per i campi che occupano molto (calendario settimanale) */
 .form {
@@ -201,4 +183,4 @@ button.gwt-Button:disabled {
 	background: var(--color-grid);
 	color: var(--color-on-disabled);
 	cursor: not-allowed;
-}
+}

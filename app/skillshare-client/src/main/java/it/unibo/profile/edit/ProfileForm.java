@@ -9,10 +9,11 @@ import com.google.gwt.user.client.ui.*;
 import it.unibo.App;
 import it.unibo.HasChanges;
 import it.unibo.Route;
-import it.unibo.form.ErrorBox;
+import it.unibo.notice.ErrorBox;
 import it.unibo.form.ErrorList;
 import it.unibo.form.FieldSection;
 import it.unibo.form.FormErrors;
+import it.unibo.notice.InlineNotice;
 import it.unibo.profile.AuthError;
 import it.unibo.profile.AuthException;
 import it.unibo.profile.PersonalizationService;
@@ -70,7 +71,7 @@ public class ProfileForm extends Composite implements HasChanges{
 	private List<Tag> initialTags;
 	private boolean isSaving = false;
 	private boolean photoSaved = false;
-	private ErrorBox errorBox;
+	private InlineNotice errorBox;
 	private ErrorList generalErrors;
 	private FormErrors<ProfileError> formErrors;
 	private static final String PHOTO_BUTTON_REMOVE_TEXT = "Rimuovi la foto";
@@ -94,7 +95,6 @@ public class ProfileForm extends Composite implements HasChanges{
 		this.successRoute = successRoute;
 		FlowPanel mainPanel = new FlowPanel();
 		mainPanel.setStyleName("form");
-		mainPanel.addStyleName("form-page");
 
 		FlowPanel header = new FlowPanel();
 		header.setStyleName("profile-form-header");
@@ -216,7 +216,7 @@ public class ProfileForm extends Composite implements HasChanges{
 		this.exitButton = new Button(exitButtonText);
 		exitButton.setStyleName("btn");
 		exitButton.addStyleName("profile-form-exit");
-		this.errorBox = new ErrorBox("Impossibile salvare le modifiche. Riprova.");
+		this.errorBox = new InlineNotice(new ErrorBox("Impossibile salvare le modifiche. Riprova."));
 		errorBox.setShown(false);
 
 		FlowPanel actions = new FlowPanel();

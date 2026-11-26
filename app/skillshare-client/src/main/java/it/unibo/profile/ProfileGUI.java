@@ -23,7 +23,6 @@ public class ProfileGUI implements Page {
 
         FlowPanel panel = new FlowPanel();
         panel.setStyleName("form");
-        panel.addStyleName("form-page");
 
         ProfileView profileView = new ProfileView(currentUser);
 

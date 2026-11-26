@@ -1,4 +1,4 @@
-package it.unibo.form;
+package it.unibo.notice;
 
 /** Messaggi di errore per l'utente comuni a più pagine */
 public final class ErrorMessages {
