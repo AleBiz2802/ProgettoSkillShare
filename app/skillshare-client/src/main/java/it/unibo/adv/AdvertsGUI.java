@@ -1,0 +1,138 @@
+package it.unibo.adv;
+
+import com.google.gwt.core.client.GWT;
+import com.google.gwt.dom.client.StyleInjector;
+import com.google.gwt.user.client.rpc.AsyncCallback;
+import com.google.gwt.user.client.ui.Button;
+import com.google.gwt.user.client.ui.FlowPanel;
+import com.google.gwt.user.client.ui.Label;
+import com.google.gwt.user.client.ui.RootPanel;
+import it.unibo.App;
+import it.unibo.Page;
+import it.unibo.Route;
+import it.unibo.form.ErrorBox;
+import it.unibo.profile.User;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+
+/**
+ * Pagina degli annunci: elenca gli annunci pubblicati dagli altri utenti, dal più recente.
+ * <p>
+ * Ogni annuncio è una {@link ExpandableAdvertCard}: mostra titolo, autore, competenze insegnate e controprestazione, e
+ * a richiesta i dettagli con l'azione «Richiedi scambio». Si apre una scheda alla volta.
+ * </p>
+ */
+public class AdvertsGUI implements Page {
+    static {
+        StyleInjector.inject(AdvertsResources.INSTANCE.css().getText());
+    }
+
+    private final AdvServiceAsync advService = GWT.create(AdvService.class);
+    private final User user;
+    private final FlowPanel advertsList = new FlowPanel();
+    private final Label messageLabel = new Label();
+    /** Avviso mostrato se non ci sono annunci */
+    private final Label emptyWarning = new Label("Non ci sono annunci disponibili.");
+    /** Errore del caricamento, con il collegamento per riprovare; visibile solo dopo un guasto */
+    private final ErrorBox loadError = new ErrorBox("Impossibile caricare gli annunci.");
+    /** Scheda con i dettagli aperti, {@code null} se non ce n'è */
+    private ExpandableAdvertCard openCard;
+    private int navigationId;
+
+    /**
+     * Costruisce la pagina per l'utente autenticato.
+     * @param user utente autenticato, di cui si verificano le competenze per richiedere uno scambio
+     */
+    public AdvertsGUI(User user) {
+        this.user = user;
+        loadError.addLink("Riprova", this::retry);
+    }
+
+    /** Mostra la pagina e recupera gli annunci dal server. */
+    @Override
+    public void show() {
+        navigationId = App.getNavigationRequest();
+        advertsList.clear();
+        openCard = null;
+        RootPanel.get().clear();
+
+        FlowPanel page = new FlowPanel();
+        page.setStyleName("adverts-page");
+
+        FlowPanel header = new FlowPanel();
+        header.setStyleName("adverts-header");
+        Label title = new Label("Annunci");
+        title.setStyleName("adverts-title");
+        header.add(title);
+        Button homeButton = new Button("Torna alla home");
+        homeButton.setStyleName("btn");
+        homeButton.addClickHandler(event -> App.navigate(Route.HOME));
+        header.add(homeButton);
+        page.add(header);
+
+        messageLabel.setStyleName("adverts-message");
+        messageLabel.setText("Caricamento annunci...");
+        page.add(messageLabel);
+        emptyWarning.setStyleName("warning-box");
+        emptyWarning.setVisible(false);
+        page.add(emptyWarning);
+        loadError.setVisible(false);
+        page.add(loadError);
+        advertsList.setStyleName("adverts-list");
+        page.add(advertsList);
+        RootPanel.get().add(page);
+        loadAdverts();
+    }
+
+    /** Recupera gli annunci degli altri utenti. */
+    private void loadAdverts() {
+        final int requestNavigationId = navigationId;
+        advService.getOtherUsersAdverts(new AsyncCallback<>() {
+            @Override
+            public void onSuccess(List<Advert> adverts) {
+                if (requestNavigationId != App.getNavigationRequest()) {
+                    return;
+                }
+                advertsList.clear();
+                messageLabel.setText("");
+                boolean empty = adverts == null || adverts.isEmpty();
+                emptyWarning.setVisible(empty);
+                if (empty) {
+                    return;
+                }
+                List<Advert> ordered = new ArrayList<>(adverts);
+                // Ordina dal più recente al meno recente
+                ordered.sort(Comparator.comparing(Advert::getPublicationDate));
+                for (Advert advert : ordered) {
+                    advertsList.add(new ExpandableAdvertCard(user, advert, AdvertsGUI.this::onCardOpened));
+                }
+            }
+
+            @Override
+            public void onFailure(Throwable caught) {
+                if (requestNavigationId != App.getNavigationRequest() || App.redirectIfSessionExpired(caught)) {
+                    return;
+                }
+                messageLabel.setText("");
+                loadError.setVisible(true);
+            }
+        });
+    }
+
+    /** Ripete il caricamento dopo un guasto. */
+    private void retry() {
+        loadError.setVisible(false);
+        messageLabel.setText("Caricamento annunci...");
+        loadAdverts();
+    }
+
+    /** Chiude i dettagli della scheda aperta in precedenza: se ne vedono uno alla volta. */
+    private void onCardOpened(ExpandableAdvertCard card) {
+        if (openCard != null && openCard != card) {
+            openCard.setOpen(false);
+        }
+        openCard = card;
+    }
+}

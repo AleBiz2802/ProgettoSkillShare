@@ -28,6 +28,10 @@ public class MyAdvsGUI implements Page {
 
     private final FlowPanel advList = new FlowPanel();
     private final Label messageLabel = new Label();
+    /** Avviso mostrato se l'utente non ha annunci */
+    private final Label emptyWarning = new Label("Non hai ancora pubblicato nessun annuncio.");
+    /** Errore del caricamento, con il collegamento per riprovare; visibile solo dopo un guasto */
+    private final ErrorBox loadError = new ErrorBox("Impossibile caricare gli annunci.");
     /**
      * Messaggio e collegamento mostrati se il profilo non ha tag; creati una volta, visibili solo dopo il clic su Nuovo annuncio
      */
@@ -41,6 +45,7 @@ public class MyAdvsGUI implements Page {
     public MyAdvsGUI(User user) {
         this.currentUser = user;
         profileTagsError.addLink("Modifica profilo", () -> App.navigate(Route.MODIFY_PROFILE));
+        loadError.addLink("Riprova", this::retry);
     }
 
     /**
@@ -83,6 +88,11 @@ public class MyAdvsGUI implements Page {
 
         messageLabel.setText("Caricamento annunci...");
         page.add(messageLabel);
+        emptyWarning.setStyleName("warning-box");
+        emptyWarning.setVisible(false);
+        page.add(emptyWarning);
+        loadError.setVisible(false);
+        page.add(loadError);
         advList.setStyleName("my-advs-list");
         page.add(advList);
 
@@ -109,8 +119,9 @@ public class MyAdvsGUI implements Page {
                 advList.clear();
                 messageLabel.setText("");
 
-                if (adverts == null || adverts.isEmpty()) {
-                    messageLabel.setText("Non hai ancora pubblicato nessun annuncio.");
+                boolean empty = adverts == null || adverts.isEmpty();
+                emptyWarning.setVisible(empty);
+                if (empty) {
                     return;
                 }
                 List<Advert> orderedAdverts = new ArrayList<>(adverts);
@@ -128,9 +139,17 @@ public class MyAdvsGUI implements Page {
                 }
 
                 if (App.redirectIfSessionExpired(caught)) return;
-                messageLabel.setText("Errore durante il caricamento degli annunci.");
+                messageLabel.setText("");
+                loadError.setVisible(true);
             }
         });
+    }
+
+    /** Ripete il caricamento dopo un guasto. */
+    private void retry() {
+        loadError.setVisible(false);
+        messageLabel.setText("Caricamento annunci...");
+        loadAdvs();
     }
 
     /**
