@@ -1,0 +1,163 @@
+.exchange-advert {
+	margin-bottom: 24px;
+	padding: 12px 16px;
+	border: 1px solid var(--color-grid);
+	border-radius: 8px;
+}
+.exchange-advert-title {
+	color: var(--color-dark-green);
+	font-size: 1.2em;
+	font-weight: bold;
+}
+.exchange-advert-author {
+	color: var(--color-text-muted);
+}
+.exchange-sending {
+	opacity: 0.6;
+	pointer-events: none;
+}
+.exchange-sent {
+	margin-bottom: 16px;
+	padding: 16px 20px;
+	border: 1px solid var(--color-primary-green);
+	border-radius: 8px;
+	background: var(--color-light-green);
+	color: var(--color-dark-green);
+}
+.exchange-sent-title {
+	margin-bottom: 8px;
+	font-size: 1.2em;
+	font-weight: bold;
+}
+.exchange-sent-line {
+	margin-top: 4px;
+}
+/* Fascia e data affiancate se il modulo è largo almeno 600px: conta la larghezza del contenitore, non della finestra */
+.exchange-lesson {
+	container-type: inline-size;
+}
+@container (min-width: 600px) {
+	.exchange-lesson-row {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) 300px;
+		grid-template-rows: auto 1fr auto auto;
+		column-gap: 24px;
+	}
+	.exchange-lesson-row > .form-field {
+		display: grid;
+		grid-row: span 4;
+		grid-template-rows: subgrid;
+	}
+	.exchange-lesson-row .form-field-body {
+		position: relative;
+	}
+	/* L'altezza è quella del selettore della data: il calendario la riempie e scorre se le ore non bastano */
+	.exchange-lesson-row .tss-select {
+		position: absolute;
+		top: 0;
+		right: 0;
+		bottom: 0;
+		left: 0;
+		width: auto;
+	}
+}
+.exchange-lesson-row .tss-select .tsc-scroll {
+	box-sizing: border-box;
+	height: 100%;
+	overflow-y: auto;
+}
+.exchange-lesson-row .tss-select .tsc-grid {
+	min-height: 100%;
+	grid-template-rows: auto 1fr;
+}
+.exchange-try-note {
+	margin-bottom: 16px;
+	color: var(--color-text-muted);
+}
+.exchange-try-caption {
+	margin: 12px 0 4px;
+	color: var(--color-dark-green);
+	font-weight: bold;
+}
+.exchange-try-request {
+	margin-top: 16px;
+}
+/*----------------------------------- SELETTORE DELLA DATA (LessonDatePicker) -------------------------------*/
+/* Sullo stile del DatePicker di GWT (tema Clean): i giorni selezionabili sono evidenziati, gli altri sono spenti */
+.exchange-date {
+	box-sizing: border-box;
+	width: 100%;
+	max-width: 340px;
+	background: var(--color-surface);
+}
+.gwt-DatePicker.exchange-date {
+	border: 0;
+}
+.exchange-date .datePickerMonthSelector {
+	padding: 8px 0;
+}
+.exchange-date td.datePickerMonth {
+	color: var(--color-dark-green);
+	text-transform: capitalize;
+}
+.exchange-date .datePickerPreviousButton,
+.exchange-date .datePickerNextButton {
+	padding: 0 12px;
+	color: var(--color-primary-green);
+	font-size: 150%;
+}
+.exchange-date .datePickerWeekdayLabel,
+.exchange-date .datePickerWeekendLabel {
+	color: var(--color-text-muted);
+	font-size: 80%;
+	text-transform: capitalize;
+	border-right: 0;
+	border-bottom: 1px solid var(--color-grid); /* linea tra i nomi dei giorni e i numeri */
+}
+/* Bande verticali leggere e continue tra i giorni della settimana, anche nella riga dei nomi */
+.exchange-date .datePickerDays td + td {
+	border-left: 1px solid var(--color-grid-light);
+}
+.exchange-date .datePickerDay {
+	padding: 12px 0;
+	border: 0;
+	border-radius: 0;
+	background: transparent;
+	color: var(--color-dark-green);
+	font-size: 100%;
+}
+.exchange-date .datePickerDayIsWeekend {
+	background: transparent;
+}
+.exchange-date .datePickerDayIsFiller {
+	color: var(--color-text-muted);
+}
+/* Oggi: contorno, senza l'immagine del tema */
+.exchange-date .datePickerDayIsToday {
+	padding: 12px 0;
+	background: transparent;
+	box-shadow: inset 0 0 0 1px var(--color-field-line);
+	color: var(--color-dark-green);
+}
+.exchange-date .datePickerDay:not(.datePickerDayIsDisabled) {
+	background: var(--color-light-green);
+	font-weight: bold;
+}
+.exchange-date .datePickerDay:not(.datePickerDayIsDisabled):hover {
+	background: var(--color-primary-green);
+	color: var(--color-on-primary);
+}
+.exchange-date .datePickerDayIsValue:not(.datePickerDayIsDisabled) {
+	background: var(--color-primary-green);
+	color: var(--color-on-primary);
+}
+.exchange-date .datePickerDayIsDisabled {
+	background: transparent;
+	color: var(--color-text-disabled);
+	font-style: normal;
+	font-weight: normal;
+	cursor: not-allowed;
+}
+.exchange-date .exchange-date-unavailable {
+	text-decoration: line-through;
+}
