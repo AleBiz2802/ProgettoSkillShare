@@ -1,12 +1,11 @@
 package it.unibo;
 
-import java.util.function.Function;
-
 import com.google.gwt.http.client.URL;
-
+import it.unibo.adv.AdvertsGUI;
 import it.unibo.adv.ModifyAdvGUI;
-import it.unibo.adv.NewAdvGUI;
 import it.unibo.adv.MyAdvsGUI;
+import it.unibo.adv.NewAdvGUI;
+import it.unibo.exchange.ExchangeRequestGUI;
 import it.unibo.profile.HomeGUI;
 import it.unibo.profile.LogInGUI;
 import it.unibo.profile.ProfileGUI;
@@ -14,47 +13,99 @@ import it.unibo.profile.User;
 import it.unibo.profile.edit.ModifyProfileGUI;
 import it.unibo.profile.edit.PersonalizeGUI;
 
+import java.util.function.BiFunction;
+import java.util.function.Function;
+
 /**
  * Pagine raggiungibili dell'applicazione.
+ * <p>
+ * Il token di una rotta è il suo nome in minuscolo, con i trattini al posto dei caratteri di sottolineatura (es.
+ * {@code my-advs}).  </p>
+ * <p>Le rotte con parametro lo aggiungono dopo una barra, codificato (es.
+ * {@code modify-adv/<ID annuncio>}): la pagina lo riceve come secondo argomento del costruttore.</p>
  */
 public enum Route {
     HOME(user -> new HomeGUI()),
     LOGIN(user -> new LogInGUI(), false),
     PERSONALIZE(user -> new PersonalizeGUI()),
-    MODIFY_PROFILE(user -> new ModifyProfileGUI()),
+    MODIFY_PROFILE((user, focus) -> new ModifyProfileGUI(focus)),
     NEW_ADV(NewAdvGUI::new),
-    MODIFY_ADV(user -> new ModifyAdvGUI(user, null)),
+    MODIFY_ADV(ModifyAdvGUI::new),
     MY_ADVS(MyAdvsGUI::new),
+    ADVERTS(AdvertsGUI::new),
+    EXCHANGE_REQUEST(ExchangeRequestGUI::new),
     VIEW_PROFILE(ProfileGUI::new);
 
-    private final Function<User, Page> factory;
-    private final boolean requiresLogin;
     private static final String SEPARATOR = "/";
+    @SuppressWarnings("GwtInconsistentSerializableClass")
+    private final BiFunction<User,String,Page> factory;
+    private final boolean takesParameter;
+    private final boolean requiresLogin;
 
-    Route(Function<User, Page> factory) {
+    /** Rotta senza parametro, riservata agli utenti autenticati. */
+    Route(Function<User,Page> factory) {
         this(factory, true);
     }
 
-    Route(Function<User, Page> factory, boolean requiresLogin) {
+    /** Rotta senza parametro. */
+    Route(Function<User,Page> factory, boolean requiresLogin) {
+        this((user, parameter) -> factory.apply(user), false, requiresLogin);
+    }
+
+    /** Rotta con parametro, riservata agli utenti autenticati. */
+    Route(BiFunction<User,String,Page> factory) {
+        this(factory, true, true);
+    }
+
+    /** Costruttore generale: indica se la rotta accetta un parametro e se richiede l'autenticazione. */
+    Route(BiFunction<User,String,Page> factory, boolean takesParameter, boolean requiresLogin) {
         this.factory = factory;
+        this.takesParameter = takesParameter;
         this.requiresLogin = requiresLogin;
     }
+
+    /** Converte il token dell'URL nella rotta corrispondente: {@link #HOME} se non ne esiste una. */
+    public static Route fromToken(String token) {
+        if (token == null || token.isEmpty()) {
+            return HOME;
+        }
+        int separator = token.indexOf(SEPARATOR);
+        String name = (separator < 0 ? token : token.substring(0, separator)).toUpperCase().replace('-', '_');
+        for (Route route : values()) {
+            if (route.name().equals(name) && (separator < 0 || route.takesParameter)) {
+                return route;
+            }
+        }
+        return HOME;
+    }
+
+    /** Decodifica il parametro del token: {@code null} se la codifica è malformata. */
+    private static native String decodeParameter(String encoded) /*-{
+		try {
+			return $wnd.decodeURIComponent(
+				encoded.replace(/\+/g, "%20")
+			);
+		} catch (error) {
+			if (error instanceof $wnd.URIError) {
+				return null;
+			}
+			throw error;
+		}
+
+	}-*/;
 
     public boolean requiresLogin() {
         return requiresLogin;
     }
 
-    /** Crea una pagina senza parametri aggiuntivi. */
-    public Page create(User user) {
-        return factory.apply(user);
-    }
-
-    /** Crea una pagina utilizzando il token completo. */
-    public Page create(User user, String fullToken) {
-        if (this == MODIFY_ADV) {
-            return new ModifyAdvGUI(user, advertIdFromToken(fullToken));
-        }
-        return create(user);
+    /**
+     * Crea la pagina della rotta.
+     * @param user  utente autenticato, {@code null} se la rotta non richiede il login
+     * @param token token completo dell'URL, da cui si ricava l'eventuale parametro
+     * @return la pagina; se la rotta ha un parametro assente o non valido, la pagina lo riceve {@code null}
+     */
+    public Page create(User user, String token) {
+        return factory.apply(user, parameterOf(token));
     }
 
     /**
@@ -64,57 +115,42 @@ public enum Route {
         return name().toLowerCase().replace('_', '-');
     }
 
-    /** Costruisce il token per la modifica di un annuncio. */
-    public String token(String advertId) {
-        if (this != MODIFY_ADV) {
-            throw new IllegalStateException("Questa rotta non accetta un ID annuncio");
+    /**
+     * Costruisce il token di una rotta con parametro.
+     * @param parameter parametro della rotta (es. l'ID di un annuncio): non vuoto
+     * @return il token completo, con il parametro codificato
+     * @throws IllegalStateException    se la rotta non ha parametro
+     * @throws IllegalArgumentException se il parametro è {@code null} o vuoto
+     * @implSpec Il parametro viene codificato con {@link URL#encodeQueryString(String)}.
+     */
+    public String token(String parameter) {
+        if (!takesParameter) {
+            throw new IllegalStateException("Questa rotta non accetta parametri");
         }
-        if (advertId == null || advertId.trim().isEmpty()) {
-            throw new IllegalArgumentException("ID annuncio mancante");
+        if (parameter == null || parameter.trim().isEmpty()) {
+            throw new IllegalArgumentException("Parametro mancante");
         }
-        return token() + SEPARATOR + URL.encodeQueryString(advertId);
+        return token() + SEPARATOR + URL.encodeQueryString(parameter);
     }
 
-    /** Estrae l'ID dell'annuncio dal token. */
-    public static String advertIdFromToken(String fullToken) {
-        String prefix = MODIFY_ADV.token() + SEPARATOR;
-        if (fullToken == null || !fullToken.startsWith(prefix)) {
+    /**
+     * Estrae dal token il parametro della rotta.
+     * @return il parametro decodificato; <br> {@code null} se la rotta non ne ha, se manca, se è vuoto, se è codificato
+     * male o se dopo di esso il token ha altri segmenti
+     */
+    private String parameterOf(String token) {
+        if (!takesParameter || token == null) {
             return null;
         }
-        String id = decodeAdvertId(fullToken.substring(prefix.length()));
-        if (id == null || id.trim().isEmpty() || id.contains(SEPARATOR)) {
+        int separator = token.indexOf(SEPARATOR);
+        if (separator < 0) {
             return null;
         }
-        return id;
-    }
-
-    /** Decodifica l'ID dell'annuncio gestendo eventuali errori JavaScript */
-    private static native String decodeAdvertId(String encodedId) /*-{
-    try {
-        return $wnd.decodeURIComponent(
-            encodedId.replace(/\+/g, "%20")
-        );
-    } catch (error) {
-        if (error instanceof $wnd.URIError) {
+        String encoded = token.substring(separator + 1);
+        if (encoded.contains(SEPARATOR)) {
             return null;
         }
-        throw error;
-    }
-
-    }-*/;
-
-    /** Converte il token dell'URL nella rotta corrispondente. */
-    public static Route fromToken(String token) {
-        if (token == null || token.isEmpty()) {
-            return HOME;
-        }
-        if (token.equals(MODIFY_ADV.token()) || token.startsWith(MODIFY_ADV.token() + SEPARATOR)) {
-            return MODIFY_ADV;
-        }
-        try {
-            return valueOf(token.toUpperCase().replace('-', '_'));
-        } catch (IllegalArgumentException e) {
-            return HOME;
-        }
+        String parameter = decodeParameter(encoded);
+        return parameter == null || parameter.trim().isEmpty() ? null : parameter;
     }
 }

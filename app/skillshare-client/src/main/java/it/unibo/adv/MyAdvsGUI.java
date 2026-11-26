@@ -9,8 +9,6 @@ import it.unibo.Page;
 import it.unibo.Route;
 import it.unibo.form.ErrorBox;
 import it.unibo.profile.User;
-import it.unibo.skill.Tag;
-import it.unibo.skill.TagChips;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -142,23 +140,14 @@ public class MyAdvsGUI implements Page {
      * @return pannello contenente le informazioni
      */
     private Widget createAdvCard(Advert advert) {
-        FlowPanel card = new FlowPanel();
-        card.setStyleName("my-advs-card");
-        Label title = new Label(advert.getTitle());
-        title.setStyleName("my-advs-card-title");
-        card.add(title);
-        card.add(createTagRow("Competenze insegnate:", advert.getTaughtSkills()));
-        card.add(createTagRow("Controprestazione:", advert.getRequestedSkills()));
+        AdvertCard card = new AdvertCard(advert, false);
         Button modifyBtn = new Button("Modifica");
         modifyBtn.setStyleName("btn");
         modifyBtn.addStyleName("btn-primary");
         modifyBtn.setTitle("Modifica annuncio");
+        modifyBtn.addClickHandler(event -> App.navigate(Route.MODIFY_ADV, advert.getId()));
 
-        modifyBtn.addClickHandler(event -> App.navigateToModifyAdvert(advert.getId()));
-
-        card.add(modifyBtn);
         // Bottone elimina (solo se l'annuncio è eliminabile)
-
         Button deleteBtn = new Button("<span class=\"trash-icon\">🗑</span> Elimina");
         deleteBtn.setStyleName("my-advs-delete-btn");
         deleteBtn.setTitle("Elimina annuncio");
@@ -169,26 +158,13 @@ public class MyAdvsGUI implements Page {
             popUp.setOnDeleted(this::loadAdvs);
             popUp.center();
         });
-        card.add(deleteBtn);
+        FlowPanel actions = new FlowPanel();
+        actions.setStyleName("advert-card-actions");
+        actions.add(modifyBtn);
+        actions.add(deleteBtn);
+        card.add(actions);
 
         return card;
-    }
-
-    /**
-     * Crea una riga con l'etichetta e i tag come chip.
-     *
-     * @param label etichetta della riga
-     * @param tags  tag da mostrare; senza tag viene mostrato «Nessuna»
-     * @return pannello contenente l'etichetta e i tag
-     */
-    private Widget createTagRow(String label, List<Tag> tags) {
-        FlowPanel row = new FlowPanel();
-        Label caption = new Label(label);
-        caption.setStyleName("my-advs-card-label");
-        row.add(caption);
-        if (tags == null || tags.isEmpty()) row.add(new Label("Nessuna"));
-        else row.add(new TagChips(tags));
-        return row;
     }
 
     /**
