@@ -2,7 +2,6 @@ package it.unibo.form;
 
 import com.google.gwt.dom.client.StyleInjector;
 import com.google.gwt.user.client.Window;
-import com.google.gwt.user.client.ui.Anchor;
 import com.google.gwt.user.client.ui.FlowPanel;
 import com.google.gwt.user.client.ui.Label;
 
@@ -54,9 +53,6 @@ public class ErrorBox extends FlowPanel{
      * @param action l'azione eseguita al clic
      */
     public void addLink(String text, Runnable action){
-        Anchor link = new Anchor(text);
-        link.setStyleName("link");
-        link.addClickHandler(event -> action.run());
-        add(link);
+        add(new ActionLink(text, action));
     }
 }
