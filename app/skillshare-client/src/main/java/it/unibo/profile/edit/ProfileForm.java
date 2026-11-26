@@ -491,6 +491,11 @@ public class ProfileForm extends Composite implements HasChanges{
 		}
 	}
 
+	/** Porta il focus sul campo di inserimento dei tag. */
+	public void focusTags(){
+		tagSection.focus();
+	}
+
 	/** {@inheritDoc} */
 	@Override
 	public boolean hasPendingChanges(){
