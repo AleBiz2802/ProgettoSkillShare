@@ -78,6 +78,16 @@ public class ExchangeRequest implements Serializable {
         this.lessonDate = lessonDate;
     }
 
+    /**
+     * Restituisce la lezione della richiesta, cioè la sua fascia nella sua data.
+     * <p>Fascia e data restano separate perché la richiesta può contenerle ancora non valide.</p>
+     * @return la lezione, o <br> {@code null} se fascia e data non ne identificano una
+     * @see Lesson#parse(TimeSlot, String)
+     */
+    public Lesson getLesson() {
+        return Lesson.parse(timeSlot, lessonDate);
+    }
+
     public List<Tag> getInterestedSkills() {
         return interestedSkills;
     }
