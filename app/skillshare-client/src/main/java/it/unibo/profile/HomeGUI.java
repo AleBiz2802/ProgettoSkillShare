@@ -20,11 +20,16 @@ public class HomeGUI implements Page{
 		logoutButton.setVisible(false);
 
 		Button myAdvsButton = new Button("I miei annunci");
+		myAdvsButton.addClickHandler(event -> App.navigate(Route.MY_ADVS));
 		myAdvsButton.setStyleName("btn");
 		myAdvsButton.addStyleName("btn-primary");
 		myAdvsButton.setVisible(false);
 
-		myAdvsButton.addClickHandler(event -> App.navigate(Route.MY_ADVS));
+		Button advsExplorerButton = new Button("Cerca annunci");
+		advsExplorerButton.setStyleName("btn");
+		advsExplorerButton.addStyleName("btn-primary");
+		advsExplorerButton.setVisible(false);
+		advsExplorerButton.addClickHandler(event -> App.navigate(Route.ADVS_EXPLORER));
 
 		ProfileAvatar profilePhoto = new ProfileAvatar();
 		profilePhoto.addStyleName("profile-logo");
@@ -40,7 +45,7 @@ public class HomeGUI implements Page{
 		mainPanel.add(logoutButton);
 		mainPanel.add(profilePhoto);
 		mainPanel.add(myAdvsButton);
-
+		mainPanel.add(advsExplorerButton);
 		RootPanel.get().add(mainPanel);
 
 		authService.currentUser(new AsyncCallback<>(){
@@ -64,6 +69,7 @@ public class HomeGUI implements Page{
 				title.setHTML("<h1>Benvenuto: </h1>" + user.getEmail());
 				logoutButton.setVisible(true);
 				myAdvsButton.setVisible(true);
+				advsExplorerButton.setVisible(true);
 				profilePhoto.show(user);
 			}
 		});

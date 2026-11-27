@@ -3,7 +3,7 @@ package it.unibo;
 import java.util.function.Function;
 
 import com.google.gwt.http.client.URL;
-
+import it.unibo.adv.AdvsExplorerGUI;
 import it.unibo.adv.ModifyAdvGUI;
 import it.unibo.adv.NewAdvGUI;
 import it.unibo.adv.MyAdvsGUI;
@@ -25,6 +25,7 @@ public enum Route {
     NEW_ADV(NewAdvGUI::new),
     MODIFY_ADV(user -> new ModifyAdvGUI(user, null)),
     MY_ADVS(MyAdvsGUI::new),
+    ADVS_EXPLORER(AdvsExplorerGUI::new),
     VIEW_PROFILE(ProfileGUI::new);
 
     private final Function<User, Page> factory;
