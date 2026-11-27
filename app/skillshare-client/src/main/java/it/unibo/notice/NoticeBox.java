@@ -1,6 +1,8 @@
 package it.unibo.notice;
 
+import com.google.gwt.dom.client.Document;
 import com.google.gwt.dom.client.StyleInjector;
+import com.google.gwt.user.client.Timer;
 import com.google.gwt.user.client.Window;
 import com.google.gwt.user.client.ui.FlowPanel;
 import com.google.gwt.user.client.ui.Widget;
@@ -13,6 +15,18 @@ import com.google.gwt.user.client.ui.Widget;
  * </p>
  */
 public abstract class NoticeBox extends FlowPanel {
+    private static final String ENTRANCE_DURATION_VARIABLE = "--notice-entrance-duration";
+    private static final String CLIPPING_STYLE = "notice-clipping";
+    /** Durata di riserva, se la variabile di stile non si legge: è quella dichiarata in notice.css */
+    private static final int DEFAULT_ENTRANCE_MILLIS = 700;
+    /** Toglie il ritaglio della pagina quando l'entrata è finita */
+    private static final Timer CLIPPING_RELEASE = new Timer() {
+        @Override
+        public void run() {
+            Document.get().getDocumentElement().removeClassName(CLIPPING_STYLE);
+        }
+    };
+
     static {
         StyleInjector.inject(NoticeResources.INSTANCE.css().getText());
     }
@@ -49,9 +63,12 @@ public abstract class NoticeBox extends FlowPanel {
      * Fa entrare il riquadro dalla posizione in cui si trova: scorre dal bordo della finestra più vicino, a destra o a
      * sinistra, calcolando la distanza che lo separa dal bordo.
      * <p>Serve a {@link InlineNotice} e {@link FloatingNotice}, che lo hanno già aggiunto alla pagina e visibile.</p>
+     * @implNote Per la durata dell'entrata la pagina viene ritagliata in orizzontale ({@code notice-clipping}), così il
+     * riquadro che parte da fuori finestra non fa comparire barre di scorrimento.
      */
     void playEntrance() {
         removeStyleName("notice-entering"); // una nuova entrata riparte da zero, senza la transizione della precedente
+        clipPageDuringEntrance();
         int left = getAbsoluteLeft();
         int width = getOffsetWidth();
         int windowWidth = Window.getClientWidth();
@@ -63,4 +80,30 @@ public abstract class NoticeBox extends FlowPanel {
         addStyleName("notice-entering");
         getElement().getStyle().clearProperty("transform");
     }
+
+    /** Ritaglia la pagina in orizzontale finché l'entrata non è finita; entrate ravvicinate prolungano il ritaglio. */
+    private static void clipPageDuringEntrance() {
+        Document.get().getDocumentElement().addClassName(CLIPPING_STYLE);
+        CLIPPING_RELEASE.schedule(entranceMillis());
+    }
+
+    /** @return la durata dell'entrata in millisecondi, letta dalla variabile di stile {@value #ENTRANCE_DURATION_VARIABLE} */
+    private static int entranceMillis() {
+        String value = readStyleVariable(ENTRANCE_DURATION_VARIABLE).trim();
+        try {
+            if (value.endsWith("ms")) {
+                return (int) Math.ceil(Double.parseDouble(value.substring(0, value.length() - 2)));
+            }
+            if (value.endsWith("s")) {
+                return (int) Math.ceil(Double.parseDouble(value.substring(0, value.length() - 1)) * 1000);
+            }
+        } catch (NumberFormatException e) {
+            // valore non leggibile: si usa la durata di riserva
+        }
+        return DEFAULT_ENTRANCE_MILLIS;
+    }
+
+    private static native String readStyleVariable(String name) /*-{
+        return $wnd.getComputedStyle($doc.documentElement).getPropertyValue(name);
+    }-*/;
 }

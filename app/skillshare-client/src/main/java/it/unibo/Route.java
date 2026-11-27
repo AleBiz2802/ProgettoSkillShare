@@ -9,6 +9,7 @@ import it.unibo.exchange.ExchangeRequestGUI;
 import it.unibo.profile.HomeGUI;
 import it.unibo.profile.LogInGUI;
 import it.unibo.profile.ProfileGUI;
+import it.unibo.profile.RegistrationGui;
 import it.unibo.profile.User;
 import it.unibo.profile.edit.ModifyProfileGUI;
 import it.unibo.profile.edit.PersonalizeGUI;
@@ -27,6 +28,7 @@ import java.util.function.Function;
 public enum Route {
     HOME(user -> new HomeGUI()),
     LOGIN(user -> new LogInGUI(), false),
+    REGISTER(user -> new RegistrationGui(), false),
     PERSONALIZE(user -> new PersonalizeGUI()),
     MODIFY_PROFILE((user, focus) -> new ModifyProfileGUI(focus)),
     NEW_ADV(NewAdvGUI::new),

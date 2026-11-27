@@ -1,7 +1,6 @@
 package it.unibo.notice;
 
 import com.google.gwt.user.client.ui.Composite;
-import com.google.gwt.user.client.ui.FlowPanel;
 
 /**
  * Riquadro nel layout della pagina: occupa il suo posto tra gli altri elementi.
@@ -20,10 +19,7 @@ public class InlineNotice extends Composite implements Notice {
      */
     public InlineNotice(NoticeBox box) {
         this.box = box;
-        FlowPanel host = new FlowPanel();
-        host.setStyleName("notice-host");
-        host.add(box);
-        initWidget(host);
+        initWidget(box);
     }
 
     /**
