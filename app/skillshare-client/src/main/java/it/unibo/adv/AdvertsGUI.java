@@ -104,7 +104,7 @@ public class AdvertsGUI implements Page {
                 }
                 List<Advert> ordered = new ArrayList<>(adverts);
                 // Ordina dal più recente al meno recente
-                ordered.sort(Comparator.comparing(Advert::getPublicationDate));
+                ordered.sort(Comparator.comparing(Advert::getPublicationDate, Comparator.nullsLast(Comparator.reverseOrder())));
                 for (Advert advert : ordered) {
                     advertsList.add(new ExpandableAdvertCard(user, advert, AdvertsGUI.this::onCardOpened));
                 }
