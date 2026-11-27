@@ -1,7 +1,6 @@
 package it.unibo.adv;
 
 import com.google.gwt.core.client.GWT;
-import com.google.gwt.dom.client.StyleInjector;
 import com.google.gwt.user.client.rpc.AsyncCallback;
 import com.google.gwt.user.client.ui.*;
 
@@ -9,6 +8,7 @@ import it.unibo.App;
 import it.unibo.HasChanges;
 import it.unibo.Page;
 import it.unibo.Route;
+import it.unibo.notice.ErrorMessages;
 import it.unibo.profile.User;
 
 import java.util.List;
@@ -17,26 +17,14 @@ import java.util.List;
  * Modulo per la modifica di un annuncio esistente.
  */
 public class ModifyAdvGUI implements Page, HasChanges {
-
-    private static final String GENERIC_ERROR = "Si è verificato un errore, riprova più tardi";
-
-    static {
-        StyleInjector.inject(NewAdvResources.INSTANCE.css().getText());
-    }
-
     private final AdvServiceAsync advService = GWT.create(AdvService.class);
-
     private final User user;
     private final String advertId;
-
     private final FlowPanel page = new FlowPanel();
     private final Label messageLabel = new Label();
-
     private final DialogBox savingDialog = new DialogBox(false, true);
-
     private AdvForm advForm;
     private Button saveButton;
-
     private boolean saving = false;
     private int navigationId;
 
@@ -51,26 +39,20 @@ public class ModifyAdvGUI implements Page, HasChanges {
 
     @Override
     public void show() {
-
         navigationId = App.getNavigationRequest();
-
         RootPanel.get().clear();
-
         page.clear();
-        page.setStyleName("adv-form");
-
+        page.setStyleName("form");
+        page.addStyleName("form-wide");
         page.add(new HTML("<h1>Modifica annuncio</h1>"));
 
         messageLabel.setText("Caricamento annuncio...");
         page.add(messageLabel);
-
         RootPanel.get().add(page);
-
         if (advertId == null || advertId.trim().isEmpty()) {
             messageLabel.setText("Annuncio non valido.");
             return;
         }
-
         loadAdvert();
     }
 
@@ -94,7 +76,8 @@ public class ModifyAdvGUI implements Page, HasChanges {
                     return;
                 }
 
-                if (caught instanceof AdvException advException && advException.getErrors().contains(AdvError.ADVERT_NOT_AVAILABLE)) {
+                if (caught instanceof AdvException advException && advException.getErrors()
+                        .contains(AdvError.ADVERT_NOT_AVAILABLE)) {
 
                     messageLabel.setText(AdvError.ADVERT_NOT_AVAILABLE.getMessage());
                     return;
@@ -215,7 +198,7 @@ public class ModifyAdvGUI implements Page, HasChanges {
                 } else if (caught instanceof AdvException advException) {
                     advForm.showErrors(advException.getErrors());
                 } else {
-                    advForm.showGeneralError(GENERIC_ERROR);
+                    advForm.showGeneralError(ErrorMessages.GENERIC_ERROR);
                 }
             }
 

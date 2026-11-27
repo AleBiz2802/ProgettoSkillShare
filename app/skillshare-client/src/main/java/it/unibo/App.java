@@ -12,11 +12,8 @@ import it.unibo.profile.*;
 
 public class App implements EntryPoint {
     private static final String UNSAVED_CHANGES_MESSAGE = "Ci sono modifiche non salvate. Vuoi uscire senza salvarle?";
-
     private static HasChanges formListener;
-    private static Route currentPage;
     private static String currentToken;
-
     private static int navigationRequest = 0;
 
     /**
@@ -25,49 +22,6 @@ public class App implements EntryPoint {
      */
     public static int getNavigationRequest() {
         return navigationRequest;
-    }
-
-    @Override
-    public void onModuleLoad() {
-        // Protegge GWT dagli URL con codifica malformata.
-        installHistoryFragmentGuard();
-        StyleInjector.inject(AppResources.INSTANCE.css().getText(), true);
-//         Gestione dei pulsanti Indietro e Avanti.
-        History.addValueChangeHandler(event -> {
-            String newToken = event.getValue();
-            if (newToken.equals(currentToken)) {
-                return;
-            }
-            if (!confirmLeavingForm()) {
-
-                /*
-                 * Ripristina il token precedente quando
-                 * l'utente annulla la navigazione.
-                 */
-                History.newItem(currentToken, false);
-                return;
-            }
-            if (formListener != null) {
-                formListener.onLeave();
-            }
-            clearFormListener();
-            ++navigationRequest;
-            currentToken = newToken;
-            currentPage = Route.fromToken(newToken);
-
-            RootPanel.get().clear();
-            showPage(currentPage, currentToken);
-        });
-//        Conferma in caso di chiusura o ricaricamento.
-        Window.addWindowClosingHandler(event -> {
-            if (formListener != null && formListener.hasPendingChanges()) {
-                event.setMessage(UNSAVED_CHANGES_MESSAGE);
-            }
-        });
-//         Caricamento iniziale.
-        currentToken = History.getToken();
-        currentPage = Route.fromToken(currentToken);
-        showPage(currentPage, currentToken);
     }
 
     /** Registra il modulo attualmente aperto. */
@@ -93,9 +47,9 @@ public class App implements EntryPoint {
         return navigateToken(page.token());
     }
 
-    /** Apre il modulo di modifica di uno specifico annuncio. */
-    public static void navigateToModifyAdvert(String advertId) {
-        navigateToken(Route.MODIFY_ADV.token(advertId));
+    /** Naviga verso una pagina con parametro */
+    public static boolean navigate(Route page, String parameter) {
+        return navigateToken(page.token(parameter));
     }
 
     /** Naviga utilizzando il token completo, mantenendo gli eventuali parametri. */
@@ -112,11 +66,10 @@ public class App implements EntryPoint {
         clearFormListener();
         ++navigationRequest;
         currentToken = token;
-        currentPage = Route.fromToken(token);
 
         History.newItem(token, false);
         RootPanel.get().clear();
-        showPage(currentPage, currentToken);
+        showPage(currentToken);
         return true;
     }
 
@@ -128,8 +81,9 @@ public class App implements EntryPoint {
         return false;
     }
 
-    /** Mostra la pagina richiesta. */
-    private static void showPage(Route page, String token) {
+    /** Mostra la pagina a cui porta il token. */
+    private static void showPage(String token) {
+        Route page = Route.fromToken(token);
         int requestId = ++navigationRequest;
         if (!page.requiresLogin()) {
             page.create(null, token).show();
@@ -164,11 +118,10 @@ public class App implements EntryPoint {
     private static void showLogin() {
         ++navigationRequest;
         clearFormListener();
-        currentPage = Route.LOGIN;
         currentToken = Route.LOGIN.token();
 
         History.replaceItem(currentToken, false);
-        Route.LOGIN.create(null).show();
+        Route.LOGIN.create(null, currentToken).show();
     }
 
     /**
@@ -177,32 +130,69 @@ public class App implements EntryPoint {
      */
     private static native void installHistoryFragmentGuard() /*-{
 
-        function normalizeFragment() {
-            var hash = $wnd.location.hash;
-            try {
-                $wnd.decodeURI(
-                    hash.substring(1).replace("%23", "#")
-                );
-            } catch (error) {
-                if (!(error instanceof $wnd.URIError)) {
-                    throw error;
-                }
-                var href = $wnd.location.href;
-                var fragmentStart = href.indexOf("#");
-                var safeHash = hash.replace(/%/g, "%25");
+		function normalizeFragment() {
+			var hash = $wnd.location.hash;
+			try {
+				$wnd.decodeURI(
+					hash.substring(1).replace("%23", "#")
+				);
+			} catch (error) {
+				if (!(error instanceof $wnd.URIError)) {
+					throw error;
+				}
+				var href = $wnd.location.href;
+				var fragmentStart = href.indexOf("#");
+				var safeHash = hash.replace(/%/g, "%25");
 
-                $wnd.history.replaceState(
-                    $wnd.history.state,
-                    "",
-                    href.substring(0, fragmentStart) + safeHash
-                );
+				$wnd.history.replaceState(
+					$wnd.history.state,
+					"",
+					href.substring(0, fragmentStart) + safeHash
+				);
+			}
+		}
+
+		normalizeFragment();
+		$wnd.addEventListener(
+			"hashchange",
+			normalizeFragment,
+			true
+		);
+	}-*/;
+
+    @Override
+    public void onModuleLoad() {
+        // Protegge GWT dagli URL con codifica malformata.
+        installHistoryFragmentGuard();
+        StyleInjector.inject(AppResources.INSTANCE.css().getText(), true);
+//         Gestione dei pulsanti Indietro e Avanti.
+        History.addValueChangeHandler(event -> {
+            String newToken = event.getValue();
+            if (newToken.equals(currentToken)) {
+                return;
             }
-        }
-        normalizeFragment();
-        $wnd.addEventListener(
-            "hashchange",
-            normalizeFragment,
-            true
-        );
-    }-*/;
+            if (!confirmLeavingForm()) { // Ripristina il token precedente quando l'utente annulla la navigazione
+                History.newItem(currentToken, false);
+                return;
+            }
+            if (formListener != null) {
+                formListener.onLeave();
+            }
+            clearFormListener();
+            ++navigationRequest;
+            currentToken = newToken;
+
+            RootPanel.get().clear();
+            showPage(currentToken);
+        });
+//        Conferma in caso di chiusura o ricaricamento.
+        Window.addWindowClosingHandler(event -> {
+            if (formListener != null && formListener.hasPendingChanges()) {
+                event.setMessage(UNSAVED_CHANGES_MESSAGE);
+            }
+        });
+//         Caricamento iniziale.
+        currentToken = History.getToken();
+        showPage(currentToken);
+    }
 }

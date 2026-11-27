@@ -2,6 +2,11 @@
 <module>
   <inherits name="com.google.gwt.user.User" />
   <inherits name="com.google.gwt.user.theme.clean.Clean" />
+  <inherits name="com.google.gwt.i18n.I18N" />
+
+  <!-- Interfaccia in italiano: nomi di mesi e giorni del selettore di date, formati delle date -->
+  <extend-property name="locale" values="it" />
+  <set-property name="locale" value="it" />
 
   <source path="" />
 

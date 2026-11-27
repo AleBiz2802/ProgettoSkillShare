@@ -615,6 +615,40 @@ class AdvManagerTest {
         }
     }
     @Test
+    void getOtherUsersAdvert_advertOfAnotherUser_returnsAdvert() throws Exception {
+        commitAdvert(storedAdvert("adv-1", "hamilton", new Date(1000)));
+        Advert result = manager.getOtherUsersAdvert("adv-1", MAIL);
+
+        assertEquals("adv-1", result.getId());
+        assertEquals("hamilton", result.getAuthor());
+        assertEquals("Ripetizioni", result.getTitle());
+    }
+    @Test
+    void getOtherUsersAdvert_ownAdvert_throwsAdvertNotAvailable() {
+        commitAdvert(storedAdvert("adv-1", USERNAME, new Date(1000)));
+        AdvException thrown = assertThrows(AdvException.class, () -> manager.getOtherUsersAdvert("adv-1", MAIL));
+
+        assertEquals(List.of(AdvError.ADVERT_NOT_AVAILABLE), thrown.getErrors());
+    }
+    @Test
+    void getOtherUsersAdvert_unknownAdvert_throwsAdvertNotAvailable() {
+        AdvException thrown = assertThrows(AdvException.class, () -> manager.getOtherUsersAdvert("missing-id", MAIL));
+        assertEquals(List.of(AdvError.ADVERT_NOT_AVAILABLE), thrown.getErrors());
+    }
+    @Test
+    void getOtherUsersAdvert_nullId_throwsAdvertNotAvailable() {
+        AdvException thrown = assertThrows(AdvException.class, () -> manager.getOtherUsersAdvert(null, MAIL));
+        assertEquals(List.of(AdvError.ADVERT_NOT_AVAILABLE), thrown.getErrors());
+    }
+    @Test
+    void getOtherUsersAdvert_unauthenticatedUser_throwsNotAuthenticated() {
+        commitAdvert(storedAdvert("adv-1", "hamilton", new Date(1000)));
+        for (String email : new String[]{null, "inesistente@email.it"}) {
+            AuthException thrown = assertThrows(AuthException.class, () -> manager.getOtherUsersAdvert("adv-1", email));
+            assertEquals(AuthError.NOT_AUTHENTICATED, thrown.getError());
+        }
+    }
+    @Test
     void getAdvertsByAuthor_authorWithAdverts_returnsOnlyHisAdvertsFromMostRecent() {
         commitAdvert(storedAdvert("old", USERNAME, new Date(1000)));
         commitAdvert(storedAdvert("new", USERNAME, new Date(3000)));

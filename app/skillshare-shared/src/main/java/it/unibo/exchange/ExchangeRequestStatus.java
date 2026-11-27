@@ -2,16 +2,27 @@ package it.unibo.exchange;
 
 public enum ExchangeRequestStatus {
     /** Richiesta in ATTESA*/
-    WAITING,
+    WAITING("in attesa"),
     /** Richiesta INVALIDATA */
-    INVALIDATED,
+    INVALIDATED("invalidata"),
     /** Richiesta ACCETTATA */
-    ACCEPTED,
+    ACCEPTED("accettata"),
     /** Richiesta RIFIUTATA (acc: respinta) */
-    REJECTED,
+    REJECTED("rifiutata"),
     /** Richiesta RITIRATA */
-    RETREATED,
+    RETREATED("ritirata"),
     /** Richiesta ANNULLATA */
-    CANCELLED
+    CANCELLED("annullata");
+
+    private final String label;
+
+    ExchangeRequestStatus(String label) {
+        this.label = label;
+    }
+
+    /** @return il nome dello stato da mostrare all'utente, ad esempio {@code in attesa} */
+    public String getLabel() {
+        return label;
+    }
 }
 // Una richiesta è APERTA se è in attesa, invalidata o accettata con lo scambio non ancora concluso.

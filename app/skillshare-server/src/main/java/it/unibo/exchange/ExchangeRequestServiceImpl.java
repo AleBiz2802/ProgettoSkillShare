@@ -35,7 +35,7 @@ public class ExchangeRequestServiceImpl extends RemoteServiceServlet implements 
      * {@inheritDoc}
      * @implNote legge l'email dell'utente con {@link UserSession#getEmail} e delega a
      * {@link ExchangeRequestManager#createRequest(ExchangeRequest, String)} la creazione della richiesta.
-     * <br> L'identità del richiedente è sempre quella della sessione: se la sessione manca il manager rifiuta la
+     * <br> L'identità dello <i>studente</i> è sempre quella della sessione: se la sessione manca il manager rifiuta la
      * richiesta con {@link AuthException}.
      */
     @Override
@@ -52,4 +52,25 @@ public class ExchangeRequestServiceImpl extends RemoteServiceServlet implements 
     public List<ExchangeRequest> findOverlaps(TimeSlot slot, String lessonDate) throws AuthException, ExchangeRequestException {
         return new ArrayList<>(manager.findOverlaps(UserSession.getEmail(getThreadLocalRequest()), slot, lessonDate));
     }   // GWT-RPC serializza solo alcune liste concrete
+
+    /**
+     * {@inheritDoc}
+     * @implNote legge l'email dell'utente con {@link UserSession#getEmail} e delega a
+     * {@link ExchangeRequestManager#findOccupiedDates(String, String, TimeSlot, String, String)} il calcolo delle
+     * date.
+     */
+    @Override
+    public List<String> findOccupiedDates(String advertId, TimeSlot slot, String fromDate, String toDate) throws AuthException, ExchangeRequestException {
+        return new ArrayList<>(manager.findOccupiedDates(UserSession.getEmail(getThreadLocalRequest()), advertId, slot, fromDate, toDate));
+    }
+
+    /**
+     * {@inheritDoc}
+     * @implNote legge l'email dell'utente con {@link UserSession#getEmail} e delega a
+     * {@link ExchangeRequestManager#findBlockingRequest(String, String)} la ricerca.
+     */
+    @Override
+    public ExchangeRequest findBlockingRequest(String advertId) throws AuthException {
+        return manager.findBlockingRequest(UserSession.getEmail(getThreadLocalRequest()), advertId);
+    }
 }

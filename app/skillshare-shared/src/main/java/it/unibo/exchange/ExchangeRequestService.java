@@ -13,7 +13,8 @@ public interface ExchangeRequestService extends RemoteService {
 
     /**
      * Invia una richiesta di scambio relativa a un annuncio.
-     * <p>Il server assegna ID, richiedente, destinatario e stato iniziale {@link ExchangeRequestStatus#WAITING}</p>
+     * <p>Il server assegna ID, <i>studente</i>, <i>insegnante</i> e stato iniziale
+     * {@link ExchangeRequestStatus#WAITING}</p>
      * @param request dati della richiesta compilata dall'utente
      * @return richiesta completa dei dati assegnati dal server
      */
@@ -24,10 +25,46 @@ public interface ExchangeRequestService extends RemoteService {
      * <p> Le sovrapposizioni non impediscono l'invio della richiesta: servono a segnalarle all'utente. </p>
      * @param slot       fascia oraria della lezione
      * @param lessonDate data della lezione, nel formato ISO YYYY-MM-DD
-     * @return gli scambi accettati, come studente o come insegnante, che si sovrappongono alla lezione;<br> lista vuota se
-     * non ce ne sono
+     * @return gli scambi accettati, come studente o come insegnante, che si sovrappongono alla lezione;<br> lista vuota
+     * se non ce ne sono
      * @throws AuthException            se l'utente non è autenticato
      * @throws ExchangeRequestException se fascia e data non identificano una lezione
      */
     List<ExchangeRequest> findOverlaps(TimeSlot slot, String lessonDate) throws AuthException, ExchangeRequestException;
+
+    /**
+     * Restituisce le date in cui l'insegnante di un annuncio è occupato per una fascia dell'annuncio.
+     * <p>
+     * Una data è occupata se l'insegnante ha uno scambio accettato, in qualunque ruolo, che si sovrappone alla lezione
+     * della fascia in quella data: <br> sono le date per cui {@link #sendRequest(ExchangeRequest)} fallirebbe con
+     * {@link ExchangeRequestError#DATE_OCCUPIED}.
+     * </p>
+     * @param advertId identificativo dell'annuncio
+     * @param slot     fascia oraria dell'annuncio
+     * @param fromDate prima data da controllare, inclusa, nel formato ISO YYYY-MM-DD
+     * @param toDate   ultima data da controllare, inclusa, nel formato ISO YYYY-MM-DD
+     * @return le date occupate che cadono nel giorno della fascia, in ordine cronologico, nel formato ISO YYYY-MM-DD;
+     * <br> lista vuota se non ce ne sono
+     * @throws AuthException            se l'utente non è autenticato
+     * @throws ExchangeRequestException se l'annuncio non è disponibile, la fascia non è dell'annuncio o l'intervallo
+     *                                  non è valido
+     * @implNote Restituisce solo le date, senza i dati degli scambi dell'insegnante.
+     */
+    List<String> findOccupiedDates(String advertId, TimeSlot slot, String fromDate, String toDate) throws AuthException, ExchangeRequestException;
+
+    /**
+     * Restituisce la richiesta dell'utente autenticato che gli impedisce di inviarne un'altra per un annuncio.
+     * <p> Una richiesta con {@link ExchangeRequestStatus#REJECTED} blocca l'annuncio all'utente. </p>
+     * <p> Una richiesta aperta (con {@link ExchangeRequestStatus#WAITING}, {@link ExchangeRequestStatus#INVALIDATED},
+     * {@link ExchangeRequestStatus#ACCEPTED} e scambio non concluso) ne impedisce un'altra <br> sono i casi per cui
+     * {@link #sendRequest(ExchangeRequest)} fallirebbe con {@link ExchangeRequestError#REQUEST_REJECTED} o
+     * {@link ExchangeRequestError#OPEN_REQUEST_EXISTS}, che {@link ExchangeRequestError#blockedBy(ExchangeRequest)}
+     * ricava dalla richiesta. </p>
+     * @param advertId identificativo dell'annuncio
+     * @return la richiesta rifiutata o aperta dell'utente per l'annuncio, con il suo stato; <br> {@code null} se non esistono ancora richieste
+     * @throws AuthException se l'utente non è autenticato
+     * @implSpec Non verifica le competenze dell'utente, che si confrontano con
+     * {@link ExchangeRequestValidator#compatibleSkills}: il server ripete tutte le verifiche all'invio.
+     */
+    ExchangeRequest findBlockingRequest(String advertId) throws AuthException;
 }

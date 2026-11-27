@@ -7,7 +7,8 @@ import com.google.gwt.user.client.ui.*;
 import it.unibo.App;
 import it.unibo.Page;
 import it.unibo.Route;
-import it.unibo.form.ErrorBox;
+import it.unibo.notice.ErrorBox;
+import it.unibo.notice.InlineNotice;
 import it.unibo.form.FieldSection;
 /**
  * Gestisce la schermata di log-in  dell'utente
@@ -60,7 +61,7 @@ public class LogInGUI implements Page{
 		PasswordTextBox passwordField = new PasswordTextBox();
 		FieldSection emailSection = new FieldSection("Email", emailField).inline();
 		FieldSection passwordSection = new FieldSection("Password", passwordField).inline();
-		ErrorBox credentialsError = new ErrorBox("Email e/o password errate");
+		InlineNotice credentialsError = new InlineNotice(new ErrorBox("Email e/o password errate"));
 		credentialsError.setShown(false);
 
 		FlowPanel intro = new FlowPanel();      // sottotitolo, con a destra l'errore delle credenziali
@@ -146,4 +147,4 @@ public class LogInGUI implements Page{
 			});
 		});
 	}
-}
+}

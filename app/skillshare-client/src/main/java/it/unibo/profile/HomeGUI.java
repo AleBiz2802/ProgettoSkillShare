@@ -23,8 +23,13 @@ public class HomeGUI implements Page{
 		myAdvsButton.setStyleName("btn");
 		myAdvsButton.addStyleName("btn-primary");
 		myAdvsButton.setVisible(false);
-
 		myAdvsButton.addClickHandler(event -> App.navigate(Route.MY_ADVS));
+
+		Button advertsButton = new Button("Pagina degli annunci");
+		advertsButton.setStyleName("btn");
+		advertsButton.addStyleName("btn-primary");
+		advertsButton.setVisible(false);
+		advertsButton.addClickHandler(event -> App.navigate(Route.ADVERTS));
 
 		ProfileAvatar profilePhoto = new ProfileAvatar();
 		profilePhoto.addStyleName("profile-logo");
@@ -40,6 +45,7 @@ public class HomeGUI implements Page{
 		mainPanel.add(logoutButton);
 		mainPanel.add(profilePhoto);
 		mainPanel.add(myAdvsButton);
+		mainPanel.add(advertsButton);
 
 		RootPanel.get().add(mainPanel);
 
@@ -64,6 +70,7 @@ public class HomeGUI implements Page{
 				title.setHTML("<h1>Benvenuto: </h1>" + user.getEmail());
 				logoutButton.setVisible(true);
 				myAdvsButton.setVisible(true);
+				advertsButton.setVisible(true);
 				profilePhoto.show(user);
 			}
 		});

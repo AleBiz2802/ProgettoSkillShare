@@ -58,7 +58,7 @@ public class AdvForm extends Composite {
         container.add(titleField);
         FieldSection descriptionField = new FieldSection("Descrizione", descriptionBox);
         container.add(descriptionField);
-        missingTagsWarning.setStyleName("form-warning");
+        missingTagsWarning.setStyleName("warning-box");
         missingTagsWarning.setVisible(false);
         container.add(taughtField);
         container.add(missingTagsWarning);
