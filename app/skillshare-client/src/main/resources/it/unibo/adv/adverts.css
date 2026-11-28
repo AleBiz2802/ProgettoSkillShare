@@ -1,28 +1,294 @@
-/* Pagina degli annunci: stessa struttura di "I miei annunci" (myadvs.css); la scheda è in advertcard.css */
+
+/* =========================================
+   PAGINA ANNUNCI
+   ========================================= */
+
 .adverts-page {
-	max-width: 900px;
-	margin: 40px auto;
-	padding: 24px;
+	width: 100%;
+	max-width: 1350px;
+	margin: 30px auto;
+	padding: 0 24px;
+	box-sizing: border-box;
 }
+
 .adverts-header {
 	display: flex;
-	flex-wrap: wrap;
 	align-items: center;
 	justify-content: space-between;
 	gap: 16px;
 	margin-bottom: 24px;
 }
+
 .adverts-title {
+	margin: 0;
 	color: var(--color-title-shoe-wax);
 	font-size: 28px;
-	font-weight: bold;
+	font-weight: 700;
 }
+
+
+/* =========================================
+   LAYOUT: FILTRI A SINISTRA
+   ANNUNCI A DESTRA
+   ========================================= */
+
+.adverts-layout {
+	display: grid;
+	grid-template-columns: 260px minmax(0, 1fr);
+	gap: 24px;
+	align-items: start;
+	width: 100%;
+}
+
+.adverts-sidebar {
+	min-width: 0;
+}
+
+.adverts-content {
+	min-width: 0;
+}
+
+
+/* =========================================
+   PANNELLO RICERCA
+   ========================================= */
+
+.advert-search-panel {
+	display: flex;
+	flex-direction: column;
+	gap: 20px;
+
+	width: 100%;
+	margin: 0;
+	padding: 20px;
+	box-sizing: border-box;
+
+	background: #ffffff;
+	border: 1px solid #e5e7eb;
+	border-radius: 12px;
+}
+
+.advert-search-heading {
+	margin: 0;
+	color: var(--color-title-shoe-wax);
+	font-size: 18px;
+	font-weight: 700;
+}
+
+.advert-search-section {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	min-width: 0;
+}
+
+.advert-search-label {
+	color: #374151;
+	font-size: 13px;
+	font-weight: 600;
+}
+
+
+/* =========================================
+   TITOLO E GIORNO
+   CAMPO + PULSANTE X
+   ========================================= */
+
+.advert-search-field-row {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 28px;
+	align-items: center;
+	gap: 6px;
+	width: 100%;
+	min-width: 0;
+}
+
+
+/* =========================================
+   FASCIA ORARIA
+   ========================================= */
+
+.advert-search-section-heading {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+}
+
+.advert-search-time-grid {
+	display: grid;
+	grid-template-columns: 42px minmax(0, 1fr);
+	column-gap: 10px;
+	row-gap: 9px;
+	align-items: center;
+	width: 100%;
+	min-width: 0;
+
+	color: #374151;
+	font-size: 13px;
+}
+
+
+/* =========================================
+   CAMPI INPUT E SELECT
+   ========================================= */
+
+.advert-search-panel input,
+.advert-search-panel select {
+	display: block;
+	width: 100%;
+	min-width: 0;
+	height: 38px;
+	box-sizing: border-box;
+
+	padding: 7px 10px;
+
+	color: #1f2937;
+	background: #ffffff;
+	border: 1px solid #d1d5db;
+	border-radius: 7px;
+
+	font-family: inherit;
+	font-size: 13px;
+}
+
+.advert-search-panel input::placeholder {
+	color: #9ca3af;
+}
+
+.advert-search-panel input:hover,
+.advert-search-panel select:hover {
+	border-color: #9ca3af;
+}
+
+.advert-search-panel input:focus,
+.advert-search-panel select:focus {
+	outline: none;
+	border-color: #438d67;
+	box-shadow: 0 0 0 2px rgba(67, 141, 103, 0.12);
+}
+
+
+/* =========================================
+   PULSANTI X E AZZERA
+   ========================================= */
+
+.advert-search-clear {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+
+	width: 28px;
+	height: 28px;
+	padding: 0;
+
+	color: #6b7280;
+	background: transparent;
+	border: none;
+	border-radius: 6px;
+
+	font-family: inherit;
+	font-size: 19px;
+	line-height: 1;
+	cursor: pointer;
+}
+
+.advert-search-clear:hover {
+	color: #14532d;
+	background: #f0f7f2;
+}
+
+.advert-search-clear-text {
+	width: auto;
+	height: auto;
+	min-height: 28px;
+	padding: 4px 6px;
+
+	font-size: 12px;
+	font-weight: 500;
+}
+
+.advert-search-clear-text:hover {
+	text-decoration: underline;
+}
+
+.advert-search-clear:focus-visible {
+	outline: 2px solid #438d67;
+	outline-offset: 2px;
+}
+
+
+/* =========================================
+   MESSAGGI DI ERRORE
+   ========================================= */
+
+.advert-search-error {
+	color: #b91c1c;
+	font-size: 12px;
+	line-height: 1.4;
+	margin-top: 3px;
+}
+
+
+/* =========================================
+   ELENCO ANNUNCI
+   ========================================= */
+
 .adverts-message {
 	color: var(--color-text-muted);
 }
+
+.adverts-message:empty {
+	display: none;
+}
+
 .adverts-list {
 	display: flex;
 	flex-direction: column;
 	gap: 16px;
-	margin-top: 24px;
+
+	width: 100%;
+	min-width: 0;
+	margin-top: 0;
+}
+
+
+/* =========================================
+   RESPONSIVE
+   ========================================= */
+
+@media (max-width: 850px) {
+
+	.adverts-page {
+		padding: 0 16px;
+	}
+
+	.adverts-layout {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 20px;
+	}
+
+	.advert-search-panel {
+		max-width: 100%;
+	}
+}
+
+@media (max-width: 480px) {
+
+	.adverts-page {
+		margin: 20px auto;
+	}
+
+	.advert-search-panel {
+		padding: 16px;
+	}
+
+	.advert-search-panel input,
+	.advert-search-panel select {
+		height: 42px;
+	}
+
+	.advert-search-clear {
+		min-height: 36px;
+	}
 }
