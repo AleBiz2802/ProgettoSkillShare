@@ -272,6 +272,32 @@ public class UserRepositoryTest{
     }
 
     @Test
+    void findByUsername_existingUser_returnsProfile() {
+        User found = repository.findByUsername(USERNAME);
+
+        assertNotNull(found);
+        assertEquals(email, found.getEmail());
+    }
+    @Test
+    void findByUsername_differentCase_returnsProfile() {
+        User found = repository.findByUsername("  " + USERNAME.toUpperCase(Locale.ROOT) + "  ");
+
+        assertNotNull(found);
+        assertEquals(email, found.getEmail());
+    }
+    @Test
+    void findByUsername_unknownUsername_returnsNull() {
+        assertNull(repository.findByUsername("usernameNuovo"));
+    }
+    @Test
+    void findByUsername_emailAsUsername_returnsNull() {
+        assertNull(repository.findByUsername(email));
+    }
+    @Test
+    void findByUsername_nullUsername_returnsNull() {
+        assertNull(repository.findByUsername(null));
+    }
+    @Test
     void salvaUtente() {
         assertTrue(repository.save(new StoredUser(new User(OTHER_EMAIL), "hashDiTest")));
     }
