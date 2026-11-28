@@ -1,0 +1,145 @@
+package it.unibo.exchange;
+
+import com.google.gwt.user.server.rpc.jakarta.AbstractRemoteServiceServlet;
+import it.unibo.adv.TimeSlot;
+import it.unibo.adv.Weekday;
+import it.unibo.profile.AuthError;
+import it.unibo.profile.AuthException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpSession;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.lang.reflect.Field;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.*;
+
+class ExchangeRequestServiceImplTest {
+    private static final String MAIL = "a@b.it";
+    private static final String LESSON_DATE = "2026-12-07";
+    private static final TimeSlot SLOT = new TimeSlot(Weekday.MONDAY, 15 * 60, 18 * 60);
+
+    private ExchangeRequestManager manager;
+    private ExchangeRequestServiceImpl service;
+    private HttpServletRequest request;
+    private HttpSession session;
+
+    private static void injectRequest(ExchangeRequestServiceImpl service, HttpServletRequest request) throws Exception {
+        ThreadLocal<HttpServletRequest> perThreadRequest = new ThreadLocal<>();
+        perThreadRequest.set(request);
+        Field field = AbstractRemoteServiceServlet.class.getDeclaredField("perThreadRequest");
+        field.setAccessible(true);
+        field.set(service, perThreadRequest);
+    }
+
+    private void loginUser() {
+        when(request.getSession(false)).thenReturn(session);
+        when(session.getAttribute(anyString())).thenReturn(MAIL);
+    }
+
+    @BeforeEach
+    void setUp() throws Exception {
+        manager = mock(ExchangeRequestManager.class);
+        request = mock(HttpServletRequest.class);
+        session = mock(HttpSession.class);
+        service = new ExchangeRequestServiceImpl(manager);
+        injectRequest(service, request);
+    }
+    @Test
+    void sendRequest_authenticatedUser_returnsRequestCreatedByManager() throws Exception {
+        loginUser();
+        ExchangeRequest form = new ExchangeRequest();
+        ExchangeRequest created = new ExchangeRequest();
+        created.setId("req-1");
+        when(manager.createRequest(form, MAIL)).thenReturn(created);
+
+        assertSame(created, service.sendRequest(form));
+        verify(manager).createRequest(form, MAIL);
+    }
+    @Test
+    void sendRequest_requesterInRequestDiffersFromSession_usesSessionEmail() throws Exception {
+        loginUser();
+        ExchangeRequest form = new ExchangeRequest();
+        form.setStudentUsername("altroUtente");
+        service.sendRequest(form);
+
+        verify(manager).createRequest(form, MAIL);
+        verifyNoMoreInteractions(manager);
+        assertEquals("altroUtente", form.getStudentUsername());
+    }
+    @Test
+    void sendRequest_managerRejectsRequest_propagatesSameException() throws ExchangeRequestException, AuthException {
+        loginUser();
+        ExchangeRequest form = new ExchangeRequest();
+        ExchangeRequestException expected = new ExchangeRequestException();
+        when(manager.createRequest(form, MAIL)).thenThrow(expected);
+
+        ExchangeRequestException thrown = assertThrows(ExchangeRequestException.class, () -> service.sendRequest(form));
+        assertSame(expected, thrown);
+    }
+    @Test
+    void findOverlaps_authenticatedUser_returnsOverlapsOfManager() throws Exception {
+        loginUser();
+        ExchangeRequest overlapping = new ExchangeRequest();
+        overlapping.setId("req-1");
+        when(manager.findOverlaps(MAIL, SLOT, LESSON_DATE)).thenReturn(List.of(overlapping));
+
+        assertEquals(List.of(overlapping), service.findOverlaps(SLOT, LESSON_DATE));
+        verify(manager).findOverlaps(MAIL, SLOT, LESSON_DATE);
+    }
+    @Test
+    void findOverlaps_managerRejectsLesson_propagatesSameException() throws ExchangeRequestException, AuthException {
+        loginUser();
+        ExchangeRequestException expected = new ExchangeRequestException();
+        when(manager.findOverlaps(MAIL, SLOT, LESSON_DATE)).thenThrow(expected);
+
+        ExchangeRequestException thrown = assertThrows(ExchangeRequestException.class, () -> service.findOverlaps(SLOT, LESSON_DATE));
+        assertSame(expected, thrown);
+    }
+    @Test
+    void findOccupiedDates_authenticatedUser_returnsDatesOfManager() throws Exception {
+        loginUser();
+        when(manager.findOccupiedDates(MAIL, "advert-1", SLOT, LESSON_DATE, "2026-12-20")).thenReturn(List.of(LESSON_DATE));
+
+        assertEquals(List.of(LESSON_DATE), service.findOccupiedDates("advert-1", SLOT, LESSON_DATE, "2026-12-20"));
+        verify(manager).findOccupiedDates(MAIL, "advert-1", SLOT, LESSON_DATE, "2026-12-20");
+    }
+    @Test
+    void findOccupiedDates_managerRejectsQuery_propagatesSameException() throws ExchangeRequestException, AuthException {
+        loginUser();
+        ExchangeRequestException expected = new ExchangeRequestException();
+        when(manager.findOccupiedDates(MAIL, "advert-1", SLOT, LESSON_DATE, "2026-12-20")).thenThrow(expected);
+
+        ExchangeRequestException thrown = assertThrows(ExchangeRequestException.class, () -> service.findOccupiedDates("advert-1", SLOT, LESSON_DATE, "2026-12-20"));
+        assertSame(expected, thrown);
+    }
+    @Test
+    void findBlockingRequest_authenticatedUser_returnsRequestOfManager() throws Exception {
+        loginUser();
+        ExchangeRequest blocking = new ExchangeRequest();
+        blocking.setId("req-1");
+        when(manager.findBlockingRequest(MAIL, "advert-1")).thenReturn(blocking);
+
+        assertSame(blocking, service.findBlockingRequest("advert-1"));
+        verify(manager).findBlockingRequest(MAIL, "advert-1");
+    }
+    @Test
+    void findBlockingRequest_managerFindsNothing_returnsNull() throws Exception {
+        loginUser();
+        when(manager.findBlockingRequest(MAIL, "advert-1")).thenReturn(null);
+
+        assertNull(service.findBlockingRequest("advert-1"));
+    }
+    @Test
+    void findBlockingRequest_managerRejectsUser_propagatesSameException() throws AuthException {
+        loginUser();
+        AuthException expected = new AuthException(AuthError.NOT_AUTHENTICATED);
+        when(manager.findBlockingRequest(MAIL, "advert-1")).thenThrow(expected);
+
+        AuthException thrown = assertThrows(AuthException.class, () -> service.findBlockingRequest("advert-1"));
+        assertSame(expected, thrown);
+    }
+}

@@ -1,0 +1,28 @@
+/* Pagina degli annunci: stessa struttura di "I miei annunci" (myadvs.css); la scheda è in advertcard.css */
+.adverts-page {
+	max-width: 900px;
+	margin: 40px auto;
+	padding: 24px;
+}
+.adverts-header {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 16px;
+	margin-bottom: 24px;
+}
+.adverts-title {
+	color: var(--color-title-shoe-wax);
+	font-size: 28px;
+	font-weight: bold;
+}
+.adverts-message {
+	color: var(--color-text-muted);
+}
+.adverts-list {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+	margin-top: 24px;
+}

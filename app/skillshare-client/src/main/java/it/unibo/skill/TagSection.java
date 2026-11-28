@@ -7,6 +7,7 @@ import com.google.gwt.event.logical.shared.ValueChangeEvent;
 import com.google.gwt.user.client.rpc.AsyncCallback;
 import com.google.gwt.user.client.ui.*;
 import it.unibo.App;
+import it.unibo.notice.ErrorMessages;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -25,7 +26,6 @@ import java.util.function.Consumer;
  * @implNote I tag della sezione sono mostrati come chip rimovibili.
  */
 public class TagSection extends TagField {
-    private static final String GENERIC_ERROR = "Si è verificato un errore, riprova più tardi";
     private static final String DUPLICATE_ERROR = "Tag già presente";
     private static final String NOT_EXISTING_ERROR = "Scegli uno dei tag esistenti";
 
@@ -81,6 +81,11 @@ public class TagSection extends TagField {
 
     public void setOnRemoveRequested(Consumer<Tag> handler) {
         this.onRemoveRequested = handler;
+    }
+
+    /** Porta il focus sul campo di inserimento dei tag. */
+    public void focus() {
+        input.setFocus(true);
     }
 
     /**
@@ -155,7 +160,7 @@ public class TagSection extends TagField {
                 if (App.redirectIfSessionExpired(caught)) {
                     return;
                 }
-                errorLabel.setText(GENERIC_ERROR);
+                errorLabel.setText(ErrorMessages.GENERIC_ERROR);
             }
 
             @Override
@@ -288,7 +293,7 @@ public class TagSection extends TagField {
                     if (App.redirectIfSessionExpired(caught)) {
                         return;
                     }
-                    errorLabel.setText(GENERIC_ERROR);
+                    errorLabel.setText(ErrorMessages.GENERIC_ERROR);
                 }
 
                 @Override

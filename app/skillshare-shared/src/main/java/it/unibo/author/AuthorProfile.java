@@ -11,10 +11,12 @@ public class AuthorProfile implements Serializable {
     private Boolean hasPhoto;
     private List<Tag> tags;
 
+    public AuthorProfile(){}
+
     public AuthorProfile(String username,String biography,boolean hasPhoto,List<Tag> tags){
         this.username = username;
         this.biography = biography;
-        this.username = username;
+        this.hasPhoto = hasPhoto;
         this.tags = tags;
 
         

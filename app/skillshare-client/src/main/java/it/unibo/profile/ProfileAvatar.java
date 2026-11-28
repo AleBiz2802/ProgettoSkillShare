@@ -4,7 +4,10 @@ import com.google.gwt.core.client.GWT;
 import com.google.gwt.dom.client.Style;
 import com.google.gwt.event.dom.client.KeyCodes;
 import com.google.gwt.event.dom.client.KeyDownEvent;
+import com.google.gwt.http.client.URL;
 import com.google.gwt.user.client.ui.Image;
+
+import it.unibo.author.AuthorProfile;
 
 /**
  * Foto profilo dell'utente connesso, con segnaposto se manca o non si carica.
@@ -57,5 +60,17 @@ public class ProfileAvatar extends Image{
 				action.run();
 			}
 		}, KeyDownEvent.getType());
+	}
+
+	/**
+	 * Mostra la foto del profilo pubblico dell'autore.
+	 */
+	public void showAuthorPhoto(AuthorProfile author) {
+		if (Boolean.TRUE.equals(author.getHasPhoto())) {
+			setUrl(GWT.getModuleBaseURL()+ "upload-photo?username="+ URL.encodeQueryString(author.getUsername()));
+		}
+		else {
+			setUrl(GWT.getHostPageBaseURL()+ "images/profile-picture-default.jpg");
+		}
 	}
 }

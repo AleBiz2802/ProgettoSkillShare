@@ -61,4 +61,24 @@
     <servlet-name>advertServlet</servlet-name>
     <url-pattern>/app/adv</url-pattern>
   </servlet-mapping>
+
+  <!-- Servlet per visualizzazione dei profili pubblici-->
+  <servlet>
+    <servlet-name>authorServlet</servlet-name>
+    <servlet-class>it.unibo.author.AuthorServiceImpl</servlet-class>
+  </servlet>
+  <servlet-mapping>
+    <servlet-name>authorServlet</servlet-name>
+    <url-pattern>/app/author</url-pattern>
+  </servlet-mapping>
+
+  <!-- Servlet per l'invio delle richieste di scambio -->
+  <servlet>
+    <servlet-name>exchangeServlet</servlet-name>
+    <servlet-class>it.unibo.exchange.ExchangeRequestServiceImpl</servlet-class>
+  </servlet>
+  <servlet-mapping>
+    <servlet-name>exchangeServlet</servlet-name>
+    <url-pattern>/app/exchange</url-pattern>
+  </servlet-mapping>
 </web-app>

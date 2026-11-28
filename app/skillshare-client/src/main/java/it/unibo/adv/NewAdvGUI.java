@@ -1,7 +1,6 @@
 package it.unibo.adv;
 
 import com.google.gwt.core.client.GWT;
-import com.google.gwt.dom.client.StyleInjector;
 import com.google.gwt.user.client.rpc.AsyncCallback;
 import com.google.gwt.user.client.ui.*;
 
@@ -9,6 +8,7 @@ import it.unibo.App;
 import it.unibo.HasChanges;
 import it.unibo.Page;
 import it.unibo.Route;
+import it.unibo.notice.ErrorMessages;
 import it.unibo.profile.User;
 
 import java.util.List;
@@ -18,13 +18,7 @@ import java.util.List;
  */
 public class NewAdvGUI implements HasChanges, Page {
 
-    private static final String GENERIC_ERROR = "Si è verificato un errore, riprova più tardi";
-
     private static final String PAGE_TITLE = "Nuovo annuncio";
-
-    static {
-        StyleInjector.inject(NewAdvResources.INSTANCE.css().getText());
-    }
 
     private final AdvServiceAsync advService = GWT.create(AdvService.class);
 
@@ -65,7 +59,8 @@ public class NewAdvGUI implements HasChanges, Page {
         actions.add(publishButton);
 
         FlowPanel page = new FlowPanel();
-        page.setStyleName("adv-form");
+        page.setStyleName("form");
+        page.addStyleName("form-wide");
         page.add(new HTML("<h1>" + PAGE_TITLE + "</h1>"));
         page.add(advForm);
 
@@ -126,7 +121,7 @@ public class NewAdvGUI implements HasChanges, Page {
                 } else if (caught instanceof AdvException advException) {
                     advForm.showErrors(advException.getErrors());
                 } else {
-                    advForm.showGeneralError(GENERIC_ERROR);
+                    advForm.showGeneralError(ErrorMessages.GENERIC_ERROR);
                 }
             }
 

@@ -63,6 +63,15 @@ public interface AdvService extends RemoteService {
     List<Advert> getOtherUsersAdverts() throws AuthException;
 
     /**
+     * Recupera un annuncio pubblicato da un altro utente.
+     * @param id identificativo dell'annuncio
+     * @return l'annuncio richiesto
+     * @throws AuthException se l'utente non è autenticato
+     * @throws AdvException  con {@link AdvError#ADVERT_NOT_AVAILABLE} se l'annuncio non esiste o è dell'utente autenticato
+     */
+    Advert getOtherUsersAdvert(String id) throws AuthException, AdvException;
+
+    /**
      * Recupera gli annunci pubblicati da un autore.
      * @param author username dell'autore
      * @return gli annunci dell'autore, ordinati dal più recente; lista vuota se non ne ha pubblicati

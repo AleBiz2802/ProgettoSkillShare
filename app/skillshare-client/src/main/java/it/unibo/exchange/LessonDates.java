@@ -1,0 +1,39 @@
+package it.unibo.exchange;
+
+import com.google.gwt.i18n.client.DateTimeFormat;
+import it.unibo.adv.TimeSlot;
+import it.unibo.adv.calendar.TimeSlotCalendar;
+
+import java.util.Date;
+
+/** Conversione e descrizione per l'utente delle date delle lezioni */
+final class LessonDates {
+    private static final DateTimeFormat ISO = DateTimeFormat.getFormat("yyyy-MM-dd");
+    /** Formato del tipo: lunedì 7 dicembre 2026 */
+    private static final DateTimeFormat LONG = DateTimeFormat.getFormat("EEEE d MMMM yyyy");
+
+    private LessonDates() {
+    }
+
+    /** @return la data nel formato ISO {@code YYYY-MM-DD} */
+    static String toIso(Date date) {
+        return ISO.format(date);
+    }
+
+    /**
+     * Formatta una lezione come testo per l'utente, ad esempio {@code lunedì 7 dicembre 2026, 15:00–18:00}.
+     * @param lesson la lezione da formattare
+     * @return data e orario della lezione
+     * @implNote se la data non è leggibile resta nel formato ISO
+     */
+    static String toText(Lesson lesson) {
+        String date = lesson.getDate();
+        try {
+            date = LONG.format(ISO.parseStrict(date));
+        } catch (IllegalArgumentException e) {
+            // data non leggibile: resta quella ISO
+        }
+        TimeSlot slot = lesson.getSlot();
+        return date + ", " + TimeSlotCalendar.formatTime(slot.getStartTime()) + "–" + TimeSlotCalendar.formatTime(slot.getEndTime());
+    }
+}

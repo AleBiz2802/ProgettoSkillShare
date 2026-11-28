@@ -7,10 +7,9 @@ import com.google.gwt.user.client.ui.*;
 import it.unibo.App;
 import it.unibo.Page;
 import it.unibo.Route;
-import it.unibo.form.ErrorBox;
+import it.unibo.notice.ErrorBox;
+import it.unibo.notice.WarningBox;
 import it.unibo.profile.User;
-import it.unibo.skill.Tag;
-import it.unibo.skill.TagChips;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -30,6 +29,10 @@ public class MyAdvsGUI implements Page {
 
     private final FlowPanel advList = new FlowPanel();
     private final Label messageLabel = new Label();
+    /** Avviso mostrato se l'utente non ha annunci */
+    private final WarningBox emptyWarning = new WarningBox("Non hai ancora pubblicato nessun annuncio.");
+    /** Errore del caricamento, con il collegamento per riprovare; visibile solo dopo un guasto */
+    private final ErrorBox loadError = new ErrorBox("Impossibile caricare gli annunci.");
     /**
      * Messaggio e collegamento mostrati se il profilo non ha tag; creati una volta, visibili solo dopo il clic su Nuovo annuncio
      */
@@ -42,7 +45,8 @@ public class MyAdvsGUI implements Page {
      */
     public MyAdvsGUI(User user) {
         this.currentUser = user;
-        profileTagsError.addLink("Modifica profilo", () -> App.navigate(Route.MODIFY_PROFILE));
+        profileTagsError.addAction("Modifica profilo", () -> App.navigate(Route.MODIFY_PROFILE));
+        loadError.addAction("Riprova", this::retry);
     }
 
     /**
@@ -85,6 +89,10 @@ public class MyAdvsGUI implements Page {
 
         messageLabel.setText("Caricamento annunci...");
         page.add(messageLabel);
+        emptyWarning.setVisible(false);
+        page.add(emptyWarning);
+        loadError.setVisible(false);
+        page.add(loadError);
         advList.setStyleName("my-advs-list");
         page.add(advList);
 
@@ -111,8 +119,9 @@ public class MyAdvsGUI implements Page {
                 advList.clear();
                 messageLabel.setText("");
 
-                if (adverts == null || adverts.isEmpty()) {
-                    messageLabel.setText("Non hai ancora pubblicato nessun annuncio.");
+                boolean empty = adverts == null || adverts.isEmpty();
+                emptyWarning.setVisible(empty);
+                if (empty) {
                     return;
                 }
                 List<Advert> orderedAdverts = new ArrayList<>(adverts);
@@ -130,9 +139,17 @@ public class MyAdvsGUI implements Page {
                 }
 
                 if (App.redirectIfSessionExpired(caught)) return;
-                messageLabel.setText("Errore durante il caricamento degli annunci.");
+                messageLabel.setText("");
+                loadError.setVisible(true);
             }
         });
+    }
+
+    /** Ripete il caricamento dopo un guasto. */
+    private void retry() {
+        loadError.setVisible(false);
+        messageLabel.setText("Caricamento annunci...");
+        loadAdvs();
     }
 
     /**
@@ -142,23 +159,14 @@ public class MyAdvsGUI implements Page {
      * @return pannello contenente le informazioni
      */
     private Widget createAdvCard(Advert advert) {
-        FlowPanel card = new FlowPanel();
-        card.setStyleName("my-advs-card");
-        Label title = new Label(advert.getTitle());
-        title.setStyleName("my-advs-card-title");
-        card.add(title);
-        card.add(createTagRow("Competenze insegnate:", advert.getTaughtSkills()));
-        card.add(createTagRow("Controprestazione:", advert.getRequestedSkills()));
+        AdvertCard card = new AdvertCard(advert, false);
         Button modifyBtn = new Button("Modifica");
         modifyBtn.setStyleName("btn");
         modifyBtn.addStyleName("btn-primary");
         modifyBtn.setTitle("Modifica annuncio");
+        modifyBtn.addClickHandler(event -> App.navigate(Route.MODIFY_ADV, advert.getId()));
 
-        modifyBtn.addClickHandler(event -> App.navigateToModifyAdvert(advert.getId()));
-
-        card.add(modifyBtn);
         // Bottone elimina (solo se l'annuncio è eliminabile)
-
         Button deleteBtn = new Button("<span class=\"trash-icon\">🗑</span> Elimina");
         deleteBtn.setStyleName("my-advs-delete-btn");
         deleteBtn.setTitle("Elimina annuncio");
@@ -169,26 +177,13 @@ public class MyAdvsGUI implements Page {
             popUp.setOnDeleted(this::loadAdvs);
             popUp.center();
         });
-        card.add(deleteBtn);
+        FlowPanel actions = new FlowPanel();
+        actions.setStyleName("advert-card-actions");
+        actions.add(modifyBtn);
+        actions.add(deleteBtn);
+        card.add(actions);
 
         return card;
-    }
-
-    /**
-     * Crea una riga con l'etichetta e i tag come chip.
-     *
-     * @param label etichetta della riga
-     * @param tags  tag da mostrare; senza tag viene mostrato «Nessuna»
-     * @return pannello contenente l'etichetta e i tag
-     */
-    private Widget createTagRow(String label, List<Tag> tags) {
-        FlowPanel row = new FlowPanel();
-        Label caption = new Label(label);
-        caption.setStyleName("my-advs-card-label");
-        row.add(caption);
-        if (tags == null || tags.isEmpty()) row.add(new Label("Nessuna"));
-        else row.add(new TagChips(tags));
-        return row;
     }
 
     /**
