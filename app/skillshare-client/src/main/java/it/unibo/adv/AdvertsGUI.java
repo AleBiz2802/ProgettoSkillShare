@@ -16,6 +16,7 @@ import it.unibo.profile.User;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.Date;
 import java.util.List;
 
 /**
@@ -41,6 +42,14 @@ public class AdvertsGUI implements Page {
     /** Scheda con i dettagli aperti, {@code null} se non ce n'è */
     private ExpandableAdvertCard openCard;
     private int navigationId;
+
+    private enum SortField {
+        TITLE,
+        PUBLICATION_DATE
+    }
+
+    private SortField sortingField = SortField.PUBLICATION_DATE;
+    private boolean ascending = false;
 
     /**
      * Costruisce la pagina per l'utente autenticato.
@@ -115,6 +124,52 @@ public class AdvertsGUI implements Page {
         // Il caricamento degli annunci rimane invariato
         loadAdverts();
     }
+    /**
+     * Si occupa di modificare e salvare i parametri utilizzati per ordinamento da riutilizzare dopo
+     * @param field il campo per cui viene fatto l'ordinamento
+     */
+    private void changeSortField(SortField field) {
+        if (sortingField == field) {
+            ascending = !ascending;
+        } else {
+            sortingField = field;
+            ascending = field == SortField.TITLE;
+        }
+    }
+    /**
+     * Si occupa di ordinare gli annunci secondo i parametri indicati
+     * @param toOrder Lista degli annunci da ordinare
+     * @param sortingField il campo per cui si ordina la lista
+     * @param ascending definisce la direzione dell'ordinamento
+     * @return lista ordinata
+     */
+    private List<Advert> sortAdverts(List<Advert> toOrder,SortField sortingField, boolean ascending){
+        
+        List<Advert> ordered = new ArrayList<>(toOrder);
+        Comparator<Advert> comparator;
+        if (sortingField == SortField.TITLE) {
+            comparator = Comparator.comparing(
+                Advert::getTitle,
+                Comparator.nullsLast(
+                    ascending
+                        ? String.CASE_INSENSITIVE_ORDER
+                        : String.CASE_INSENSITIVE_ORDER.reversed()
+                )
+            );
+        }
+        else {
+            comparator = Comparator.comparing(
+                Advert::getPublicationDate,
+                Comparator.nullsLast(
+                    ascending
+                        ? Comparator.<Date>naturalOrder()
+                        : Comparator.<Date>reverseOrder()
+                )
+            );
+        }
+        ordered.sort(comparator);
+        return ordered;
+    }
 
     /** Recupera gli annunci degli altri utenti. */
     private void loadAdverts() {
@@ -132,11 +187,13 @@ public class AdvertsGUI implements Page {
                 if (empty) {
                     return;
                 }
-                List<Advert> ordered = new ArrayList<>(adverts);
-                // Ordina dal più recente al meno recente
-                ordered.sort(Comparator.comparing(Advert::getPublicationDate, Comparator.nullsLast(Comparator.reverseOrder())));
+                List<Advert> toOrder = new ArrayList<>(adverts);
+                
+                List<Advert> ordered = sortAdverts(toOrder,sortingField, ascending);
                 for (Advert advert : ordered) {
-                    advertsList.add(new ExpandableAdvertCard(user, advert, AdvertsGUI.this::onCardOpened));
+                    advertsList.add(new ExpandableAdvertCard(
+                        user, advert, AdvertsGUI.this::onCardOpened
+                    ));
                 }
             }
 
