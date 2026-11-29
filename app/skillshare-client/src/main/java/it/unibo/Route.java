@@ -1,7 +1,6 @@
 package it.unibo;
 
 import com.google.gwt.http.client.URL;
-
 import it.unibo.adv.AdvertsGUI;
 import it.unibo.adv.ModifyAdvGUI;
 import it.unibo.adv.MyAdvsGUI;

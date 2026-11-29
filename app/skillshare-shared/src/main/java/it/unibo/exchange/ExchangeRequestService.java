@@ -4,9 +4,10 @@ import java.util.List;
 
 import com.google.gwt.user.client.rpc.RemoteService;
 import com.google.gwt.user.client.rpc.RemoteServiceRelativePath;
-
 import it.unibo.adv.TimeSlot;
 import it.unibo.profile.AuthException;
+
+import java.util.List;
 
 /** Servizio RPC per l'invio delle richieste di scambio. */
 @RemoteServiceRelativePath("exchange")

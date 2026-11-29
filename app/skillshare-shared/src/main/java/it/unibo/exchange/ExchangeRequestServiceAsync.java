@@ -3,6 +3,9 @@ package it.unibo.exchange;
 import java.util.List;
 
 import com.google.gwt.user.client.rpc.AsyncCallback;
+import it.unibo.adv.TimeSlot;
+
+import java.util.List;
 
 import it.unibo.adv.TimeSlot;
 
@@ -11,7 +14,6 @@ public interface ExchangeRequestServiceAsync {
 
     /**
      * Invia una richiesta di scambio al server.
-     * @param callback gestisce il risultato o eventuali errori
      * @see ExchangeRequestService#sendRequest(ExchangeRequest)
      */
     void sendRequest(ExchangeRequest request, AsyncCallback<ExchangeRequest> callback);
