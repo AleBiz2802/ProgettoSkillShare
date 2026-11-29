@@ -16,8 +16,14 @@ public class App implements EntryPoint {
     private static final String UNSAVED_CHANGES_MESSAGE = "Ci sono modifiche non salvate. Vuoi uscire senza salvarle?";
     /** Contenitore delle pagine senza cornice */
     private static final AcceptsOneWidget ROOT_DOCUMENT = widget -> RootPanel.get().add(widget);
+    private static final Route DEFAULT_ROUTE = Route.ADVERTS;
     private static HasChanges formListener;
     private static String currentToken;
+    /**
+     * {@code true} dopo la prima navigazione fatta dall'app: da allora la cronologia ha una pagina dell'app a cui
+     * tornare
+     */
+    private static boolean hasPreviousPage;
     private static int navigationRequest = 0;
 
     /**
@@ -38,7 +44,10 @@ public class App implements EntryPoint {
         formListener = null;
     }
 
-    /** Chiede conferma prima di abbandonare un modulo con modifiche non salvate. */
+    /**
+     * @return {@code true} se l'utente ha <i>annullato l'abbandono</i> del modulo, <br> {@code false} se ha
+     * <i>confermato l'abbandono</i> o il modulo non ha modifiche effettuate
+     */
     private static boolean confirmLeavingForm() {
         if (formListener != null && formListener.hasPendingChanges()) {
             return !Window.confirm(UNSAVED_CHANGES_MESSAGE);
@@ -54,6 +63,31 @@ public class App implements EntryPoint {
     /** Naviga verso una pagina con parametro */
     public static boolean navigate(Route page, String parameter) {
         return navigateToken(page.token(parameter));
+    }
+
+    /**
+     * Torna alla pagina da cui si è arrivati; se non c'è, naviga verso {@code fallback}.
+     * @param fallback pagina da aprire quando la cronologia non ha una pagina dell'app a cui tornare
+     * @return {@code false} se l'utente ha rifiutato di abbandonare un modulo con modifiche non salvate
+     * @implNote Torna indietro con {@link History#back()} invece di aggiungere una voce alla cronologia.
+     * <br> Prima di tornare indietro, chiede conferma delle eventuali modifiche non salvate.
+     */
+    public static boolean navigateBack(Route fallback) {
+        if (fallback == null) {
+            return navigate(DEFAULT_ROUTE);
+        }
+        if (!hasPreviousPage) {
+            return navigate(fallback);
+        }
+        if (confirmLeavingForm()) {
+            return false;
+        }
+        if (formListener != null) {
+            formListener.onLeave();
+        }
+        clearFormListener();
+        History.back();
+        return true;
     }
 
     /** Naviga utilizzando il token completo, mantenendo gli eventuali parametri. */
@@ -72,12 +106,16 @@ public class App implements EntryPoint {
         currentToken = token;
 
         History.newItem(token, false);
+        hasPreviousPage = true;
         RootPanel.get().clear();
         showPage(currentToken);
         return true;
     }
 
-    /** Verifica se una chiamata RPC è fallita perché l'utente non è più autenticato. */
+    /**
+     * Verifica se una chiamata RPC è fallita perché l'utente non è più autenticato.
+     * @return {@code true} se l'utente è stato reindirizzato alla pagina di login, {@code false} altrimenti
+     */
     public static boolean redirectIfSessionExpired(Throwable caught) {
         if (caught instanceof AuthException authException && authException.getError() == AuthError.NOT_AUTHENTICATED) {
             return navigate(Route.LOGIN);

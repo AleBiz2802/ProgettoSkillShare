@@ -145,12 +145,12 @@ public class AuthorGUI implements Page {
         panel.setStyleName("form");
         panel.addStyleName("form-page");
 
-        Button homeButton = new Button("Ritorna alla Home");
+        Button homeButton = new Button("Torna agli annunci");
         homeButton.setStyleName("btn");
         homeButton.addStyleName("profile-view-back");
 
         homeButton.addClickHandler(
-                event -> App.navigate(Route.HOME)
+                event -> App.navigate(Route.ADVERTS)
         );
         panel.add(profilePanel);
         panel.add(homeButton);

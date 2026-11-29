@@ -49,7 +49,8 @@ public class NewAdvGUI implements HasChanges, Page {
         Button cancelButton = new Button("Annulla");
         cancelButton.setStyleName("btn");
         cancelButton.addStyleName("btn-danger");
-        cancelButton.addClickHandler(event -> App.navigate(Route.HOME));
+        cancelButton.addStyleName("form-actions-start");
+        cancelButton.addClickHandler(event -> App.navigateBack(Route.HOME)); // Torna alla pagina di provenienza, altrimenti alla Home
 
         FlowPanel actions = new FlowPanel();
         actions.setStyleName("form-actions");

@@ -120,6 +120,7 @@ public class ModifyAdvGUI implements Page, HasChanges {
         Button cancelButton = new Button("Annulla");
         cancelButton.setStyleName("btn");
         cancelButton.addStyleName("btn-danger");
+        cancelButton.addStyleName("form-actions-start");
         cancelButton.addClickHandler(event -> App.navigate(Route.MY_ADVS));
 
         FlowPanel actions = new FlowPanel();
