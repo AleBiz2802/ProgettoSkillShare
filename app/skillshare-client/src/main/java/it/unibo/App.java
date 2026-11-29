@@ -55,6 +55,14 @@ public class App implements EntryPoint {
         return false;
     }
 
+    /** Lascia la pagina corrente <p> Avvisa il modulo registrato dell'abbandono e lo rimuove. </p> */
+    private static void leaveCurrentPage() {
+        if (formListener != null) {
+            formListener.onLeave();
+        }
+        clearFormListener();
+    }
+
     /** Naviga verso una pagina senza parametri. */
     public static boolean navigate(Route page) {
         return navigateToken(page.token());
@@ -82,10 +90,7 @@ public class App implements EntryPoint {
         if (confirmLeavingForm()) {
             return false;
         }
-        if (formListener != null) {
-            formListener.onLeave();
-        }
-        clearFormListener();
+        leaveCurrentPage();
         History.back();
         return true;
     }
@@ -98,10 +103,7 @@ public class App implements EntryPoint {
         if (confirmLeavingForm()) {
             return false;
         }
-        if (formListener != null) {
-            formListener.onLeave();
-        }
-        clearFormListener();
+        leaveCurrentPage();
         ++navigationRequest;
         currentToken = token;
 
@@ -165,7 +167,7 @@ public class App implements EntryPoint {
     /** Mostra la pagina di login e aggiorna il token. */
     private static void showLogin() {
         ++navigationRequest;
-        clearFormListener();
+        leaveCurrentPage();
         currentToken = Route.LOGIN.token();
 
         History.replaceItem(currentToken, false);
@@ -223,10 +225,7 @@ public class App implements EntryPoint {
                 History.newItem(currentToken, false);
                 return;
             }
-            if (formListener != null) {
-                formListener.onLeave();
-            }
-            clearFormListener();
+            leaveCurrentPage();
             ++navigationRequest;
             currentToken = newToken;
 
