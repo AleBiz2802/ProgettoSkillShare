@@ -7,14 +7,12 @@ import com.google.gwt.event.dom.client.KeyDownEvent;
 import com.google.gwt.user.client.ui.IsWidget;
 import com.google.gwt.user.client.ui.Widget;
 
-/** Widget che si può rendere un controllo, senza che sappia cosa aprirà. */
+/** Widget che si può rendere un controllo */
 public interface Actionable extends IsWidget {
 
     /**
-     * Rende il widget un controllo:
-     * <p>
-     * raggiungibile con {@code Tab} e si attiva con il <i>clic</i>, con {@code Invio} e con la <i>barra spaziatrice</i>.
-     * </p>
+     * Rende il widget un controllo
+     * <p> Il widget diventa raggiungibile con {@code Tab} e si attiva con il <i>clic</i>, con <i>Invio</i>. </p>
      * @param label  descrizione dell'azione, mostrata come suggerimento
      * @param action azione eseguita all'attivazione
      */
@@ -27,7 +25,7 @@ public interface Actionable extends IsWidget {
         widget.addDomHandler(event -> action.run(), ClickEvent.getType());
         widget.addDomHandler(event -> {
             int key = event.getNativeKeyCode();
-            if (key == KeyCodes.KEY_ENTER || key == KeyCodes.KEY_SPACE) {
+            if (key == KeyCodes.KEY_ENTER) {
                 event.preventDefault();
                 action.run();
             }
