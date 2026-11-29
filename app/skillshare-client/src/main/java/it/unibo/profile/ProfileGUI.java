@@ -1,16 +1,13 @@
 package it.unibo.profile;
 
 
-import com.google.gwt.dom.client.StyleInjector;
 import com.google.gwt.user.client.ui.*;
 import it.unibo.App;
 import it.unibo.Page;
 import it.unibo.Route;
 
 public class ProfileGUI implements Page {
-    static {
-        StyleInjector.inject(ProfileViewResources.INSTANCE.css().getText());
-    }
+    
 	private final User currentUser;
 
     public ProfileGUI(User currentUser) {

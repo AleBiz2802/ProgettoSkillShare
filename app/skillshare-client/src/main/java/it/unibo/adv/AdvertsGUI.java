@@ -13,9 +13,13 @@ import it.unibo.Route;
 import it.unibo.notice.ErrorBox;
 import it.unibo.notice.WarningBox;
 import it.unibo.profile.User;
+import it.unibo.skill.Tag;
+import it.unibo.skill.TagService;
+import it.unibo.skill.TagServiceAsync;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.Date;
 import java.util.List;
 
 /**
@@ -31,6 +35,7 @@ public class AdvertsGUI implements Page {
     }
 
     private final AdvServiceAsync advService = GWT.create(AdvService.class);
+    private final TagServiceAsync tagService = GWT.create(TagService.class);
     private final User user;
     private final FlowPanel advertsList = new FlowPanel();
     private final Label messageLabel = new Label();
@@ -41,6 +46,15 @@ public class AdvertsGUI implements Page {
     /** Scheda con i dettagli aperti, {@code null} se non ce n'è */
     private ExpandableAdvertCard openCard;
     private int navigationId;
+    private boolean catalogLoading = false;
+
+    private enum SortField {
+        TITLE,
+        PUBLICATION_DATE
+    }
+
+    private SortField sortingField = SortField.PUBLICATION_DATE;
+    private boolean ascending = false;
 
     /**
      * Costruisce la pagina per l'utente autenticato.
@@ -66,23 +80,154 @@ public class AdvertsGUI implements Page {
         Label title = new Label("Annunci");
         title.setStyleName("adverts-title");
         header.add(title);
+
         Button homeButton = new Button("Torna alla home");
         homeButton.setStyleName("btn");
         homeButton.addClickHandler(event -> App.navigate(Route.HOME));
         header.add(homeButton);
         page.add(header);
 
+        // Contenitore con due colonne
+        FlowPanel layout = new FlowPanel();
+        layout.setStyleName("adverts-layout");
+
+        // Colonna sinistra: ricerca e filtri
+        FlowPanel sidebar = new FlowPanel();
+        sidebar.setStyleName("adverts-sidebar");
+
+        AdvertSearchPanel searchPanel = new AdvertSearchPanel(user.getTag());
+        sidebar.add(searchPanel);
+
+        // Pulsante per riprovare il caricamento delle competenze
+        Button retryCatalogButton = new Button("Riprova");
+        retryCatalogButton.setStyleName("btn");
+        retryCatalogButton.setVisible(false);
+        sidebar.add(retryCatalogButton);
+
+        // Caricamento del catalogo
+        final int requestNavigationId = navigationId;
+        catalogLoading = false;
+
+        retryCatalogButton.addClickHandler(event -> loadCatalog(searchPanel, requestNavigationId, retryCatalogButton));
+
+        loadCatalog(searchPanel, requestNavigationId, retryCatalogButton);
+
+        layout.add(sidebar);
+
+        // Colonna destra: elenco annunci
+        FlowPanel content = new FlowPanel();
+        content.setStyleName("adverts-content");
+
         messageLabel.setStyleName("adverts-message");
         messageLabel.setText("Caricamento annunci...");
-        page.add(messageLabel);
+        content.add(messageLabel);
+
         emptyWarning.setVisible(false);
-        page.add(emptyWarning);
+        content.add(emptyWarning);
+
         loadError.setVisible(false);
-        page.add(loadError);
+        content.add(loadError);
+
         advertsList.setStyleName("adverts-list");
         page.add(advertsList);
         container.setWidget(page);
+        content.add(advertsList);
+
+        layout.add(content);
+        page.add(layout);
+
+        // Il caricamento degli annunci rimane invariato
         loadAdverts();
+    }
+    /**
+     * Si occupa di modificare e salvare i parametri utilizzati per ordinamento da riutilizzare dopo
+     * @param field il campo per cui viene fatto l'ordinamento
+     */
+    private void changeSortField(SortField field) {
+        if (sortingField == field) {
+            ascending = !ascending;
+        } else {
+            sortingField = field;
+            ascending = field == SortField.TITLE;
+        }
+    }
+    /**
+     * Si occupa di ordinare gli annunci secondo i parametri indicati
+     * @param toOrder Lista degli annunci da ordinare
+     * @param sortingField il campo per cui si ordina la lista
+     * @param ascending definisce la direzione dell'ordinamento
+     * @return lista ordinata
+     */
+    private List<Advert> sortAdverts(List<Advert> toOrder,SortField sortingField, boolean ascending){
+
+        List<Advert> ordered = new ArrayList<>(toOrder);
+        Comparator<Advert> comparator;
+        if (sortingField == SortField.TITLE) {
+            comparator = Comparator.comparing(
+                Advert::getTitle,
+                Comparator.nullsLast(
+                    ascending
+                        ? String.CASE_INSENSITIVE_ORDER
+                        : String.CASE_INSENSITIVE_ORDER.reversed()
+                )
+            );
+        }
+        else {
+            comparator = Comparator.comparing(
+                Advert::getPublicationDate,
+                Comparator.nullsLast(
+                    ascending
+                        ? Comparator.<Date>naturalOrder()
+                        : Comparator.<Date>reverseOrder()
+                )
+            );
+        }
+        ordered.sort(comparator);
+        return ordered;
+    }
+
+    /**
+     * Carica il catalogo delle competenze. Il retry non ricarica gli annunci.
+     */
+    private void loadCatalog(AdvertSearchPanel searchPanel, int requestNavigationId, Button retryButton) {
+        if (catalogLoading || requestNavigationId != App.getNavigationRequest()) {
+            return;
+        }
+
+        catalogLoading = true;
+
+        retryButton.setVisible(false);
+        searchPanel.showCatalogLoading();
+
+        tagService.listTags(new AsyncCallback<List<Tag>>() {
+
+            @Override
+            public void onSuccess(List<Tag> tags) {
+                if (requestNavigationId != App.getNavigationRequest()) {
+                    return;
+                }
+
+                catalogLoading = false;
+                searchPanel.setCatalog(tags);
+                retryButton.setVisible(false);
+            }
+
+            @Override
+            public void onFailure(Throwable caught) {
+                if (requestNavigationId != App.getNavigationRequest()) {
+                    return;
+                }
+
+                catalogLoading = false;
+
+                if (App.redirectIfSessionExpired(caught)) {
+                    return;
+                }
+
+                searchPanel.showCatalogError();
+                retryButton.setVisible(true);
+            }
+        });
     }
 
     /** Recupera gli annunci degli altri utenti. */
@@ -101,11 +246,13 @@ public class AdvertsGUI implements Page {
                 if (empty) {
                     return;
                 }
-                List<Advert> ordered = new ArrayList<>(adverts);
-                // Ordina dal più recente al meno recente
-                ordered.sort(Comparator.comparing(Advert::getPublicationDate, Comparator.nullsLast(Comparator.reverseOrder())));
+                List<Advert> toOrder = new ArrayList<>(adverts);
+
+                List<Advert> ordered = sortAdverts(toOrder,sortingField, ascending);
                 for (Advert advert : ordered) {
-                    advertsList.add(new ExpandableAdvertCard(user, advert, AdvertsGUI.this::onCardOpened));
+                    advertsList.add(new ExpandableAdvertCard(
+                        user, advert, AdvertsGUI.this::onCardOpened
+                    ));
                 }
             }
 

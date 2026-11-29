@@ -5,10 +5,11 @@ import com.google.gwt.http.client.URL;
 import com.google.gwt.user.client.ui.Image;
 import it.unibo.control.Actionable;
 
+import it.unibo.author.AuthorProfile;
+
 /**
- * Foto profilo di un utente, con segnaposto se manca o non si carica.
- * @implNote la foto è servita da {@code PhotoUploadServlet} (GET): quella dell'utente connesso senza parametri, quella
- * di un altro utente con {@code ?username=}
+ * Foto profilo dell'utente connesso, con segnaposto se manca o non si carica.
+ * @implNote la foto è servita da {@code PhotoUploadServlet} (GET) e riguarda solo l'utente connesso
  */
 public class ProfileAvatar extends Image implements Actionable{
 	private static final int DEFAULT_SIZE = 80;
@@ -50,5 +51,17 @@ public class ProfileAvatar extends Image implements Actionable{
 	 */
 	public void show(String username){
 		setUrl(GWT.getModuleBaseURL() + "upload-photo?username=" + URL.encodeQueryString(username));
+	}
+
+	/**
+	 * Mostra la foto del profilo pubblico dell'autore.
+	 */
+	public void showAuthorPhoto(AuthorProfile author) {
+		if (Boolean.TRUE.equals(author.getHasPhoto())) {
+			setUrl(GWT.getModuleBaseURL()+ "upload-photo?username="+ URL.encodeQueryString(author.getUsername()));
+		}
+		else {
+			setUrl(GWT.getHostPageBaseURL()+ "images/profile-picture-default.jpg");
+		}
 	}
 }

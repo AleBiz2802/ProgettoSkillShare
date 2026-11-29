@@ -267,6 +267,7 @@ class ExchangeRequestForm extends Composite {
         }
         int navigationId = App.getNavigationRequest();
         service.findOverlaps(slot, date, new AsyncCallback<>() {
+
             @Override
             public void onSuccess(List<ExchangeRequest> overlaps) {
                 if (request == overlapRequest && navigationId == App.getNavigationRequest()) {
@@ -280,6 +281,8 @@ class ExchangeRequestForm extends Composite {
                     App.redirectIfSessionExpired(caught);
                 }
             }
+
+            
         });
     }
 

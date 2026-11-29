@@ -5,6 +5,10 @@ import com.google.gwt.user.client.ui.Composite;
 import com.google.gwt.user.client.ui.FlowPanel;
 import com.google.gwt.user.client.ui.Label;
 import com.google.gwt.user.client.ui.Widget;
+
+import it.unibo.App;
+import it.unibo.Route;
+import it.unibo.notice.ActionLink;
 import it.unibo.skill.Tag;
 import it.unibo.skill.TagChips;
 
@@ -36,8 +40,12 @@ class AdvertCard extends Composite {
         FlowPanel heading = new FlowPanel();
         heading.add(title);
         if (showAuthor) {
-            Label author = new Label("Annuncio di " + advert.getAuthor());
-            author.setStyleName("advert-card-author");
+            ActionLink author = new ActionLink(
+                    "Annuncio di " + advert.getAuthor(),
+                    () -> App.navigate(Route.VIEW_AUTHOR, advert.getAuthor())
+            );
+
+            author.addStyleName("advert-card-author");
             heading.add(author);
         }
 

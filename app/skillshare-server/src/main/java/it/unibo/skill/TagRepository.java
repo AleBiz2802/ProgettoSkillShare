@@ -65,4 +65,12 @@ public class TagRepository {
 				.filter(entry -> esclusi.stream().noneMatch(tag -> key(tag.getName()).equals(entry.getKey())))
 				.sorted(Map.Entry.comparingByKey()).limit(TAG_LIST_SIZE).map(Map.Entry::getValue).toList();
     }
+
+    /**
+     * Restituisce tutti i tag presenti nel catalogo, ordinati per chiave normalizzata.
+     * @return lista completa dei tag
+     */
+    public List<Tag> listTags() {
+        return tags().entrySet().stream().sorted(Map.Entry.comparingByKey()).map(Map.Entry::getValue).toList();
+    }
 }

@@ -5,7 +5,7 @@ import com.google.gwt.resources.client.ClientBundle;
 import com.google.gwt.resources.client.TextResource;
 
 /** Risorse stilistiche della pagina degli annunci */
-interface AdvertsResources extends ClientBundle{
+public interface AdvertsResources extends ClientBundle{
     AdvertsResources INSTANCE = GWT.create(AdvertsResources.class);
 
     @Source("adverts.css")
