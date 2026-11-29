@@ -41,9 +41,9 @@ public class App implements EntryPoint {
     /** Chiede conferma prima di abbandonare un modulo con modifiche non salvate. */
     private static boolean confirmLeavingForm() {
         if (formListener != null && formListener.hasPendingChanges()) {
-            return Window.confirm(UNSAVED_CHANGES_MESSAGE);
+            return !Window.confirm(UNSAVED_CHANGES_MESSAGE);
         }
-        return true;
+        return false;
     }
 
     /** Naviga verso una pagina senza parametri. */
@@ -61,7 +61,7 @@ public class App implements EntryPoint {
         if (token.equals(currentToken)) {
             return true;
         }
-        if (!confirmLeavingForm()) {
+        if (confirmLeavingForm()) {
             return false;
         }
         if (formListener != null) {
@@ -181,7 +181,7 @@ public class App implements EntryPoint {
             if (newToken.equals(currentToken)) {
                 return;
             }
-            if (!confirmLeavingForm()) { // Ripristina il token precedente quando l'utente annulla la navigazione
+            if (confirmLeavingForm()) { // Ripristina il token precedente quando l'utente annulla la navigazione
                 History.newItem(currentToken, false);
                 return;
             }
