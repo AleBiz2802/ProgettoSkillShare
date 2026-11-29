@@ -72,15 +72,14 @@ public class ExchangeRequestGUI implements Page, HasChanges {
     }
 
     @Override
-    public void show() {
+    public void show(AcceptsOneWidget container) {
         navigationId = App.getNavigationRequest();
-        RootPanel.get().clear();
         page.clear();
 
         page.setStyleName("form");
         page.addStyleName("form-wide");
         page.add(new HTML("<h1>Richiesta di scambio</h1>"));
-        RootPanel.get().add(page);
+        container.setWidget(page);
 
         if (advertId == null) {
             showProblem(ExchangeRequestError.ADVERT_NOT_AVAILABLE.getMessage());

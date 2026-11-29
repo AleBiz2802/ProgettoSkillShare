@@ -38,9 +38,8 @@ public class ModifyAdvGUI implements Page, HasChanges {
     }
 
     @Override
-    public void show() {
+    public void show(AcceptsOneWidget container) {
         navigationId = App.getNavigationRequest();
-        RootPanel.get().clear();
         page.clear();
         page.setStyleName("form");
         page.addStyleName("form-wide");
@@ -48,7 +47,7 @@ public class ModifyAdvGUI implements Page, HasChanges {
 
         messageLabel.setText("Caricamento annuncio...");
         page.add(messageLabel);
-        RootPanel.get().add(page);
+        container.setWidget(page);
         if (advertId == null || advertId.trim().isEmpty()) {
             messageLabel.setText("Annuncio non valido.");
             return;

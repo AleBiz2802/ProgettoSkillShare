@@ -50,10 +50,7 @@ public class LogInGUI implements Page{
 	}
 
 	@Override
-	public void show(){
-		// Pulisce il contenuto corrente della pagina
-		RootPanel.get().clear();
-
+	public void show(AcceptsOneWidget container){
 		HTML title = new HTML("<h1>Benvenuto</h1>");
 		Label subtitle = new Label("Inserisci le credenziali per accedere");
 		subtitle.setStyleName("form-subtitle");
@@ -97,7 +94,7 @@ public class LogInGUI implements Page{
 		form.add(actions);
 		form.add(resultMessage);
 		form.add(genericFailure);
-		RootPanel.get().add(form);
+		container.setWidget(form);
 
 		// Gestisce il tentativo di log in
 		loginButton.addClickHandler(event -> {
@@ -150,4 +147,4 @@ public class LogInGUI implements Page{
 			});
 		});
 	}
-}
+}

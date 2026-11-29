@@ -6,12 +6,16 @@ import com.google.gwt.dom.client.StyleInjector;
 import com.google.gwt.user.client.History;
 import com.google.gwt.user.client.Window;
 import com.google.gwt.user.client.rpc.AsyncCallback;
+import com.google.gwt.user.client.ui.AcceptsOneWidget;
 import com.google.gwt.user.client.ui.RootPanel;
 
+import it.unibo.layout.AppShell;
 import it.unibo.profile.*;
 
 public class App implements EntryPoint {
     private static final String UNSAVED_CHANGES_MESSAGE = "Ci sono modifiche non salvate. Vuoi uscire senza salvarle?";
+    /** Contenitore delle pagine senza cornice */
+    private static final AcceptsOneWidget ROOT_DOCUMENT = widget -> RootPanel.get().add(widget);
     private static HasChanges formListener;
     private static String currentToken;
     private static int navigationRequest = 0;
@@ -81,12 +85,16 @@ public class App implements EntryPoint {
         return false;
     }
 
-    /** Mostra la pagina a cui porta il token. */
+    /**
+     * Mostra la pagina a cui porta il token:
+     * <p> le rotte riservate agli utenti autenticati nell'area del contenuto di una
+     * nuova {@link AppShell}, le altre direttamente nel documento. </p>
+     */
     private static void showPage(String token) {
         Route page = Route.fromToken(token);
         int requestId = ++navigationRequest;
         if (!page.requiresLogin()) {
-            page.create(null, token).show();
+            page.create(null, token).show(ROOT_DOCUMENT);
             return;
         }
         AuthServiceAsync auth = GWT.create(AuthService.class);
@@ -100,7 +108,9 @@ public class App implements EntryPoint {
                 if (user == null) {
                     showLogin();
                 } else {
-                    page.create(user, token).show();
+                    AppShell shell = new AppShell(user);
+                    RootPanel.get().add(shell);
+                    page.create(user, token).show(shell);
                 }
             }
 
@@ -121,7 +131,7 @@ public class App implements EntryPoint {
         currentToken = Route.LOGIN.token();
 
         History.replaceItem(currentToken, false);
-        Route.LOGIN.create(null, currentToken).show();
+        Route.LOGIN.create(null, currentToken).show(ROOT_DOCUMENT);
     }
 
     /**

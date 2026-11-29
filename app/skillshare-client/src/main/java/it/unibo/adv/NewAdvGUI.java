@@ -38,11 +38,9 @@ public class NewAdvGUI implements HasChanges, Page {
     }
 
     @Override
-    public void show() {
+    public void show(AcceptsOneWidget container) {
 
         navigationId = App.getNavigationRequest();
-
-        RootPanel.get().clear();
 
         publishButton.setStyleName("btn");
         publishButton.addStyleName("btn-primary");
@@ -66,7 +64,7 @@ public class NewAdvGUI implements HasChanges, Page {
 
         advForm.addActions(actions);
 
-        RootPanel.get().add(page);
+        container.setWidget(page);
 
         advForm.checkProfileTags();
 

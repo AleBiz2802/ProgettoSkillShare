@@ -3,10 +3,10 @@ package it.unibo.adv;
 import com.google.gwt.core.client.GWT;
 import com.google.gwt.dom.client.StyleInjector;
 import com.google.gwt.user.client.rpc.AsyncCallback;
+import com.google.gwt.user.client.ui.AcceptsOneWidget;
 import com.google.gwt.user.client.ui.Button;
 import com.google.gwt.user.client.ui.FlowPanel;
 import com.google.gwt.user.client.ui.Label;
-import com.google.gwt.user.client.ui.RootPanel;
 import it.unibo.App;
 import it.unibo.Page;
 import it.unibo.Route;
@@ -53,11 +53,10 @@ public class AdvertsGUI implements Page {
 
     /** Mostra la pagina e recupera gli annunci dal server. */
     @Override
-    public void show() {
+    public void show(AcceptsOneWidget container) {
         navigationId = App.getNavigationRequest();
         advertsList.clear();
         openCard = null;
-        RootPanel.get().clear();
 
         FlowPanel page = new FlowPanel();
         page.setStyleName("adverts-page");
@@ -82,7 +81,7 @@ public class AdvertsGUI implements Page {
         page.add(loadError);
         advertsList.setStyleName("adverts-list");
         page.add(advertsList);
-        RootPanel.get().add(page);
+        container.setWidget(page);
         loadAdverts();
     }
 

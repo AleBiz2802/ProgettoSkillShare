@@ -47,8 +47,7 @@ public class RegistrationGui implements Page{
     private final Button registerButton = new Button("Registrati");
 
     @Override
-    public void show(){
-        RootPanel.get().clear();
+    public void show(AcceptsOneWidget container){
         // A ogni modifica: stato di "Registrati";
         // l'errore della conferma si toglie appena le password coincidono
         for (TextBox field : List.of(emailField, usernameField, passwordField, confirmPasswordField)){
@@ -83,7 +82,7 @@ public class RegistrationGui implements Page{
         form.add(generalErrors);
         form.add(resultMessage);
 
-        RootPanel.get().add(form);
+        container.setWidget(form);
     }
 
     /** Gestisce il tentativo di registrazione: valida le credenziali e, se conformi, le invia al server. */

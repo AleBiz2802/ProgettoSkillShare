@@ -13,8 +13,7 @@ public class HomeGUI implements Page{
 	private final AuthServiceAsync authService = GWT.create(AuthService.class);
 
 	@Override
-	public void show(){
-		RootPanel.get().clear();
+	public void show(AcceptsOneWidget container){
 		HTML title = new HTML("<h1>Benvenuto: </h1>");
 		Button logoutButton = new Button("Esci");
 		logoutButton.setVisible(false);
@@ -47,7 +46,7 @@ public class HomeGUI implements Page{
 		mainPanel.add(myAdvsButton);
 		mainPanel.add(advertsButton);
 
-		RootPanel.get().add(mainPanel);
+		container.setWidget(mainPanel);
 
 		authService.currentUser(new AsyncCallback<>(){
 

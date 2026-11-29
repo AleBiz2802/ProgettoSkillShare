@@ -53,11 +53,10 @@ public class MyAdvsGUI implements Page {
      * Mostra la pagina e recupera gli annunci dal server.
      */
     @Override
-    public void show() {
+    public void show(AcceptsOneWidget container) {
 
         navigationId = App.getNavigationRequest();
         advList.clear();
-        RootPanel.get().clear();
         FlowPanel page = new FlowPanel();
         page.setStyleName("my-advs-page");
 
@@ -96,7 +95,7 @@ public class MyAdvsGUI implements Page {
         advList.setStyleName("my-advs-list");
         page.add(advList);
 
-        RootPanel.get().add(page);
+        container.setWidget(page);
         loadAdvs();
     }
 
