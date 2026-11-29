@@ -167,6 +167,7 @@ class TagRepositoryTest {
         assertEquals(primo.getName(), secondo.getName());
         assertEquals(1, repository.tags().size());
     }
+
     @Test
     void findOrCreate_newTag_canBeCommitted() throws TagException {
 
@@ -192,5 +193,45 @@ class TagRepositoryTest {
 
         // The tag should not exist
         assertTrue(repository.tags().isEmpty());
+    }
+
+    @Test
+    void listTags_catalogoVuoto() {
+        List<Tag> risultati = repository.listTags();
+
+        assertNotNull(risultati);
+        assertTrue(risultati.isEmpty());
+    }
+
+    @Test
+    void listTags_ordineAlfabetico() throws TagException {
+        repository.findOrCreate("Python");
+        repository.findOrCreate("Java");
+        repository.findOrCreate("Cucina");
+        repository.findOrCreate("Inglese");
+
+        List<Tag> risultati = repository.listTags();
+
+        List<String> nomi = new ArrayList<>();
+
+        for (Tag tag : risultati) {
+            nomi.add(tag.getName());
+        }
+
+        assertEquals(List.of("Cucina", "Inglese", "Java", "Python"), nomi);
+    }
+
+    @Test
+    void listTags_restituisceTuttiITag() throws TagException {
+        for (int i = 0; i < 12; i++) {
+            repository.findOrCreate("Java " + lettere(i));
+        }
+
+        List<Tag> risultati = repository.listTags();
+
+        assertEquals(12, risultati.size());
+
+        assertEquals("Java AA", risultati.get(0).getName());
+        assertEquals("Java AL", risultati.get(11).getName());
     }
 }

@@ -33,4 +33,17 @@ public class TagServiceImpl extends RemoteServiceServlet implements TagService {
 
         return new ArrayList<>(tagRepository.suggest(text, excludedTags));
     }   // GWT-RPC serializza solo alcune liste concrete
+
+    /**
+     * Restituisce tutti i tag del catalogo all'utente autenticato.
+     * @implNote GWT-RPC richiede una lista concreta serializzabile.
+     */
+    @Override
+    public List<Tag> listTags() throws AuthException {
+        if (UserSession.getEmail(getThreadLocalRequest()) == null) {
+            throw new AuthException(AuthError.NOT_AUTHENTICATED);
+        }
+
+        return new ArrayList<>(tagRepository.listTags());
+    }
 }
