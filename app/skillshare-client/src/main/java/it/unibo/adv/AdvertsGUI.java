@@ -199,7 +199,7 @@ public class AdvertsGUI implements Page {
         retryButton.setVisible(false);
         searchPanel.showCatalogLoading();
 
-        tagService.listTags(new AsyncCallback<List<Tag>>() {
+        tagService.listTags(new AsyncCallback<>() {
 
             @Override
             public void onSuccess(List<Tag> tags) {
@@ -251,7 +251,7 @@ public class AdvertsGUI implements Page {
                 List<Advert> ordered = sortAdverts(toOrder,sortingField, ascending);
                 for (Advert advert : ordered) {
                     advertsList.add(new ExpandableAdvertCard(
-                        user, advert, AdvertsGUI.this::onCardOpened
+                        user, advert, AdvertsGUI.this::onCardOpened, true
                     ));
                 }
             }
