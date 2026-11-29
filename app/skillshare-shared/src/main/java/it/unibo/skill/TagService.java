@@ -17,4 +17,11 @@ public interface TagService extends RemoteService {
      * @throws AuthException con {@link AuthError#NOT_AUTHENTICATED} se non è presente un utente autenticato.
      */
     List<Tag> suggest(String text, List<Tag> excludedTags) throws AuthException;
+    /**
+     * Restituisce tutti i tag presenti nel catalogo delle competenze.
+     *
+     * @return lista completa dei tag
+     * @throws AuthException se l'utente non è autenticato
+     */
+    List<Tag> listTags() throws AuthException;
 }

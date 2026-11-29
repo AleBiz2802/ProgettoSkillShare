@@ -13,6 +13,9 @@ import it.unibo.Route;
 import it.unibo.notice.ErrorBox;
 import it.unibo.notice.WarningBox;
 import it.unibo.profile.User;
+import it.unibo.skill.Tag;
+import it.unibo.skill.TagService;
+import it.unibo.skill.TagServiceAsync;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -31,6 +34,7 @@ public class AdvertsGUI implements Page {
     }
 
     private final AdvServiceAsync advService = GWT.create(AdvService.class);
+    private final TagServiceAsync tagService = GWT.create(TagService.class);
     private final User user;
     private final FlowPanel advertsList = new FlowPanel();
     private final Label messageLabel = new Label();
@@ -41,6 +45,7 @@ public class AdvertsGUI implements Page {
     /** Scheda con i dettagli aperti, {@code null} se non ce n'è */
     private ExpandableAdvertCard openCard;
     private int navigationId;
+    private boolean catalogLoading = false;
 
     /**
      * Costruisce la pagina per l'utente autenticato.
@@ -85,8 +90,22 @@ public class AdvertsGUI implements Page {
         FlowPanel sidebar = new FlowPanel();
         sidebar.setStyleName("adverts-sidebar");
 
-        AdvertSearchPanel searchPanel = new AdvertSearchPanel();
+        AdvertSearchPanel searchPanel = new AdvertSearchPanel(user.getTag());
         sidebar.add(searchPanel);
+
+        // Pulsante per riprovare il caricamento delle competenze
+        Button retryCatalogButton = new Button("Riprova");
+        retryCatalogButton.setStyleName("btn");
+        retryCatalogButton.setVisible(false);
+        sidebar.add(retryCatalogButton);
+
+        // Caricamento del catalogo
+        final int requestNavigationId = navigationId;
+        catalogLoading = false;
+
+        retryCatalogButton.addClickHandler(event -> loadCatalog(searchPanel, requestNavigationId, retryCatalogButton));
+
+        loadCatalog(searchPanel, requestNavigationId, retryCatalogButton);
 
         layout.add(sidebar);
 
@@ -114,6 +133,50 @@ public class AdvertsGUI implements Page {
 
         // Il caricamento degli annunci rimane invariato
         loadAdverts();
+    }
+
+    /**
+     * Carica il catalogo delle competenze. Il retry non ricarica gli annunci.
+     */
+    private void loadCatalog(AdvertSearchPanel searchPanel, int requestNavigationId, Button retryButton) {
+        if (catalogLoading || requestNavigationId != App.getNavigationRequest()) {
+            return;
+        }
+
+        catalogLoading = true;
+
+        retryButton.setVisible(false);
+        searchPanel.showCatalogLoading();
+
+        tagService.listTags(new AsyncCallback<List<Tag>>() {
+
+            @Override
+            public void onSuccess(List<Tag> tags) {
+                if (requestNavigationId != App.getNavigationRequest()) {
+                    return;
+                }
+
+                catalogLoading = false;
+                searchPanel.setCatalog(tags);
+                retryButton.setVisible(false);
+            }
+
+            @Override
+            public void onFailure(Throwable caught) {
+                if (requestNavigationId != App.getNavigationRequest()) {
+                    return;
+                }
+
+                catalogLoading = false;
+
+                if (App.redirectIfSessionExpired(caught)) {
+                    return;
+                }
+
+                searchPanel.showCatalogError();
+                retryButton.setVisible(true);
+            }
+        });
     }
 
     /** Recupera gli annunci degli altri utenti. */

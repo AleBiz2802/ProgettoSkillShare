@@ -1,6 +1,12 @@
 package it.unibo.adv;
 
 import com.google.gwt.user.client.ui.*;
+import it.unibo.skill.TagPicker;
+import it.unibo.skill.Tag;
+import it.unibo.skill.TagValidator;
+
+import java.util.ArrayList;
+import java.util.List;
 
 public final class AdvertSearchPanel extends Composite {
 
@@ -11,26 +17,123 @@ public final class AdvertSearchPanel extends Composite {
     private final ListBox endTimeInput = new ListBox();
 
     private final Label timeError = new Label();
+    private final TagPicker taughtPicker = new TagPicker();
+    private final TagPicker requestedPicker = new TagPicker();
+    private final CheckBox compatibleInput = new CheckBox("Compatibili con il mio profilo");
+    private final Label catalogMessage = new Label();
+    private final FlowPanel requestedManualPanel = new FlowPanel();
+    private final FlowPanel profileTagsPanel = new FlowPanel();
+    private final List<Tag> profileTags = new ArrayList<>();
+    private final List<Tag> compatibleProfileTags = new ArrayList<>();
 
-    public AdvertSearchPanel() {
+    public AdvertSearchPanel(List<Tag> userTags) {
+        // Copia le competenze dell'utente autenticato
+        if (userTags != null) {
+            for (Tag tag : userTags) {
+                if (tag != null && tag.getName() != null) {
+                    profileTags.add(new Tag(tag.getName()));
+                }
+            }
+        }
+
+        // Costruisce il pannello grafico
         FlowPanel panel = new FlowPanel();
-        panel.addStyleName("advert-search-panel");
+        panel.setStyleName("advert-search-panel");
 
-        // Titolo del pannello
         Label heading = new Label("Ricerca annunci");
-        heading.addStyleName("advert-search-heading");
+        heading.setStyleName("advert-search-heading");
         panel.add(heading);
 
-        // Campo di ricerca per titolo
+        // Controlli della #195
         panel.add(createTitleSection());
-
-        // Selezione del giorno
         panel.add(createDaySection());
-
-        // Selezione della fascia oraria
         panel.add(createTimeSection());
 
+        // Controlli della #196
+        panel.add(createTaughtSection());
+        panel.add(createRequestedSection());
+
+        // Stato del catalogo delle competenze
+        catalogMessage.setStyleName("advert-search-catalog-message");
+        catalogMessage.setText("Caricamento competenze...");
+        panel.add(catalogMessage);
+
         initWidget(panel);
+    }
+
+    private FlowPanel createRequestedSection() {
+        FlowPanel section = new FlowPanel();
+        section.setStyleName("advert-search-section");
+
+        FlowPanel heading = new FlowPanel();
+        heading.setStyleName("advert-search-section-heading");
+
+        Label label = new Label("Controprestazioni richieste");
+        label.setStyleName("advert-search-label");
+        heading.add(label);
+
+        Button clearButton = clearButton("Azzera", "Azzera controprestazioni richieste", () -> requestedPicker.setValue(null, true));
+
+        clearButton.addStyleName("advert-search-clear-text");
+        heading.add(clearButton);
+
+        section.add(heading);
+
+        requestedManualPanel.setStyleName("advert-search-requested-manual");
+
+        requestedPicker.addStyleName("advert-search-tag-picker");
+        requestedManualPanel.add(requestedPicker);
+
+        section.add(requestedManualPanel);
+
+        // Riquadro dedicato alla compatibilità
+        FlowPanel compatibilityBox = new FlowPanel();
+        compatibilityBox.setStyleName("advert-search-compatibility-box");
+
+        // Opzione di compatibilità con il profilo
+        compatibleInput.setStyleName("advert-search-compatible");
+        compatibleInput.setEnabled(false);
+
+        compatibilityBox.add(compatibleInput);
+
+        // Spiegazione della modalità
+        Label description = new Label("Mostra gli annunci che richiedono competenze che possiedi.");
+        description.setStyleName("advert-search-compatibility-description");
+        compatibilityBox.add(description);
+
+        // Competenze effettivamente presenti nel catalogo
+        profileTagsPanel.setStyleName("advert-search-profile-tags");
+        profileTagsPanel.setVisible(false);
+        compatibilityBox.add(profileTagsPanel);
+
+        // Aggiorna l'interfaccia quando cambia la modalità
+        compatibleInput.addValueChangeHandler(event -> {
+            updateCompatibilityMode();
+        });
+
+        section.add(compatibilityBox);
+
+        return section;
+    }
+
+    private void updateProfileTags() {
+        profileTagsPanel.clear();
+
+        for (Tag tag : compatibleProfileTags) {
+            Label tagLabel = new Label(tag.getName());
+            tagLabel.setStyleName("advert-search-profile-tag");
+            profileTagsPanel.add(tagLabel);
+        }
+    }
+
+    /**
+     * Mostra o nasconde la selezione manuale in base alla modalità di compatibilità.
+     */
+    private void updateCompatibilityMode() {
+        boolean compatible = compatibleInput.isEnabled() && Boolean.TRUE.equals(compatibleInput.getValue());
+
+        requestedManualPanel.setVisible(!compatible);
+        profileTagsPanel.setVisible(compatible);
     }
 
     private static Button clearButton(String text, String accessibleName, Runnable action) {
@@ -139,6 +242,30 @@ public final class AdvertSearchPanel extends Composite {
         return section;
     }
 
+    private FlowPanel createTaughtSection() {
+        FlowPanel section = new FlowPanel();
+        section.setStyleName("advert-search-section");
+
+        FlowPanel heading = new FlowPanel();
+        heading.setStyleName("advert-search-section-heading");
+
+        Label label = new Label("Competenze insegnate");
+        label.setStyleName("advert-search-label");
+        heading.add(label);
+
+        Button clearButton = clearButton("Azzera", "Azzera competenze insegnate", () -> taughtPicker.setValue(null, true));
+
+        clearButton.addStyleName("advert-search-clear-text");
+        heading.add(clearButton);
+
+        section.add(heading);
+
+        taughtPicker.addStyleName("advert-search-tag-picker");
+        section.add(taughtPicker);
+
+        return section;
+    }
+
     /**
      * Popola le liste degli orari con intervalli di 5 minuti. L'inizio può essere 00:00, mentre la fine può essere
      * 24:00.
@@ -234,7 +361,87 @@ public final class AdvertSearchPanel extends Composite {
         timeError.setVisible(false);
     }
 
-    // GETTER UTILIZZATI DALL'INTEGRAZIONE SUCCESSIVA
+    /**
+     * Mostra il caricamento del catalogo.
+     */
+    public void showCatalogLoading() {
+        catalogMessage.setText("Caricamento competenze...");
+        catalogMessage.setVisible(true);
+    }
+
+    /**
+     * Gestisce un errore nel caricamento del catalogo.
+     */
+    public void showCatalogError() {
+        catalogMessage.setText("Impossibile caricare le competenze.");
+        catalogMessage.setVisible(true);
+
+        // Nessun tag può essere selezionato senza catalogo.
+        taughtPicker.setOptions(null);
+        requestedPicker.setOptions(null);
+
+        compatibleProfileTags.clear();
+        compatibleInput.setValue(false);
+        compatibleInput.setEnabled(false);
+
+        updateCompatibilityMode();
+    }
+
+    /**
+     * Carica le competenze del catalogo nei due selettori e individua quelle presenti nel profilo dell'utente.
+     */
+    public void setCatalog(List<Tag> catalog) {
+        List<Tag> options = catalog == null ? new ArrayList<>() : new ArrayList<>(catalog);
+
+        taughtPicker.setOptions(options);
+        requestedPicker.setOptions(options);
+
+        compatibleProfileTags.clear();
+
+        for (Tag catalogTag : options) {
+            if (catalogTag == null || catalogTag.getName() == null) {
+                continue;
+            }
+
+            String catalogKey = TagValidator.key(catalogTag.getName());
+
+            for (Tag profileTag : profileTags) {
+                if (catalogKey.equals(TagValidator.key(profileTag.getName()))) {
+                    compatibleProfileTags.add(catalogTag);
+                    break;
+                }
+            }
+        }
+
+        boolean available = !compatibleProfileTags.isEmpty();
+
+        compatibleInput.setEnabled(available);
+
+        if (!available) {
+            compatibleInput.setValue(false);
+        }
+        updateProfileTags();
+        updateCompatibilityMode();
+        catalogMessage.setText(catalog == null || catalog.isEmpty() ? "Nessuna competenza disponibile" : "");
+    }
+
+    /**
+     * Restituisce le controprestazioni effettive da utilizzare per filtrare gli annunci.
+     */
+    public List<Tag> getEffectiveRequestedTags() {
+        if (Boolean.TRUE.equals(compatibleInput.getValue()) && compatibleInput.isEnabled()) {
+            return new ArrayList<>(compatibleProfileTags);
+        }
+
+        return requestedPicker.getValue();
+    }
+
+    /**
+     * Restituisce le competenze insegnate selezionate.
+     */
+    public List<Tag> getTaughtTags() {
+        return taughtPicker.getValue();
+    }
 
     public String getTitleQuery() {
         return titleInput.getText().trim();
@@ -263,14 +470,31 @@ public final class AdvertSearchPanel extends Composite {
     }
 
     /**
+     * Costruisce i criteri di ricerca usando i valori attualmente selezionati.
+     */
+    public AdvertSearchCriteria getCriteria() {
+        if (!isValid()) {
+            throw new IllegalStateException("La fascia oraria non è valida");
+        }
+
+        return new AdvertSearchCriteria(getTitleQuery(), getTaughtTags(), getEffectiveRequestedTags(), getDay(), getStartMinute(), getEndMinute());
+    }
+
+    /**
      * Azzera tutti i criteri di ricerca.
      */
     public void clear() {
         titleInput.setText("");
         dayInput.setSelectedIndex(0);
+
         startTimeInput.setSelectedIndex(0);
         endTimeInput.setSelectedIndex(0);
-
         clearTimeError();
+
+        taughtPicker.setValue(null, true);
+        requestedPicker.setValue(null, true);
+
+        compatibleInput.setValue(false);
+        updateCompatibilityMode();
     }
 }

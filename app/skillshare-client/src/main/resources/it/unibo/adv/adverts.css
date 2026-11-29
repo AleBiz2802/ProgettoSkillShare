@@ -292,3 +292,94 @@
 		min-height: 36px;
 	}
 }
+
+/* Filtri per competenze */
+
+.advert-search-tag-picker {
+	max-height: 180px;
+	overflow-y: auto;
+	margin-top: 8px;
+}
+
+/* Riquadro compatibilità con il profilo */
+
+.advert-search-compatibility-box {
+	margin-top: 12px;
+	padding: 12px;
+	border: 1px solid #dce5f0;
+	border-radius: 12px;
+	background: #f7faff;
+}
+
+/* Checkbox visualizzata come interruttore */
+
+.advert-search-compatible {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	font-size: 12px;
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.advert-search-compatible input {
+	appearance: none;
+	-webkit-appearance: none;
+	width: 32px;
+	height: 18px;
+	flex-shrink: 0;
+	margin: 0;
+	border-radius: 20px;
+	background: #cbd5e1;
+	cursor: pointer;
+	position: relative;
+	transition: background 0.2s ease;
+}
+
+.advert-search-compatible input::before {
+	content: "";
+	position: absolute;
+	top: 2px;
+	left: 2px;
+	width: 14px;
+	height: 14px;
+	background: white;
+	border-radius: 50%;
+	transition: transform 0.2s ease;
+}
+
+.advert-search-compatible input:checked {
+	background: #2563eb;
+}
+
+.advert-search-compatible input:checked::before {
+	transform: translateX(14px);
+}
+
+.advert-search-compatible input:focus-visible {
+	outline: 2px solid #2563eb;
+	outline-offset: 3px;
+}
+
+.advert-search-compatible input:disabled {
+	opacity: 0.5;
+	cursor: not-allowed;
+}
+
+/* Descrizione della modalità */
+
+.advert-search-compatibility-description {
+	margin-top: 8px;
+	font-size: 11px;
+	line-height: 1.5;
+	color: #64748b;
+}
+
+/* Etichette delle competenze */
+
+.advert-search-profile-tags {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	margin-top: 12px;
+}
