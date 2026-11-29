@@ -62,27 +62,57 @@ public class AdvertsGUI implements Page {
         FlowPanel page = new FlowPanel();
         page.setStyleName("adverts-page");
 
+        // Intestazione della pagina
         FlowPanel header = new FlowPanel();
         header.setStyleName("adverts-header");
+
         Label title = new Label("Annunci");
         title.setStyleName("adverts-title");
         header.add(title);
+
         Button homeButton = new Button("Torna alla home");
         homeButton.setStyleName("btn");
         homeButton.addClickHandler(event -> App.navigate(Route.HOME));
         header.add(homeButton);
+
         page.add(header);
+
+        // Contenitore con due colonne
+        FlowPanel layout = new FlowPanel();
+        layout.setStyleName("adverts-layout");
+
+        // Colonna sinistra: ricerca e filtri
+        FlowPanel sidebar = new FlowPanel();
+        sidebar.setStyleName("adverts-sidebar");
+
+        AdvertSearchPanel searchPanel = new AdvertSearchPanel();
+        sidebar.add(searchPanel);
+
+        layout.add(sidebar);
+
+        // Colonna destra: elenco annunci
+        FlowPanel content = new FlowPanel();
+        content.setStyleName("adverts-content");
 
         messageLabel.setStyleName("adverts-message");
         messageLabel.setText("Caricamento annunci...");
-        page.add(messageLabel);
+        content.add(messageLabel);
+
         emptyWarning.setVisible(false);
-        page.add(emptyWarning);
+        content.add(emptyWarning);
+
         loadError.setVisible(false);
-        page.add(loadError);
+        content.add(loadError);
+
         advertsList.setStyleName("adverts-list");
-        page.add(advertsList);
+        content.add(advertsList);
+
+        layout.add(content);
+        page.add(layout);
+
         RootPanel.get().add(page);
+
+        // Il caricamento degli annunci rimane invariato
         loadAdverts();
     }
 
