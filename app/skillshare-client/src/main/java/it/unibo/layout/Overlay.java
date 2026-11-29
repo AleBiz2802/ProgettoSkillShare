@@ -3,7 +3,7 @@ package it.unibo.layout;
 import com.google.gwt.dom.client.Element;
 import com.google.gwt.dom.client.StyleInjector;
 import com.google.gwt.user.client.ui.*;
-import it.unibo.notice.ActionLink;
+import it.unibo.control.ActionLink;
 
 /**
  * Riquadro di overlay che mostra un contenuto qualsiasi sopra la pagina, con una barra delle azioni sotto il

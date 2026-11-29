@@ -6,6 +6,7 @@ import com.google.gwt.user.client.Timer;
 import com.google.gwt.user.client.Window;
 import com.google.gwt.user.client.ui.FlowPanel;
 import com.google.gwt.user.client.ui.Widget;
+import it.unibo.control.ActionLink;
 
 /**
  * Riquadro con un messaggio e, se serve, un'azione (es un link)
