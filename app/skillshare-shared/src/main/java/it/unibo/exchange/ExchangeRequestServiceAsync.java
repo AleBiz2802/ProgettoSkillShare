@@ -1,9 +1,13 @@
 package it.unibo.exchange;
 
+import java.util.List;
+
 import com.google.gwt.user.client.rpc.AsyncCallback;
 import it.unibo.adv.TimeSlot;
 
 import java.util.List;
+
+import it.unibo.adv.TimeSlot;
 
 /** Interfaccia asincrona del servizio RPC per le richieste di scambio. */
 public interface ExchangeRequestServiceAsync {

@@ -23,6 +23,7 @@ public class HomeGUI implements Page{
 		myAdvsButton.setStyleName("btn");
 		myAdvsButton.addStyleName("btn-primary");
 		myAdvsButton.setVisible(false);
+
 		myAdvsButton.addClickHandler(event -> App.navigate(Route.MY_ADVS));
 
 		Button advertsButton = new Button("Pagina degli annunci");
@@ -44,8 +45,8 @@ public class HomeGUI implements Page{
 		mainPanel.add(resultMessage);
 		mainPanel.add(logoutButton);
 		mainPanel.add(profilePhoto);
-		mainPanel.add(myAdvsButton);
 		mainPanel.add(advertsButton);
+		mainPanel.add(myAdvsButton);
 
 		RootPanel.get().add(mainPanel);
 

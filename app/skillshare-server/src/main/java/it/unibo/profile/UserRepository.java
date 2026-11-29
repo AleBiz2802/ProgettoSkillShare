@@ -167,10 +167,20 @@ public class UserRepository implements AuthenticationInterface{
 		users().put(normalizeEmail(email), rawUser);
 	}
 
-	/** {@inheritDoc} */
-	@Override
-	public User findByUsername(String username) {
-		return users().get(username).getProfile();
-		
-	}
+    @Override
+    public User findByUsername(String username) {
+        if (username == null) {
+            return null;
+        }
+        String name = username.trim();
+        for (StoredUser u : users().values()) {
+            if (u == null || u.getProfile() == null || u.getProfile().getUsername() == null) {
+                continue;
+            }
+            if (u.getProfile().getUsername().trim().equalsIgnoreCase(name)) {
+                return u.getProfile();
+            }
+        }
+        return null;
+    }
 }

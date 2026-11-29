@@ -18,7 +18,7 @@ import java.util.function.Consumer;
  * @implNote I dettagli si costruiscono alla prima apertura; l'azione si ricrea a ogni apertura, così verifica sempre
  * lo stato aggiornato delle richieste dell'utente.
  */
-class ExpandableAdvertCard extends AdvertCard {
+public class ExpandableAdvertCard extends AdvertCard {
     private static final String SHOW_TEXT = "Mostra dettagli";
     private static final String HIDE_TEXT = "Nascondi dettagli";
 
@@ -35,7 +35,7 @@ class ExpandableAdvertCard extends AdvertCard {
      * @param advert   l'annuncio da mostrare
      * @param onOpened chiamato con questa scheda quando l'utente ne apre i dettagli, per chiudere quelli delle altre
      */
-    ExpandableAdvertCard(User user, Advert advert, Consumer<ExpandableAdvertCard> onOpened) {
+    public ExpandableAdvertCard(User user, Advert advert, Consumer<ExpandableAdvertCard> onOpened) {
         super(advert, true);
         this.user = user;
         this.advert = advert;
@@ -57,7 +57,7 @@ class ExpandableAdvertCard extends AdvertCard {
      * Apre o chiude i dettagli.
      * @param open {@code true} per aprirli
      */
-    void setOpen(boolean open) {
+    public void setOpen(boolean open) {
         if (this.open == open) {
             return;
         }

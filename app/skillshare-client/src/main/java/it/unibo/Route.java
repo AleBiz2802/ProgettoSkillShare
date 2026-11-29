@@ -5,6 +5,7 @@ import it.unibo.adv.AdvertsGUI;
 import it.unibo.adv.ModifyAdvGUI;
 import it.unibo.adv.MyAdvsGUI;
 import it.unibo.adv.NewAdvGUI;
+import it.unibo.author.AuthorGUI;
 import it.unibo.exchange.ExchangeRequestGUI;
 import it.unibo.profile.HomeGUI;
 import it.unibo.profile.LogInGUI;
@@ -36,6 +37,7 @@ public enum Route {
     MY_ADVS(MyAdvsGUI::new),
     ADVERTS(AdvertsGUI::new),
     EXCHANGE_REQUEST(ExchangeRequestGUI::new),
+    VIEW_AUTHOR(AuthorGUI::new),
     VIEW_PROFILE(ProfileGUI::new);
 
     private static final String SEPARATOR = "/";

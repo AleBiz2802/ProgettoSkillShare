@@ -1,5 +1,7 @@
 package it.unibo.exchange;
 
+import java.util.List;
+
 import com.google.gwt.user.client.rpc.RemoteService;
 import com.google.gwt.user.client.rpc.RemoteServiceRelativePath;
 import it.unibo.adv.TimeSlot;
