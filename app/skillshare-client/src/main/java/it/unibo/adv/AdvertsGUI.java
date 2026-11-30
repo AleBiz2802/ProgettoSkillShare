@@ -9,7 +9,6 @@ import com.google.gwt.user.client.ui.FlowPanel;
 import com.google.gwt.user.client.ui.Label;
 import it.unibo.App;
 import it.unibo.Page;
-import it.unibo.Route;
 import it.unibo.notice.ErrorBox;
 import it.unibo.notice.WarningBox;
 import it.unibo.profile.User;
@@ -80,11 +79,6 @@ public class AdvertsGUI implements Page {
         Label title = new Label("Annunci");
         title.setStyleName("adverts-title");
         header.add(title);
-
-        Button homeButton = new Button("Torna alla home");
-        homeButton.setStyleName("btn");
-        homeButton.addClickHandler(event -> App.navigate(Route.HOME));
-        header.add(homeButton);
         page.add(header);
 
         // Contenitore con due colonne

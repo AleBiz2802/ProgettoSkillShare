@@ -13,24 +13,29 @@ import it.unibo.control.ActionLink;
  * {@link #addAction(String, Runnable)} permette di aggiungere delle <i>azioni</i> .
  * </p>
  * <p>
- * Il riquadro può essere chiuso con {@link #hide()}, con un clic su un'azione o, se mostrato con
- * {@link #showBelow(Widget)} o {@link #showBelowAtRightEdge(Widget)}, con un clic fuori.
+ * L'overlay può essere chiuso con {@link #hide()}, con un clic su un'azione o, se mostrato con
+ * {@link #showBelow(Widget)}, {@link #showBelowAtRightEdge(Widget)} o
+ * {@link #showBelowAtLeftEdge(Widget, Widget, Widget)}, con un clic fuori.
  * <br> Il riquadro si mostra in uno
- * di tre modi:
+ * di quattro modi:
  * </p>
  * <ul>
  *     <li> {@link #showCentered()}: al centro della finestra, modale e con il glass; non si chiude con un clic fuori; </li>
  *     <li> {@link #showBelow(Widget)}: sotto un widget, senza glass; si chiude con un clic fuori; </li>
  *     <li> {@link #showBelowAtRightEdge(Widget)}: sotto un widget e attaccato al bordo destro della pagina, senza
- *     glass; si chiude con un clic fuori. </li>
+ *     glass; si chiude con un clic fuori; </li>
+ *     <li> {@link #showBelowAtLeftEdge(Widget, Widget, Widget)}: attaccato al bordo sinistro della pagina e al bordo inferiore
+ *     di un widget (l'intestazione), senza glass; si chiude con un clic fuori. </li>
  * </ul>
- * @implNote Il riquadro contiene un {@link PopupPanel}, agganciato a {@code RootPanel}: quando {@code App} svuota
- * {@code RootPanel} per cambiare pagina, il riquadro aperto viene chiuso.
- * @implSpec Le presentazioni si possono alternare sullo stesso riquadro, anche se è già aperto: ognuna parte da uno
+ * @implNote L'overlay contiene un {@link PopupPanel}, agganciato a {@code RootPanel}: quando {@code App} svuota
+ * {@code RootPanel} per cambiare pagina, l'overlay aperto viene chiuso.
+ * @implSpec Le presentazioni si possono alternare sullo stesso overlay, anche se è già aperto: ognuna parte da uno
  * stato neutro, senza stile, posizione o glass lasciati dalla precedente.
  */
 public class Overlay {
     private static final String RIGHT_EDGE_STYLE = "overlay-right-edge";
+    private static final String LEFT_EDGE_STYLE = "overlay-left-edge";
+    private static final String MIN_WIDTH_PROPERTY = "minWidth";
 
     static {
         StyleInjector.inject(LayoutResources.INSTANCE.overlayCss().getText());
@@ -45,8 +50,8 @@ public class Overlay {
     private Element anchorPartner;
 
     /**
-     * Crea il riquadro, chiuso.
-     * @param content il contenuto del riquadro
+     * Crea il riquadro di overlay, chiuso.
+     * @param content il contenuto dell'overlay
      */
     public Overlay(IsWidget content) {
         actions.setStyleName("overlay-actions");
@@ -65,7 +70,7 @@ public class Overlay {
     /**
      * Aggiunge un'azione alla <i>barra delle azioni</i>.
      * @param text   il testo dell'azione
-     * @param action l'azione eseguita al clic, dopo la chiusura del riquadro
+     * @param action l'azione eseguita al clic, dopo la chiusura dell'overlay
      * @return il <i>componente fisico dell'azione</i>
      * @implSpec {@link UIObject} permette di ridefinire lo stile del <i>componente fisico dell'azione</i>
      */
@@ -80,7 +85,7 @@ public class Overlay {
     }
 
     /**
-     * Mostra il riquadro al centro della finestra, modale e con il glass: si chiude solo con {@link #hide()} o con
+     * Mostra l'overlay al centro della finestra, modale e con il glass: si chiude solo con {@link #hide()} o con
      * un'azione.
      */
     public void showCentered() {
@@ -92,9 +97,9 @@ public class Overlay {
     }
 
     /**
-     * Mostra il riquadro sotto un widget (asse y), senza glass: si chiude con un clic fuori, con {@link #hide()} o con
+     * Mostra l'overlay sotto un widget (asse y), senza glass: si chiude con un clic fuori, con {@link #hide()} o con
      * un'azione.
-     * @param anchor il widget sotto cui si apre il riquadro
+     * @param anchor il widget sotto cui si apre il l'overlay
      */
     public void showBelow(Widget anchor) {
         reset();
@@ -103,12 +108,9 @@ public class Overlay {
     }
 
     /**
-     * Mostra il riquadro sotto un widget (asse y) e attaccato al bordo destro della pagina, senza glass: si chiude con
+     * Mostra l' overlay sotto un widget (asse y) e attaccato al bordo destro della pagina, senza glass: si chiude con
      * un clic fuori, con {@link #hide()} o con un'azione.
-     * @param anchor il widget sotto cui si apre il riquadro
-     * @implNote Il bordo destro lo fissa lo stile {@code overlay-right-edge} ({@code right: 0}), non una posizione
-     * calcolata: il riquadro resta attaccato anche se la finestra cambia dimensione. Lo stesso stile fissa la larghezza
-     * massima in base alla larghezza della finestra (vedi {@code overlay.css}).
+     * @param anchor il widget sotto cui si apre l' overlay
      */
     public void showBelowAtRightEdge(Widget anchor) {
         reset();
@@ -121,15 +123,41 @@ public class Overlay {
     }
 
     /**
-     * Porta il riquadro allo stato neutro, prima di una nuova presentazione.
+     * Mostra l' overlay attaccato al bordo sinistro della pagina e al bordo inferiore di un widget, senza glass
+     * <p> l' overlay ha la larghezza del suo contenuto, ma arriva almeno fino al bordo destro di {@code reach} </p>
+     * @param anchor il widget che apre l' overlay
+     * @param edge   il widget sotto cui si attacca l' overlay
+     * @param reach  il widget fino al cui bordo destro arriva almeno l' overlay (es il logo nell'header con la Shell)
+     */
+    public void showBelowAtLeftEdge(Widget anchor, Widget edge, Widget reach) {
+        reset();
+        popup.addStyleName(LEFT_EDGE_STYLE);
+        prepareBelow(anchor);
+        popup.setPopupPositionAndShow((width, height) -> {
+            popup.setPopupPosition(0, edge.getAbsoluteTop() + edge.getOffsetHeight());
+            popup.getElement()
+                    .getStyle()
+                    .setProperty(MIN_WIDTH_PROPERTY, reach.getAbsoluteLeft() + reach.getOffsetWidth(), Style.Unit.PX);
+        });
+    }
+
+    /** @param style il nome dello stile da aggiungere all'overlay */
+    public void addStyleName(String style) {
+        popup.addStyleName(style);
+    }
+
+    /**
+     * Porta l'overlay allo stato neutro, prima di una nuova presentazione.
      * @implNote Se è già aperto lo chiude
      */
     private void reset() {
         popup.hide();
         popup.removeStyleName(RIGHT_EDGE_STYLE);
+        popup.removeStyleName(LEFT_EDGE_STYLE);
         Style style = popup.getElement().getStyle();
         style.clearLeft();
         style.clearTop();
+        style.clearProperty(MIN_WIDTH_PROPERTY);
     }
 
     /** Imposta la presentazione sotto un widget: senza glass, non modale, chiuso da un clic fuori (non sul widget). */
@@ -146,12 +174,12 @@ public class Overlay {
         popup.setGlassEnabled(false);
     }
 
-    /** @return {@code true} se il riquadro è aperto */
+    /** @return {@code true} se l'overlay è aperto */
     public boolean isShowing() {
         return popup.isShowing();
     }
 
-    /** Chiude il riquadro; non fa nulla se è già chiuso. */
+    /** Chiude l'overlay; non fa nulla se è già chiuso. */
     public void hide() {
         popup.hide();
     }

@@ -3,17 +3,35 @@
 .app-shell-body {
 	margin: 0;
 }
+/* Altezza fissa dell'intestazione: serve alle pagine che devono sapere quanta altezza resta sotto di essa (vedi i filtri in adverts.css) */
+:root {
+	--app-shell-header-height: 4.5rem;
+}
+.app-shell {
+	display: flex;
+	flex-direction: column;
+	height: 100vh;
+	height: 100dvh;
+}
+.app-shell-content {
+	flex: 1 1 auto;
+	min-height: 0;
+	overflow-y: auto;
+}
 .app-shell-header {
+	flex: none;
+	box-sizing: border-box;
+	height: var(--app-shell-header-height);
 	display: flex;
 	align-items: center;
 	gap: var(--space-gutter);
 	padding: 1rem var(--space-gutter);
-	border-bottom: 1px solid var(--color-grid);
-	background: var(--color-surface);
+	background: var(--color-dark-green);
+	color: var(--color-on-primary);
 }
 .app-shell-logo {
 	flex: none;
-	color: var(--color-dark-green);
+	color: var(--color-on-primary);
 	font-size: 1.7em;
 	font-weight: bold;
 	white-space: nowrap;
@@ -22,12 +40,75 @@
 	display: flex;
 	flex: 1 1 auto;
 	align-items: center;
-	justify-content: center;
+	justify-content: space-evenly;
+	max-width: min(48rem, calc(var(--menu-items-counter) * 16rem));
+	margin-inline: auto; /* area delle voci centrata tra logo e utente */
 	gap: 1rem;
+	font-size: 1.15em;
+	font-weight: bold;
+}
+/* Logo e voci stanno su sfondo scuro: testo chiaro, verde chiaro al passaggio del mouse (senza sottolineatura) e al focus */
+.app-shell-logo.link,
+.app-shell-menu .link,
+.app-shell-menu-list .link {
+	color: var(--color-on-primary);
+}
+.app-shell-logo.link:hover,
+.app-shell-menu .link:hover,
+.app-shell-menu-list .link:hover {
+	color: var(--color-light-green);
+	text-decoration: none;
+}
+.app-shell-logo.link:focus-visible,
+.app-shell-menu .link:focus-visible,
+.app-shell-menu-list .link:focus-visible,
+.app-shell-header .app-shell-user:focus-visible {
+	outline-color: var(--color-light-green);
 }
 .app-shell-user {
 	flex: 0 1 auto;
 	min-width: 0;
+}
+.app-shell-hamburger {
+	display: none;
+	flex: none;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: inherit;
+	cursor: pointer;
+}
+.app-shell-hamburger svg {
+	display: block;
+	width: 1.75rem;
+	height: 1.75rem;
+}
+.app-shell-hamburger:hover {
+	color: var(--color-light-green);
+}
+.app-shell-hamburger:focus-visible {
+	border-radius: 0.25rem;
+	outline: var(--outline-px) solid var(--color-light-green);
+	outline-offset: var(--outline-px);
+}
+/*
+Riquadro del menù: come l'intestazione (sfondo e testo), con i margini laterali dell'intestazione perché le voci stiano sotto il pulsante.
+Il doppio nome di classe serve a prevalere sullo stile del riquadro (overlay.css), che viene iniettato dopo.
+*/
+.overlay.app-shell-menu-overlay {
+	background: var(--color-dark-green);
+	color: var(--color-on-primary);
+}
+.overlay.app-shell-menu-overlay .overlay-box {
+	padding: 1.25rem var(--space-gutter);
+}
+/* Voci nel riquadro del menù, una sotto l'altra */
+.app-shell-menu-list {
+	display: flex;
+	flex-direction: column;
+	gap: 1.25rem;
+	font-size: 1.25em;
+	font-weight: bold;
 }
 /* Azioni del riquadro del profilo: "Modifica profilo" a sinistra della barra, "Logout" a destra e in rosso (anche al passaggio del mouse) */
 .app-shell-profile-edit {
@@ -36,4 +117,39 @@
 .app-shell-profile-logout.link,
 .app-shell-profile-logout.link:hover {
 	color: var(--color-alert);
+}
+@media (max-width: 56rem) {
+	.app-shell-hamburger {
+		display: flex;
+	}
+	.app-shell-menu {
+		display: none;
+	}
+	.app-shell-user {
+		margin-left: auto;
+	}
+}
+@media (max-width: 40rem) {
+	:root {
+		--app-shell-header-height: 4rem;
+	}
+	.app-shell-header {
+		gap: 0.75rem;
+		padding: 0.75rem 1rem;
+	}
+	.overlay.app-shell-menu-overlay .overlay-box {
+		padding-inline: 1rem;
+	}
+	.app-shell-logo {
+		flex: 0 1 auto;
+		min-width: 0;
+		overflow: hidden;
+		font-size: 1.2em;
+		text-overflow: ellipsis;
+	}
+}
+@media (max-width: 30rem) {
+	.app-shell-header .user-badge-name {
+		display: none;
+	}
 }

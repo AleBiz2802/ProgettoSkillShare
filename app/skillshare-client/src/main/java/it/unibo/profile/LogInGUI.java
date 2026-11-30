@@ -25,7 +25,7 @@ public class LogInGUI implements Page{
 	 * Decide a quale pagina va l'utente secondo lo stato del suo primo accesso
 	 * <p>
 	 * Il metodo si occupa a redirigere l'utente alla pagina della personalizzazione se e' suo primo accesso.
-	 * Altrimenti l'utente vede direttamente il homepage
+	 * Altrimenti l'utente vede direttamente la <i>Pagina degli annunci</i>
 	 * </p>
 	 */
 	private void redirectUser(User user){
@@ -46,7 +46,7 @@ public class LogInGUI implements Page{
 				}
 			});
 
-		} else App.navigate(Route.HOME);
+		} else App.navigate(Route.ADVERTS);
 	}
 
 	@Override

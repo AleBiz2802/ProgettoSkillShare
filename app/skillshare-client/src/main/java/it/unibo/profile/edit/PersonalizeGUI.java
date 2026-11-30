@@ -1,56 +1,40 @@
 package it.unibo.profile.edit;
 
-import com.google.gwt.core.client.GWT;
-import com.google.gwt.user.client.rpc.AsyncCallback;
 import com.google.gwt.user.client.ui.AcceptsOneWidget;
-import com.google.gwt.user.client.ui.FlowPanel;
-import com.google.gwt.user.client.ui.Label;
 import it.unibo.App;
 import it.unibo.Page;
 import it.unibo.Route;
-import it.unibo.profile.AuthService;
-import it.unibo.profile.AuthServiceAsync;
+import it.unibo.adv.AdvertsGUI;
+import it.unibo.layout.Overlay;
 import it.unibo.profile.User;
 
 /**
- * Gestisce la pagina di personalizzazione iniziale del profilo
+ * Gestisce l'onboarding di primo accesso: la personalizzazione iniziale del profilo.
  * <p>
- * Recupera l'utente autenticato e visualizza il ProfileForm. <br> La gestione dei campi e il salvataggio sono
- * delegati a {@link ProfileForm}.
+ * Nel contenitore mostra la <i>Pagina degli annunci</i>; sopra di essa apre un {@link Overlay} centrato e modale con il
+ * {@link ProfileForm} dell'utente ricevuto dalla rotta. La gestione dei campi e il salvataggio sono delegati a
+ * {@link ProfileForm}.
+ * </p>
+ * <p>
+ * "Salta" e la conferma riuscita portano alla <i>Pagina degli annunci</i>, che chiude il riquadro. Con modifiche non
+ * salvate "Salta" chiede la conferma di abbandono: se l'utente annulla, il riquadro resta con i valori inseriti.
  * </p>
  */
 public class PersonalizeGUI implements Page {
+    private final User user;
+
+    /**
+     * Costruisce la schermata.
+     * @param user utente autenticato, di cui si personalizza il profilo
+     */
+    public PersonalizeGUI(User user) {
+        this.user = user;
+    }
 
     @Override
     public void show(AcceptsOneWidget container) {
-        Label resultMessage = new Label();
-
-        //Pannello principale della pagina
-        FlowPanel mainPanel = new FlowPanel();
-        mainPanel.add(resultMessage);
-        container.setWidget(mainPanel);
-
-        AuthServiceAsync authService = GWT.create(AuthService.class);
-        authService.currentUser(new AsyncCallback<>() {
-
-            @Override
-            public void onSuccess(User user) {
-                ProfileForm profileForm = new ProfileForm(
-                        user,
-                        "Personalizza il profilo",
-                        "Aggiungi una biografia, una foto e i tuoi tag",
-                        "Salta",
-                        () -> App.navigate(Route.HOME),
-                        () -> App.navigate(Route.VIEW_PROFILE)
-                );
-                mainPanel.clear();
-                mainPanel.add(profileForm);
-            }
-
-            @Override
-            public void onFailure(Throwable caught) {
-                resultMessage.setText("Il form non si e' riuscito a caricarsi");
-            }
-        });
+        new AdvertsGUI(user).show(container);
+        ProfileForm profileForm = new ProfileForm(user, "Personalizza il profilo", "Aggiungi una biografia, una foto e i tuoi tag", "Salta", () -> App.navigate(Route.ADVERTS), () -> App.navigate(Route.ADVERTS));
+        new Overlay(profileForm).showCentered();
     }
 }

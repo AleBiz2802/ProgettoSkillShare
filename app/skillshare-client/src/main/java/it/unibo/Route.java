@@ -7,9 +7,7 @@ import it.unibo.adv.MyAdvsGUI;
 import it.unibo.adv.NewAdvGUI;
 import it.unibo.author.AuthorGUI;
 import it.unibo.exchange.ExchangeRequestGUI;
-import it.unibo.profile.HomeGUI;
 import it.unibo.profile.LogInGUI;
-import it.unibo.profile.ProfileGUI;
 import it.unibo.profile.RegistrationGui;
 import it.unibo.profile.User;
 import it.unibo.profile.edit.ModifyProfileGUI;
@@ -27,19 +25,18 @@ import java.util.function.Function;
  * {@code modify-adv/<ID annuncio>}): la pagina lo riceve come secondo argomento del costruttore.</p>
  */
 public enum Route {
-    HOME(user -> new HomeGUI()),
     LOGIN(user -> new LogInGUI(), false),
     REGISTER(user -> new RegistrationGui(), false),
-    PERSONALIZE(user -> new PersonalizeGUI()),
+    PERSONALIZE(PersonalizeGUI::new),
     MODIFY_PROFILE(ModifyProfileGUI::new),
     NEW_ADV(NewAdvGUI::new),
     MODIFY_ADV(ModifyAdvGUI::new),
     MY_ADVS(MyAdvsGUI::new),
     ADVERTS(AdvertsGUI::new),
     EXCHANGE_REQUEST(ExchangeRequestGUI::new),
-    VIEW_AUTHOR(AuthorGUI::new),
-    VIEW_PROFILE(ProfileGUI::new);
+    VIEW_AUTHOR(AuthorGUI::new);
 
+    public static final Route DEFAULT_ROUTE = ADVERTS;
     private static final String SEPARATOR = "/";
     @SuppressWarnings("GwtInconsistentSerializableClass")
     private final BiFunction<User,String,Page> factory;
@@ -68,10 +65,10 @@ public enum Route {
         this.requiresLogin = requiresLogin;
     }
 
-    /** Converte il token dell'URL nella rotta corrispondente: {@link #HOME} se non ne esiste una. */
+    /** Converte il token dell'URL nella rotta corrispondente: {@link #DEFAULT_ROUTE} se non ne esiste una. */
     public static Route fromToken(String token) {
         if (token == null || token.isEmpty()) {
-            return HOME;
+            return DEFAULT_ROUTE;
         }
         int separator = token.indexOf(SEPARATOR);
         String name = (separator < 0 ? token : token.substring(0, separator)).toUpperCase().replace('-', '_');
@@ -80,7 +77,7 @@ public enum Route {
                 return route;
             }
         }
-        return HOME;
+        return DEFAULT_ROUTE;
     }
 
     /** Decodifica il parametro del token: {@code null} se la codifica è malformata. */

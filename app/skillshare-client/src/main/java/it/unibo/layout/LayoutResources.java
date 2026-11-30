@@ -15,4 +15,11 @@ interface LayoutResources extends ClientBundle {
     /** @return gli stili del riquadro ({@link Overlay}) */
     @Source("overlay.css")
     TextResource overlayCss();
+
+    /**
+     * @return l'icona del pulsante del menù, in SVG: il colore è quello del testo ({@code currentColor}), la dimensione
+     * la fissa il CSS
+     */
+    @Source("hamburger.svg")
+    TextResource hamburgerIcon();
 }
