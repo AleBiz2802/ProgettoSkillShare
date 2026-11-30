@@ -1,7 +1,7 @@
 package it.unibo.adv;
 
 import com.google.gwt.user.client.ui.*;
-import it.unibo.skill.TagPicker;
+import it.unibo.skill.TagSection;
 import it.unibo.skill.Tag;
 import it.unibo.skill.TagValidator;
 
@@ -17,14 +17,16 @@ public final class AdvertSearchPanel extends Composite {
     private final ListBox endTimeInput = new ListBox();
 
     private final Label timeError = new Label();
-    private final TagPicker taughtPicker = new TagPicker();
-    private final TagPicker requestedPicker = new TagPicker();
+    private final TagSection taughtPicker = new TagSection(true, true);
+    private final TagSection requestedPicker = new TagSection(true, true);
     private final CheckBox compatibleInput = new CheckBox("Compatibili con il mio profilo");
     private final Label catalogMessage = new Label();
     private final FlowPanel requestedManualPanel = new FlowPanel();
+    private final Button requestedClearButton = clearButton("Azzera", "Azzera controprestazioni richieste", () -> requestedPicker.setValue(null, true));
     private final FlowPanel profileTagsPanel = new FlowPanel();
     private final List<Tag> profileTags = new ArrayList<>();
     private final List<Tag> compatibleProfileTags = new ArrayList<>();
+    private final FlowPanel header = new FlowPanel();
 
     public AdvertSearchPanel(List<Tag> userTags) {
         // Copia le competenze dell'utente autenticato
@@ -40,9 +42,13 @@ public final class AdvertSearchPanel extends Composite {
         FlowPanel panel = new FlowPanel();
         panel.setStyleName("advert-search-panel");
 
+        header.setStyleName("advert-search-header");
+
         Label heading = new Label("Ricerca annunci");
         heading.setStyleName("advert-search-heading");
-        panel.add(heading);
+        header.add(heading);
+
+        panel.add(header);
 
         // Controlli della #195
         panel.add(createTitleSection());
@@ -58,7 +64,14 @@ public final class AdvertSearchPanel extends Composite {
         catalogMessage.setText("Caricamento competenze...");
         panel.add(catalogMessage);
 
+        taughtPicker.setOnRemoveRequested(taughtPicker::remove);
+        requestedPicker.setOnRemoveRequested(requestedPicker::remove);
+
         initWidget(panel);
+    }
+
+    public void setSearchActions(FlowPanel searchActions) {
+        header.add(searchActions);
     }
 
     private FlowPanel createRequestedSection() {
@@ -74,8 +87,8 @@ public final class AdvertSearchPanel extends Composite {
 
         Button clearButton = clearButton("Azzera", "Azzera controprestazioni richieste", () -> requestedPicker.setValue(null, true));
 
-        clearButton.addStyleName("advert-search-clear-text");
-        heading.add(clearButton);
+        requestedClearButton.addStyleName("advert-search-clear-text");
+        heading.add(requestedClearButton);
 
         section.add(heading);
 
@@ -134,6 +147,7 @@ public final class AdvertSearchPanel extends Composite {
 
         requestedManualPanel.setVisible(!compatible);
         profileTagsPanel.setVisible(compatible);
+        requestedClearButton.setVisible(!compatible);
     }
 
     private static Button clearButton(String text, String accessibleName, Runnable action) {
@@ -376,9 +390,9 @@ public final class AdvertSearchPanel extends Composite {
         catalogMessage.setText("Impossibile caricare le competenze.");
         catalogMessage.setVisible(true);
 
-        // Nessun tag può essere selezionato senza catalogo.
-        taughtPicker.setOptions(null);
-        requestedPicker.setOptions(null);
+        /** Nessun tag può essere selezionato senza catalogo. */
+        taughtPicker.setCatalog(null);
+        requestedPicker.setCatalog(null);
 
         compatibleProfileTags.clear();
         compatibleInput.setValue(false);
@@ -393,8 +407,8 @@ public final class AdvertSearchPanel extends Composite {
     public void setCatalog(List<Tag> catalog) {
         List<Tag> options = catalog == null ? new ArrayList<>() : new ArrayList<>(catalog);
 
-        taughtPicker.setOptions(options);
-        requestedPicker.setOptions(options);
+        taughtPicker.setCatalog(options);
+        requestedPicker.setCatalog(options);
 
         compatibleProfileTags.clear();
 

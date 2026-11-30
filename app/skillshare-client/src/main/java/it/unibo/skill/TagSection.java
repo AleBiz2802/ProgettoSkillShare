@@ -31,6 +31,8 @@ public class TagSection extends TagField {
 
     private final TagServiceAsync tagService = GWT.create(TagService.class);
     private final boolean onlyExistingTags;
+    private final boolean localCatalogMode;
+    private final List<Tag> localCatalog = new ArrayList<>();
     private final List<Tag> tags = new ArrayList<>();
 
     private final SuggestBox.DefaultSuggestionDisplay suggestionDisplay = new SuggestBox.DefaultSuggestionDisplay();
@@ -55,10 +57,19 @@ public class TagSection extends TagField {
      *                         <br> {@code false} per ammettere anche nuovi tag
      */
     public TagSection(boolean onlyExistingTags) {
+        this(onlyExistingTags, false);
+    }
+
+    public TagSection(boolean onlyExistingTags, boolean localCatalogMode) {
         this.onlyExistingTags = onlyExistingTags;
+        this.localCatalogMode = localCatalogMode;
+
         input = new SuggestBox(new TagOracle(), new TextBox(), suggestionDisplay);
         // "Invio" non deve automaticamente confermare il primo suggerimento
         input.setAutoSelectEnabled(false);
+        if (localCatalogMode) {
+            input.getValueBox().getElement().setPropertyString("placeholder", "Cerca una competenza...");
+        }
         input.getValueBox().addKeyDownHandler(event -> {
             if (event.getNativeKeyCode() == KeyCodes.KEY_ENTER) {
                 confirm(input.getText());
@@ -96,21 +107,83 @@ public class TagSection extends TagField {
     }
 
     /**
+     * Imposta il catalogo disponibile nella modalità locale. Conserva soltanto i tag selezionati ancora presenti nel
+     * catalogo.
+     */
+    public void setCatalog(List<Tag> catalog) {
+        if (!localCatalogMode) {
+            throw new IllegalStateException("Il catalogo locale non è abilitato");
+        }
+
+        localCatalog.clear();
+
+        if (catalog != null) {
+            for (Tag tag : catalog) {
+                if (tag != null && tag.getName() != null && TagValidator.key(tag.getName()) != null) {
+
+                    if (TagValidator.findEquivalent(localCatalog, tag.getName()) == null) {
+                        localCatalog.add(tag);
+                    }
+                }
+            }
+        }
+
+        // Mantiene le selezioni soltanto se ancora presenti nel catalogo.
+        List<Tag> validTags = new ArrayList<>();
+
+        for (Tag selected : tags) {
+            Tag equivalent = TagValidator.findEquivalent(localCatalog, selected.getName());
+
+            if (equivalent != null && TagValidator.findEquivalent(validTags, equivalent.getName()) == null) {
+                validTags.add(equivalent);
+            }
+        }
+
+        setValue(validTags, false);
+    }
+
+    /**
      * Inserisce i tag nella sezione
-     * @param tags       i tag iniziali del modulo
+     * @param newTags i tag da impostare, oppure {@code null} per svuotare la sezione
      * @param fireEvents {@code true} per lanciare {@link ValueChangeEvent}
      */
     @Override
-    public void setValue(List<Tag> tags, boolean fireEvents) {
+    public void setValue(List<Tag> newTags, boolean fireEvents) {
         this.tags.clear();
-        if (tags != null) {
-            this.tags.addAll(tags);
+
+        if (newTags != null) {
+            for (Tag tag : newTags) {
+                if (tag == null || tag.getName() == null) {
+                    continue;
+                }
+
+                Tag accepted = tag;
+
+                if (localCatalogMode) {
+                    accepted = TagValidator.findEquivalent(localCatalog, tag.getName());
+
+                    if (accepted == null) {
+                        continue;
+                    }
+                }
+
+                // Evita duplicati nella modalità locale.
+                if (localCatalogMode && TagValidator.findEquivalent(this.tags, accepted.getName()) != null) {
+                    continue;
+                }
+
+                this.tags.add(accepted);
+            }
         }
+
         lastSuggestRequest++;
+
         input.setText("");
         suggestionDisplay.hideSuggestions();
         errorLabel.setText("");
+
         render();
+
         if (fireEvents) {
             fireValueChange();
         }
@@ -146,6 +219,20 @@ public class TagSection extends TagField {
             errorLabel.setText(DUPLICATE_ERROR);
             return;
         }
+
+        /** Nella modalità locale confermiamo il tag direttamente dal catalogo, senza effettuare richieste RPC. */
+        if (localCatalogMode) {
+            Tag existing = TagValidator.findEquivalent(localCatalog, name);
+
+            if (existing != null) {
+                add(existing);
+            } else {
+                errorLabel.setText(NOT_EXISTING_ERROR);
+            }
+
+            return;
+        }
+
         confirming = true;
         final int requestNavigationId = App.getNavigationRequest();
 
@@ -278,6 +365,28 @@ public class TagSection extends TagField {
 
         @Override
         public void requestSuggestions(Request request, Callback callback) {
+            if (localCatalogMode) {
+                String query = TagValidator.key(request.getQuery());
+                List<Suggestion> suggestions = new ArrayList<>();
+
+                if (query != null && !query.isEmpty()) {
+                    for (Tag tag : localCatalog) {
+                        String tagKey = TagValidator.key(tag.getName());
+
+                        if (tagKey.contains(query) && !isInSection(tag.getName())) {
+                            suggestions.add(new TagSuggestion(tag));
+                        }
+
+                        // Manteniamo il limite di nove suggerimenti.
+                        if (suggestions.size() >= 9) {
+                            break;
+                        }
+                    }
+                }
+
+                callback.onSuggestionsReady(request, new Response(suggestions));
+                return;
+            }
             int requestNumber = ++lastSuggestRequest;
             final int requestNavigationId = App.getNavigationRequest();
             tagService.suggest(request.getQuery(), getValue(), new AsyncCallback<>() {
