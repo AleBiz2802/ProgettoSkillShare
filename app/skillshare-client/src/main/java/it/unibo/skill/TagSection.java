@@ -29,7 +29,7 @@ public class TagSection extends TagField {
     private static final String DUPLICATE_ERROR = "Tag già presente";
     private static final String NOT_EXISTING_ERROR = "Scegli uno dei tag esistenti";
 
-    private final TagServiceAsync tagService = GWT.create(TagService.class);
+    private final TagSuggester suggester;
     private final boolean onlyExistingTags;
     private final List<Tag> tags = new ArrayList<>();
 
@@ -55,10 +55,20 @@ public class TagSection extends TagField {
      *                         <br> {@code false} per ammettere anche nuovi tag
      */
     public TagSection(boolean onlyExistingTags) {
+        this(onlyExistingTags, GWT.<TagServiceAsync>create(TagService.class)::suggest);
+    }
+
+    public TagSection(boolean onlyExistingTags, TagSuggester suggester) {
         this.onlyExistingTags = onlyExistingTags;
+        this.suggester = suggester;
+
         input = new SuggestBox(new TagOracle(), new TextBox(), suggestionDisplay);
+
+        // Da qui continua il codice già presente nel costruttore.
+
         // "Invio" non deve automaticamente confermare il primo suggerimento
         input.setAutoSelectEnabled(false);
+
         input.getValueBox().addKeyDownHandler(event -> {
             if (event.getNativeKeyCode() == KeyCodes.KEY_ENTER) {
                 confirm(input.getText());
@@ -79,6 +89,14 @@ public class TagSection extends TagField {
         initWidget(root);
     }
 
+    /**
+     * Imposta il testo suggerito nel campo di inserimento.
+     * @param placeholder testo da visualizzare quando il campo è vuoto
+     */
+    public void setPlaceholder(String placeholder) {
+        input.getValueBox().getElement().setPropertyString("placeholder", placeholder);
+    }
+
     public void setOnRemoveRequested(Consumer<Tag> handler) {
         this.onRemoveRequested = handler;
     }
@@ -96,21 +114,25 @@ public class TagSection extends TagField {
     }
 
     /**
-     * Inserisce i tag nella sezione
-     * @param tags       i tag iniziali del modulo
-     * @param fireEvents {@code true} per lanciare {@link ValueChangeEvent}
+     * Imposta i tag selezionati nella sezione.
+     * @param newTags    tag da impostare, oppure {@code null} per svuotare la sezione
+     * @param fireEvents {@code true} per notificare la modifica
      */
     @Override
-    public void setValue(List<Tag> tags, boolean fireEvents) {
-        this.tags.clear();
-        if (tags != null) {
-            this.tags.addAll(tags);
+    public void setValue(List<Tag> newTags, boolean fireEvents) {
+        tags.clear();
+
+        if (newTags != null) {
+            tags.addAll(newTags);
         }
+
         lastSuggestRequest++;
         input.setText("");
         suggestionDisplay.hideSuggestions();
         errorLabel.setText("");
+
         render();
+
         if (fireEvents) {
             fireValueChange();
         }
@@ -146,10 +168,11 @@ public class TagSection extends TagField {
             errorLabel.setText(DUPLICATE_ERROR);
             return;
         }
+
         confirming = true;
         final int requestNavigationId = App.getNavigationRequest();
 
-        tagService.suggest(name, getValue(), new AsyncCallback<>() {
+        suggester.suggest(name, getValue(), new AsyncCallback<>() {
             @Override
             public void onFailure(Throwable caught) {
                 if (requestNavigationId != App.getNavigationRequest()) {
@@ -278,9 +301,10 @@ public class TagSection extends TagField {
 
         @Override
         public void requestSuggestions(Request request, Callback callback) {
+
             int requestNumber = ++lastSuggestRequest;
             final int requestNavigationId = App.getNavigationRequest();
-            tagService.suggest(request.getQuery(), getValue(), new AsyncCallback<>() {
+            suggester.suggest(request.getQuery(), getValue(), new AsyncCallback<>() {
 
                 @Override
                 public void onFailure(Throwable caught) {
