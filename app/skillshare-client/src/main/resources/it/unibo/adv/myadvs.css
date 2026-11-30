@@ -101,3 +101,15 @@
 .delete-popup-confirm-btn:hover {
 	background-color: color-mix(in srgb, var(--color-alert), black 12%);
 }
+
+/* Pulsanti della scheda dei miei annunci */
+.my-advs-list .advert-card-actions {
+	display: flex;
+	align-items: center;
+	width: 100%;
+}
+
+/* Sposta Elimina sul lato destro */
+.my-advs-list .advert-card-actions .my-advs-delete-btn {
+	margin-left: auto;
+}
