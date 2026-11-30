@@ -69,9 +69,46 @@ public class App implements EntryPoint {
         return navigateToken(page.token());
     }
 
+    /**
+     * Naviga verso una pagina senza parametri e, una volta mostrata, esegue un'azione sulla cornice.
+     * @param afterShow azione da eseguire sulla cornice dopo aver mostrato la pagina;
+     * @return {@code false} se l'utente ha rifiutato di abbandonare un modulo con modifiche non salvate
+     * @implNote L'azione vale solo per questa navigazione: <br> se la pagina è già quella <i>corrente</i>, se l'utente
+     * <i>annulla</i> la conferma di abbandono o se la pagina non si mostra, viene scartata;
+     * @see #showPage(String, Consumer)
+     */
+    public static boolean navigate(Route page, Consumer<AppShell> afterShow) {
+        return navigateToken(page.token(), afterShow);
+    }
+
     /** Naviga verso una pagina con parametro */
     public static boolean navigate(Route page, String parameter) {
         return navigateToken(page.token(parameter));
+    }
+
+    /**
+     * Mostra di nuovo la pagina corrente, con i dati e l'utente aggiornati dal server.
+     * @see #navigate(Route, Consumer)
+     */
+    public static void refresh() {
+        leaveCurrentPage();
+        showPage(currentToken, null);
+    }
+
+    /**
+     * Chiude un modulo che sta in un riquadro, senza lasciare la pagina.
+     * <p>
+     * Se il modulo registrato ha modifiche non salvate chiede conferma dell'abbandono; se l'utente conferma, o non ci
+     * sono modifiche, avvisa il modulo e lo rimuove.
+     * </p>
+     * @return {@code false} se l'utente ha rifiutato di abbandonare il modulo, che resta aperto con i valori inseriti
+     */
+    public static boolean dismissForm() {
+        if (confirmLeavingForm()) {
+            return false;
+        }
+        leaveCurrentPage();
+        return true;
     }
 
     /**

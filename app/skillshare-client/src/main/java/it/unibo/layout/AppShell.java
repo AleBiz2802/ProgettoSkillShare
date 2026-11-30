@@ -85,6 +85,11 @@ public class AppShell extends Composite implements AcceptsOneWidget {
         initWidget(shell);
     }
 
+    /** @return l'utente autenticato mostrato nell'intestazione */
+    public User getUser() {
+        return user;
+    }
+
     /**
      * Aggiunge a {@code panel} un collegamento per ogni voce del menù, nell'ordine di {@link MenuItem}.
      * @param beforeNavigation azione eseguita al clic, prima di aprire la pagina

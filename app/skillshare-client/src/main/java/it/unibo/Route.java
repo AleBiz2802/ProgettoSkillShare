@@ -11,7 +11,6 @@ import it.unibo.profile.LogInGUI;
 import it.unibo.profile.RegistrationGui;
 import it.unibo.profile.User;
 import it.unibo.profile.edit.ModifyProfileGUI;
-import it.unibo.profile.edit.PersonalizeGUI;
 
 import java.util.function.BiFunction;
 import java.util.function.Function;
@@ -27,7 +26,6 @@ import java.util.function.Function;
 public enum Route {
     LOGIN(user -> new LogInGUI(), false),
     REGISTER(user -> new RegistrationGui(), false),
-    PERSONALIZE(PersonalizeGUI::new),
     MODIFY_PROFILE(ModifyProfileGUI::new),
     NEW_ADV(NewAdvGUI::new),
     MODIFY_ADV(ModifyAdvGUI::new),
