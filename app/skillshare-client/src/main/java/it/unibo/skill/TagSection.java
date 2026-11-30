@@ -291,6 +291,8 @@ public class TagSection extends TagField {
 
     /** Fornisce a {@link SuggestBox} i suggerimenti del catalog, escludendo i tag già presenti nella sezione. */
     private class TagOracle extends SuggestOracle {
+        /** {@code true} dopo un errore già segnalato: i successivi si scartano finché una risposta non riesce. */
+        private boolean failureReported;
 
         @Override
         public void requestSuggestions(Request request, Callback callback) {
@@ -300,21 +302,24 @@ public class TagSection extends TagField {
             suggester.suggest(request.getQuery(), getValue(), new AppCallback<>() {
 
                 /**
-                 * Oltre alla pagina lasciata, scarta le risposte a suggerimenti già superati da uno più recente:
-                 * se l'utente annulla la conferma di abbandono, una finestra per ogni risposta fallita la riaprirebbe.
+                 * Oltre alla pagina lasciata, scarta le risposte a suggerimenti già superati da uno più recente e,
+                 * dopo un errore già segnalato, quelle che falliscono di seguito: se l'utente annulla la conferma di
+                 * abbandono, una finestra per ogni risposta fallita la riaprirebbe a ogni carattere scritto.
                  */
                 @Override
                 protected boolean isOutdated() {
-                    return super.isOutdated() || requestNumber != lastSuggestRequest;
+                    return super.isOutdated() || requestNumber != lastSuggestRequest || failureReported;
                 }
 
                 @Override
                 protected void onError(Throwable caught) {
+                    failureReported = true;
                     errorLabel.setText(ErrorMessages.GENERIC_ERROR);
                 }
 
                 @Override
                 public void onSuccess(List<Tag> suggestedTags) {
+                    failureReported = false;
                     if (requestNavigationId != App.getNavigationRequest()) {
                         return;
                     }
