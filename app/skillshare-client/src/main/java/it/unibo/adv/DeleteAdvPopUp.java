@@ -1,11 +1,10 @@
 package it.unibo.adv;
 
-import com.google.gwt.user.client.rpc.AsyncCallback;
 import com.google.gwt.user.client.ui.Button;
 import com.google.gwt.user.client.ui.FlowPanel;
 import com.google.gwt.user.client.ui.Label;
 import com.google.gwt.user.client.ui.PopupPanel;
-import it.unibo.App;
+import it.unibo.AppCallback;
 import it.unibo.notice.ErrorMessages;
 
 public class DeleteAdvPopUp extends PopupPanel {
@@ -30,18 +29,14 @@ public class DeleteAdvPopUp extends PopupPanel {
 
         Button confirmBtn = new Button("Conferma");
         confirmBtn.setStyleName("delete-popup-confirm-btn");
-        confirmBtn.addClickHandler(event -> advService.removeAdvert(adv.getId(), new AsyncCallback<>() {
+        confirmBtn.addClickHandler(event -> advService.removeAdvert(adv.getId(), new AppCallback<>() {
             @Override
             public void onSuccess(Void result) {
                 hide();
                 if (onDeleted != null) onDeleted.run();
             }
             @Override
-            public void onFailure(Throwable caught) {
-                if (App.redirectIfSessionExpired(caught)) {
-                    hide();
-                    return;
-                }
+            protected void onError(Throwable caught) {
                 confirmBtn.setVisible(false);
                 cancelBtn.setText("Chiudi");
                 if (caught instanceof AdvException advException && advException.getErrors().contains(AdvError.ADVERT_NOT_AVAILABLE)) {

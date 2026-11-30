@@ -4,9 +4,9 @@ import com.google.gwt.core.client.GWT;
 import com.google.gwt.event.dom.client.ContextMenuEvent;
 import com.google.gwt.event.dom.client.KeyCodes;
 import com.google.gwt.event.logical.shared.ValueChangeEvent;
-import com.google.gwt.user.client.rpc.AsyncCallback;
 import com.google.gwt.user.client.ui.*;
 import it.unibo.App;
+import it.unibo.AppCallback;
 import it.unibo.notice.ErrorMessages;
 
 import java.util.ArrayList;
@@ -149,17 +149,10 @@ public class TagSection extends TagField {
         confirming = true;
         final int requestNavigationId = App.getNavigationRequest();
 
-        tagService.suggest(name, getValue(), new AsyncCallback<>() {
+        tagService.suggest(name, getValue(), new AppCallback<>() {
             @Override
-            public void onFailure(Throwable caught) {
-                if (requestNavigationId != App.getNavigationRequest()) {
-                    confirming = false;
-                    return;
-                }
+            protected void onError(Throwable caught) {
                 confirming = false;
-                if (App.redirectIfSessionExpired(caught)) {
-                    return;
-                }
                 errorLabel.setText(ErrorMessages.GENERIC_ERROR);
             }
 
@@ -280,19 +273,19 @@ public class TagSection extends TagField {
         public void requestSuggestions(Request request, Callback callback) {
             int requestNumber = ++lastSuggestRequest;
             final int requestNavigationId = App.getNavigationRequest();
-            tagService.suggest(request.getQuery(), getValue(), new AsyncCallback<>() {
+            tagService.suggest(request.getQuery(), getValue(), new AppCallback<>() {
+
+                /**
+                 * Oltre alla pagina lasciata, scarta le risposte a suggerimenti già superati da uno più recente:
+                 * se l'utente annulla la conferma di abbandono, una finestra per ogni risposta fallita la riaprirebbe.
+                 */
+                @Override
+                protected boolean isOutdated() {
+                    return super.isOutdated() || requestNumber != lastSuggestRequest;
+                }
 
                 @Override
-                public void onFailure(Throwable caught) {
-                    if (requestNavigationId != App.getNavigationRequest()) {
-                        return;
-                    }
-                    if (requestNumber != lastSuggestRequest) {
-                        return;
-                    }
-                    if (App.redirectIfSessionExpired(caught)) {
-                        return;
-                    }
+                protected void onError(Throwable caught) {
                     errorLabel.setText(ErrorMessages.GENERIC_ERROR);
                 }
 

@@ -1,6 +1,7 @@
 package it.unibo;
 
 import com.google.gwt.user.client.rpc.AsyncCallback;
+import it.unibo.routing.Router;
 
 /**
  * Callback di base delle chiamate RPC del client.

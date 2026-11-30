@@ -2,7 +2,7 @@ package it.unibo.profile.edit;
 
 import com.google.gwt.user.client.ui.AcceptsOneWidget;
 import it.unibo.App;
-import it.unibo.Page;
+import it.unibo.routing.Page;
 import it.unibo.layout.AppShell;
 import it.unibo.profile.User;
 

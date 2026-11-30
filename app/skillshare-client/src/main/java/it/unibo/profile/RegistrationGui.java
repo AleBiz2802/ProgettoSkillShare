@@ -1,11 +1,11 @@
 package it.unibo.profile;
 
 import com.google.gwt.core.client.GWT;
-import com.google.gwt.user.client.rpc.AsyncCallback;
 import com.google.gwt.user.client.ui.*;
 import it.unibo.App;
-import it.unibo.Page;
-import it.unibo.Route;
+import it.unibo.AppCallback;
+import it.unibo.routing.Page;
+import it.unibo.routing.Route;
 import it.unibo.form.ErrorList;
 import it.unibo.form.FieldSection;
 import it.unibo.form.FormErrors;
@@ -102,10 +102,9 @@ public class RegistrationGui implements Page{
         registerButton.setEnabled(false);
         resultMessage.setText("Registrazione in corso...");
 
-        authService.register(email, password, username, new AsyncCallback<>(){
+        authService.register(email, password, username, new AppCallback<>(){
             @Override
-            public void onFailure(Throwable caught){
-                if (App.redirectIfSessionExpired(caught)) return;
+            protected void onError(Throwable caught){
                 updateRegisterButton();
                 resultMessage.setText("");
 

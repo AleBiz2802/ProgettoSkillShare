@@ -2,11 +2,11 @@ package it.unibo.profile;
 
 import com.google.gwt.core.client.GWT;
 import com.google.gwt.user.client.Window;
-import com.google.gwt.user.client.rpc.AsyncCallback;
 import com.google.gwt.user.client.ui.*;
 import it.unibo.App;
-import it.unibo.Page;
-import it.unibo.Route;
+import it.unibo.AppCallback;
+import it.unibo.routing.Page;
+import it.unibo.routing.Route;
 import it.unibo.profile.edit.Onboarding;
 import it.unibo.notice.ErrorBox;
 import it.unibo.notice.ErrorMessages;
@@ -31,7 +31,7 @@ public class LogInGUI implements Page{
 	 */
 	private void redirectUser(User user){
 		if (Boolean.TRUE.equals(user.getFirstAccess())){
-			authService.updateFirstAccess(new AsyncCallback<>(){
+			authService.updateFirstAccess(new AppCallback<>(){
 				@Override
 				public void onSuccess(Void result){
 					user.setFirstAccess(false);
@@ -39,8 +39,7 @@ public class LogInGUI implements Page{
 				}
 
 				@Override
-				public void onFailure(Throwable caught){
-					if (App.redirectIfSessionExpired(caught)) return;
+				protected void onError(Throwable caught){
 					if (caught instanceof AuthException authException)
 						Window.alert(authException.getError().getMessage());
 					else Window.alert("Si è verificato un errore durante il primo accesso");
@@ -119,13 +118,12 @@ public class LogInGUI implements Page{
 			loginButton.setEnabled(false);
 			resultMessage.setText("Autenticazione in corso...");
 
-			authService.login(email, password, new AsyncCallback<>(){
+			authService.login(email, password, new AppCallback<>(){
 				/** Metodo eseguito quando la chiamata RPC non va a buon fine
 				 * @param caught  errore restituito dalla chiamata asincrona
 				 */
 				@Override
-				public void onFailure(Throwable caught){
-					if (App.redirectIfSessionExpired(caught)) return;
+				protected void onError(Throwable caught){
 					loginButton.setEnabled(true);
 					resultMessage.setText("");
 

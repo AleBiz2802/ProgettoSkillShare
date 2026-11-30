@@ -5,7 +5,7 @@ import com.google.gwt.dom.client.StyleInjector;
 import com.google.gwt.safehtml.shared.SafeHtmlUtils;
 import com.google.gwt.user.client.ui.*;
 import it.unibo.App;
-import it.unibo.Route;
+import it.unibo.routing.Route;
 import it.unibo.control.ActionLink;
 import it.unibo.profile.ProfileView;
 import it.unibo.profile.User;
