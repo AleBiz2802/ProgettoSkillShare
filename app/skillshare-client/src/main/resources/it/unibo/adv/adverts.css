@@ -293,12 +293,47 @@
 	}
 }
 
-/* Filtri per competenze */
+/* Selettori delle competenze con autocompletamento */
 
 .advert-search-tag-picker {
-	max-height: 180px;
-	overflow-y: auto;
+	width: 100%;
+	min-width: 0;
 	margin-top: 8px;
+	box-sizing: border-box;
+}
+
+/* Evita che il campo di ricerca esca dalla sidebar */
+
+.advert-search-tag-picker input {
+	width: 100%;
+	min-width: 0;
+	box-sizing: border-box;
+	padding: 9px 11px;
+	border: 1px solid #cbd5e1;
+	border-radius: 8px;
+	font-size: 13px;
+}
+
+/* Contenitore dei tag selezionati */
+
+.advert-search-tag-picker .tag-chips {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	max-height: 140px;
+	overflow-y: auto;
+	margin-bottom: 8px;
+}
+
+/* Tag selezionati */
+
+.advert-search-tag-picker .tag-chip {
+	max-width: 100%;
+	min-width: 0;
+}
+
+.advert-search-tag-picker .tag-chip span {
+	overflow-wrap: anywhere;
 }
 
 /* Riquadro compatibilità con il profilo */
@@ -384,31 +419,83 @@
 	margin-top: 12px;
 }
 
-/* =========================================
-   PULSANTI X ORDINAMENTO
-   ========================================= */
-.adverts-sort-panel {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 12px;
-    margin-bottom: 16px;
+/* Intestazione del pannello di ricerca */
+
+.advert-search-header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	margin-bottom: 14px;
 }
 
-.adverts-sort-button {
-    background: none;
-    border: none;
-    padding: 6px 8px;
-    cursor: pointer;
-    font-size: 14px;
-    color: inherit;
-    font-weight: 500;
+.advert-search-header .advert-search-heading {
+	margin: 0;
+	min-width: 0;
 }
 
-.adverts-sort-button:hover {
-    text-decoration: underline;
+/* Pulsanti compatti accanto al titolo */
+
+.advert-search-actions {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	flex-shrink: 0;
 }
 
-.adverts-sort-button:focus-visible {
-    outline: 2px solid currentColor;
+.advert-search-actions .btn {
+	width: auto;
+	min-width: 0;
+	padding: 6px 10px;
+	font-size: 12px;
+	font-weight: 600;
+	line-height: 1.2;
+	border-radius: 7px;
+}
+
+.advert-search-actions .btn:first-child {
+	background: #2563eb;
+	border: 1px solid #2563eb;
+	color: white;
+}
+
+.advert-search-actions .btn:first-child:disabled {
+	opacity: 0.5;
+	cursor: not-allowed;
+}
+
+/* Pulsante per azzerare tutti i filtri */
+
+.advert-search-actions .advert-search-reset {
+	width: 29px;
+	height: 29px;
+	padding: 0;
+	border: 1px solid #e2e8f0;
+	border-radius: 7px;
+	background: #f1f5f9;
+	color: #475569;
+	font-size: 19px;
+	font-weight: 400;
+}
+
+.advert-search-actions .advert-search-reset:hover {
+	background: #e2e8f0;
+}
+
+/* Opzione per terminare la fascia oraria a mezzanotte */
+
+.advert-search-end-of-day {
+	grid-column: 2;
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	font-size: 12px;
+}
+
+.advert-search-panel .advert-search-end-of-day input {
+	width: auto;
+	height: auto;
+	flex-shrink: 0;
+	margin: 0;
+	padding: 0;
 }
