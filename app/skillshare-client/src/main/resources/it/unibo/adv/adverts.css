@@ -40,8 +40,17 @@
 	width: 100%;
 }
 
+/*
+Filtri fermi mentre scorrono gli annunci: restano sotto l'intestazione della cornice (--app-shell-header-height, in layout.css).
+Se non ci stanno nell'altezza della finestra, scorrono per conto loro.
+*/
 .adverts-sidebar {
+	position: sticky;
+	top: 1rem;
 	min-width: 0;
+	max-height: calc(100vh - var(--app-shell-header-height, 4.5rem) - 2rem);
+	max-height: calc(100dvh - var(--app-shell-header-height, 4.5rem) - 2rem);
+	overflow-y: auto;
 }
 
 .adverts-content {
@@ -266,6 +275,13 @@
 	.adverts-layout {
 		grid-template-columns: minmax(0, 1fr);
 		gap: 20px;
+	}
+
+	/* Colonna unica: i filtri stanno sopra gli annunci e scorrono con la pagina */
+	.adverts-sidebar {
+		position: static;
+		max-height: none;
+		overflow-y: visible;
 	}
 
 	.advert-search-panel {

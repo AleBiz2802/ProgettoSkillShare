@@ -72,11 +72,6 @@ public class MyAdvsGUI implements Page {
         actions.setStyleName("my-advs-actions");
         header.add(actions);
 
-        Button homeButton = new Button("Torna alla home");
-        homeButton.setStyleName("btn");
-        homeButton.addClickHandler(event -> App.navigate(Route.HOME));
-        actions.add(homeButton);
-
         Button newAdvButton = new Button("Nuovo annuncio");
         newAdvButton.setStyleName("btn");
         newAdvButton.addStyleName("btn-primary");

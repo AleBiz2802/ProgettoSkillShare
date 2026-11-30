@@ -7,6 +7,7 @@ import com.google.gwt.user.client.ui.*;
 import it.unibo.App;
 import it.unibo.Page;
 import it.unibo.Route;
+import it.unibo.profile.edit.Onboarding;
 import it.unibo.notice.ErrorBox;
 import it.unibo.notice.ErrorMessages;
 import it.unibo.notice.InlineNotice;
@@ -24,8 +25,8 @@ public class LogInGUI implements Page{
 	/**
 	 * Decide a quale pagina va l'utente secondo lo stato del suo primo accesso
 	 * <p>
-	 * Il metodo si occupa a redirigere l'utente alla pagina della personalizzazione se e' suo primo accesso.
-	 * Altrimenti l'utente vede direttamente il homepage
+	 * Il metodo apre l'onboarding sopra la <i>Pagina degli annunci</i> se e' suo primo accesso.
+	 * Altrimenti l'utente vede direttamente la <i>Pagina degli annunci</i>
 	 * </p>
 	 */
 	private void redirectUser(User user){
@@ -34,7 +35,7 @@ public class LogInGUI implements Page{
 				@Override
 				public void onSuccess(Void result){
 					user.setFirstAccess(false);
-					App.navigate(Route.PERSONALIZE);
+					App.navigate(Route.DEFAULT_ROUTE, Onboarding::show);
 				}
 
 				@Override
@@ -46,7 +47,7 @@ public class LogInGUI implements Page{
 				}
 			});
 
-		} else App.navigate(Route.HOME);
+		} else App.navigate(Route.DEFAULT_ROUTE);
 	}
 
 	@Override

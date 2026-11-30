@@ -33,3 +33,14 @@
 .profile-form-exit {
 	margin-right: auto;
 }
+/*
+Onboarding (Onboarding.java): il riquadro è largo il 40% della finestra, tra un minimo e un massimo (il massimo di overlay.css, 90vw, vale anche qui).
+Il modulo usa tutta la larghezza e senza i margini della pagina: li dà già il riquadro.
+*/
+.overlay.onboarding-overlay .overlay-box {
+	width: clamp(28rem, 40vw, 50rem);
+}
+.overlay.onboarding-overlay .form {
+	max-width: none;
+	padding: 0;
+}

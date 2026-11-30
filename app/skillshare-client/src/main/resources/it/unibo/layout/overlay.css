@@ -38,6 +38,15 @@ Con finestra stretta (fino a 40rem: dispositivi mobili) il riquadro occupa tutto
 		border-radius: 0;
 	}
 }
+
+.overlay-left-edge {
+	left: 0;
+	border-radius: 0 0 0.625rem 0;
+	box-shadow: 0 0.75rem 0.75rem -0.5rem var(--color-shadow);
+}
+.overlay-left-edge .overlay-box {
+	min-width: 0;
+}
 .overlay-box {
 	box-sizing: border-box;
 	min-width: 17.5rem;

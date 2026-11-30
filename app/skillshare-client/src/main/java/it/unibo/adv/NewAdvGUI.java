@@ -50,7 +50,7 @@ public class NewAdvGUI implements HasChanges, Page {
         cancelButton.setStyleName("btn");
         cancelButton.addStyleName("btn-danger");
         cancelButton.addStyleName("form-actions-start");
-        cancelButton.addClickHandler(event -> App.navigateBack(Route.HOME)); // Torna alla pagina di provenienza, altrimenti alla Home
+        cancelButton.addClickHandler(event -> App.navigate(Route.MY_ADVS));
 
         FlowPanel actions = new FlowPanel();
         actions.setStyleName("form-actions");
@@ -132,7 +132,7 @@ public class NewAdvGUI implements HasChanges, Page {
                 }
 
                 App.clearFormListener();
-                App.navigate(Route.HOME);
+                App.navigate(Route.MY_ADVS);
             }
         });
     }

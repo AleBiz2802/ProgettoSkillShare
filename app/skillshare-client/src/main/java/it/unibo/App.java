@@ -21,7 +21,6 @@ public class App implements EntryPoint {
     private static final String UNSAVED_CHANGES_MESSAGE = "Ci sono modifiche non salvate. Vuoi uscire senza salvarle?";
     /** Contenitore delle pagine senza cornice */
     private static final AcceptsOneWidget ROOT_DOCUMENT = widget -> RootPanel.get().add(widget);
-    private static final Route DEFAULT_ROUTE = Route.ADVERTS;
     private static HasChanges formListener;
     private static String currentToken;
     /** Token della pagina da cui si è arrivati a quella corrente; {@code null} se non c'è */
@@ -70,9 +69,46 @@ public class App implements EntryPoint {
         return navigateToken(page.token());
     }
 
+    /**
+     * Naviga verso una pagina senza parametri e, una volta mostrata, esegue un'azione sulla cornice.
+     * @param afterShow azione da eseguire sulla cornice dopo aver mostrato la pagina;
+     * @return {@code false} se l'utente ha rifiutato di abbandonare un modulo con modifiche non salvate
+     * @implNote L'azione vale solo per questa navigazione: <br> se la pagina è già quella <i>corrente</i>, se l'utente
+     * <i>annulla</i> la conferma di abbandono o se la pagina non si mostra, viene scartata;
+     * @see #showPage(String, Consumer)
+     */
+    public static boolean navigate(Route page, Consumer<AppShell> afterShow) {
+        return navigateToken(page.token(), afterShow);
+    }
+
     /** Naviga verso una pagina con parametro */
     public static boolean navigate(Route page, String parameter) {
         return navigateToken(page.token(parameter));
+    }
+
+    /**
+     * Mostra di nuovo la pagina corrente, con i dati e l'utente aggiornati dal server.
+     * @see #navigate(Route, Consumer)
+     */
+    public static void refresh() {
+        leaveCurrentPage();
+        showPage(currentToken, null);
+    }
+
+    /**
+     * Chiude un modulo che sta in un riquadro, senza lasciare la pagina.
+     * <p>
+     * Se il modulo registrato ha modifiche non salvate chiede conferma dell'abbandono; se l'utente conferma, o non ci
+     * sono modifiche, avvisa il modulo e lo rimuove.
+     * </p>
+     * @return {@code false} se l'utente ha rifiutato di abbandonare il modulo, che resta aperto con i valori inseriti
+     */
+    public static boolean dismissForm() {
+        if (confirmLeavingForm()) {
+            return false;
+        }
+        leaveCurrentPage();
+        return true;
     }
 
     /**
@@ -109,7 +145,7 @@ public class App implements EntryPoint {
     }
 
     private static boolean navigateBack(Route fallback, Consumer<AppShell> afterShow) {
-        Route target = fallback == null ? DEFAULT_ROUTE : fallback;
+        Route target = fallback == null ? Route.DEFAULT_ROUTE : fallback;
         boolean hasReservedPreviousPage = previousToken != null && Route.fromToken(previousToken).requiresLogin();
         return navigateToken(hasReservedPreviousPage ? previousToken : target.token(), afterShow);
     }
@@ -165,7 +201,6 @@ public class App implements EntryPoint {
         changeCurrentToken(token);
 
         History.newItem(token, false);
-        RootPanel.get().clear();
         showPage(currentToken, afterShow);
         return true;
     }
@@ -200,11 +235,13 @@ public class App implements EntryPoint {
      * nuova {@link AppShell}, le altre direttamente nel documento. </p>
      * @param afterShow azione da eseguire sulla cornice dopo aver mostrato la pagina, o {@code null}; ignorata dalle
      *                  pagine senza cornice
+     * @implNote La pagina precedente resta visibile finché non è pronta quella nuova
      */
     private static void showPage(String token, Consumer<AppShell> afterShow) {
         Route page = Route.fromToken(token);
         int requestId = ++navigationRequest;
         if (!page.requiresLogin()) {
+            RootPanel.get().clear();
             page.create(null, token).show(ROOT_DOCUMENT);
             return;
         }
@@ -219,6 +256,7 @@ public class App implements EntryPoint {
                 if (user == null) {
                     showLogin();
                 } else {
+                    RootPanel.get().clear();
                     AppShell shell = new AppShell(user);
                     RootPanel.get().add(shell);
                     page.create(user, token).show(shell);
@@ -245,6 +283,7 @@ public class App implements EntryPoint {
         currentToken = Route.LOGIN.token();
 
         History.replaceItem(currentToken, false);
+        RootPanel.get().clear();
         Route.LOGIN.create(null, currentToken).show(ROOT_DOCUMENT);
     }
 
@@ -302,8 +341,6 @@ public class App implements EntryPoint {
             leaveCurrentPage();
             ++navigationRequest;
             changeCurrentToken(newToken);
-
-            RootPanel.get().clear();
             showPage(currentToken, null);
         });
 //        Conferma in caso di chiusura o ricaricamento.
