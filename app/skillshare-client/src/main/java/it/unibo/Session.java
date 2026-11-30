@@ -2,15 +2,10 @@ package it.unibo;
 
 import com.google.gwt.core.client.GWT;
 import com.google.gwt.user.client.rpc.AsyncCallback;
-
 import it.unibo.notice.ErrorBox;
 import it.unibo.notice.ErrorMessages;
 import it.unibo.notice.FloatingNotice;
-import it.unibo.profile.AuthError;
-import it.unibo.profile.AuthException;
-import it.unibo.profile.AuthService;
-import it.unibo.profile.AuthServiceAsync;
-import it.unibo.profile.User;
+import it.unibo.profile.*;
 import it.unibo.routing.FormGuard;
 import it.unibo.routing.Route;
 import it.unibo.routing.Router;
@@ -45,7 +40,7 @@ public final class Session {
             @Override
             public void onSuccess(Void result) {
                 FormGuard.leave();
-                Router.navigate(Route.LOGIN);
+                Router.navigate(Route.LOGIN.token(), null);
             }
 
             @Override
@@ -70,7 +65,7 @@ public final class Session {
      */
     public static boolean redirectIfSessionExpired(Throwable caught) {
         if (caught instanceof AuthException authException && authException.getError() == AuthError.NOT_AUTHENTICATED) {
-            return Router.navigate(Route.LOGIN);
+            return Router.navigate(Route.LOGIN.token(), null);
         }
         return false;
     }

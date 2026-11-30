@@ -37,81 +37,51 @@ public final class Router {
     }
 
     /**
-     * Naviga verso una pagina senza parametri.
-     * @see App#navigate(Route)
+     * Naviga verso la pagina del token completo, mantenendo gli eventuali parametri.
+     * @param token     token completo della pagina, ad esempio {@link Route#token(String)}
+     * @param afterShow azione da eseguire sulla shell dopo aver mostrato la pagina; {@code null} per nessuna
+     * @return {@code true} se la pagina verrà mostrata (o è quella corrente); <br> {@code false} se l'utente ha
+     * rifiutato di abbandonare un modulo con modifiche non salvate
      */
-    public static boolean navigate(Route page) {
-        return navigateToken(page.token(), null);
+    public static boolean navigate(String token, Consumer<AppShell> afterShow) {
+        return open(token, true, afterShow);
     }
 
     /**
-     * Naviga verso una pagina senza parametri e, una volta mostrata, esegue un'azione sulla cornice.
-     * @see App#navigate(Route, Consumer)
-     */
-    public static boolean navigate(Route page, Consumer<AppShell> afterShow) {
-        return navigateToken(page.token(), afterShow);
-    }
-
-    /** Naviga verso una pagina con parametro. */
-    public static boolean navigate(Route page, String parameter) {
-        return navigateToken(page.token(parameter), null);
-    }
-
-    /**
-     * Torna alla pagina da cui si è arrivati, se è riservata agli utenti autenticati; altrimenti naviga verso
-     * {@code fallback}.
-     * @param fallback  pagina da aprire quando non c'è una pagina precedente riservata; {@code null} per la rotta
-     *                  predefinita
-     * @param afterShow azione da eseguire sulla cornice dopo aver mostrato la pagina, o {@code null}
+     * Torna alla pagina da cui si è arrivati, se è riservata agli utenti autenticati
+     * @param fallback  pagina da aprire quando non c'è una pagina precedente riservata
+     * @param afterShow azione da eseguire sulla shell dopo aver mostrato la pagina, o {@code null}
      * @return {@code false} se l'utente ha rifiutato di abbandonare un modulo con modifiche non salvate
      */
     public static boolean navigateBack(Route fallback, Consumer<AppShell> afterShow) {
-        Route target = fallback == null ? Route.DEFAULT_ROUTE : fallback;
         boolean hasReservedPreviousPage = previousToken != null && Route.fromToken(previousToken).requiresLogin();
-        return navigateToken(hasReservedPreviousPage ? previousToken : target.token(), afterShow);
+        return navigate(hasReservedPreviousPage ? previousToken : fallback.token(), afterShow);
     }
 
-    /**
-     * Mostra di nuovo la pagina corrente, con i dati e l'utente aggiornati dal server.
-     * @see App#refresh()
-     */
+    /** Mostra di nuovo la pagina corrente, con i dati e l'utente aggiornati dal server. */
     public static void refresh() {
         FormGuard.leave();
         show(currentToken, null);
     }
 
-    /**
-     * Avvia la navigazione: ascolta i pulsanti Indietro e Avanti e mostra la pagina dell'URL con cui si è aperta
-     * l'applicazione.
-     */
+    /** Avvia la navigazione */
     public static void start() {
-        // Protegge GWT dagli URL con codifica malformata: prima di ogni uso della cronologia.
-        installHistoryFragmentGuard();
+        installHistoryFragmentGuard();  // Protegge GWT dagli URL con codifica malformata: prima di ogni uso della cronologia.
         History.addValueChangeHandler(event -> {
             if (!open(event.getValue(), false, null)) {
                 History.newItem(currentToken, false);
-            }   // Ripristina il token precedente: l'utente ha annullato
+            }// Ripristina il token precedente: l'utente ha annullato
         });
         currentToken = History.getToken();
         show(currentToken, null);
     }
 
     /**
-     * Naviga utilizzando il token completo, mantenendo gli eventuali parametri.
-     * @param afterShow azione da eseguire sulla cornice dopo aver mostrato la pagina; {@code null} per nessuna
-     */
-    private static boolean navigateToken(String token, Consumer<AppShell> afterShow) {
-        return open(token, true, afterShow);
-    }
-
-    /**
      * Lascia la pagina corrente, se l'utente conferma, e mostra quella del token.
-     * @param addToHistory {@code true} per aggiungere il token alla cronologia del browser; {@code false} se c'è già,
-     *                     perché si è arrivati con Indietro o Avanti
-     * @param afterShow    azione da eseguire sulla cornice dopo aver mostrato la pagina; {@code null} per nessuna
-     * @return {@code true} se la pagina si mostra o è già quella corrente; <br> {@code false} se l'utente ha rifiutato
-     * di abbandonare un modulo con modifiche non salvate
-     * @implNote Il numero di navigazione cresce in {@link #show(String, Consumer)}
+     * @param addToHistory {@code true} per aggiungere il token alla cronologia del browser
+     * @param afterShow    azione da eseguire sulla shell dopo aver mostrato la pagina; {@code null} per nessuna
+     * @return {@code true} se la pagina si mostra (o è già quella corrente); <br> {@code false} se l'utente ha
+     * rifiutato di abbandonare un modulo con modifiche non salvate
      */
     private static boolean open(String token, boolean addToHistory, Consumer<AppShell> afterShow) {
         if (token.equals(currentToken)) {
@@ -129,12 +99,7 @@ public final class Router {
         return true;
     }
 
-    /**
-     * Registra il cambio di pagina: la pagina corrente diventa la precedente.
-     * @implNote Se la nuova pagina è la stessa rotta della corrente (ad esempio da {@code modify-profile} a
-     * {@code modify-profile/tags}), la pagina precedente non cambia: tornare indietro non deve riportare alla stessa
-     * pagina.
-     */
+    /** Registra il cambio di pagina */
     private static void changeCurrentToken(String newToken) {
         if (Route.fromToken(newToken) != Route.fromToken(currentToken)) {
             previousToken = currentToken;
@@ -144,9 +109,8 @@ public final class Router {
 
     /**
      * Mostra la pagina a cui porta il token; per le rotte riservate chiede prima l'utente corrente.
-     * @param afterShow azione da eseguire sulla cornice dopo aver mostrato la pagina, o {@code null}; ignorata dalle
-     *                  pagine senza cornice
-     * @implNote Se nel frattempo l'utente ha cambiato pagina, la risposta si ignora. Se l'utente non c'è, o la
+     * @param afterShow azione da eseguire sulla shell dopo aver mostrato la pagina, o {@code null};
+     * @implNote Se nel frattempo l'utente ha cambiato pagina, la risposta si ignora. <br> Se l'utente non c'è, o la
      * richiesta fallisce, mostra il login.
      */
     private static void show(String token, Consumer<AppShell> afterShow) {

@@ -43,7 +43,7 @@ public class App implements EntryPoint {
 
     /** Naviga verso una pagina senza parametri. */
     public static boolean navigate(Route page) {
-        return Router.navigate(page);
+        return Router.navigate(page.token(), null);
     }
 
     /**
@@ -54,12 +54,12 @@ public class App implements EntryPoint {
      * <i>annulla</i> la conferma di abbandono o se la pagina non si mostra, viene scartata;
      */
     public static boolean navigate(Route page, Consumer<AppShell> afterShow) {
-        return Router.navigate(page, afterShow);
+        return Router.navigate(page.token(), afterShow);
     }
 
     /** Naviga verso una pagina con parametro */
     public static boolean navigate(Route page, String parameter) {
-        return Router.navigate(page, parameter);
+        return Router.navigate(page.token(parameter), null);
     }
 
     /**
