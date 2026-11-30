@@ -41,6 +41,7 @@ public class AdvertsGUI implements Page {
     private final List<Advert> allAdverts = new ArrayList<>();
     private Button searchButton;
     private boolean advertsLoaded = false;
+    private AdvertSearchCriteria activeCriteria;
     private final Label messageLabel = new Label();
     /** Avviso mostrato se non ci sono annunci */
     private final WarningBox emptyWarning = new WarningBox("Non ci sono annunci disponibili.");
@@ -60,6 +61,9 @@ public class AdvertsGUI implements Page {
     private SortField sortingField = SortField.PUBLICATION_DATE;
     private boolean ascending = false;
 
+    private final Button titleSortButton = new Button();
+    private final Button dateSortButton = new Button();
+
     /**
      * Costruisce la pagina per l'utente autenticato.
      * @param user utente autenticato, di cui si verificano le competenze per richiedere uno scambio
@@ -67,15 +71,19 @@ public class AdvertsGUI implements Page {
     public AdvertsGUI(User user) {
         this.user = user;
         loadError.addAction("Riprova", this::retry);
+
+        titleSortButton.addClickHandler(event -> onSortSelected(SortField.TITLE));
+        dateSortButton.addClickHandler(event -> onSortSelected(SortField.PUBLICATION_DATE));
     }
 
     /** Mostra la pagina e recupera gli annunci dal server. */
     @Override
     public void show() {
         navigationId = App.getNavigationRequest();
-        advertsList.clear();
         allAdverts.clear();
+        advertsList.clear();
         advertsLoaded = false;
+        activeCriteria = null;
         openCard = null;
         RootPanel.get().clear();
 
@@ -132,20 +140,20 @@ public class AdvertsGUI implements Page {
             try {
                 criteria = searchPanel.getCriteria();
             } catch (IllegalStateException ex) {
-
                 return;
             }
 
-            List<Advert> filteredAdverts = AdvertFilter.filter(allAdverts, criteria);
-
-            renderAdverts(filteredAdverts);
+            activeCriteria = criteria;
+            List<Advert> filteredAdverts = AdvertFilter.filter(allAdverts, activeCriteria);
+            renderAdverts(sortAdverts(filteredAdverts, sortingField, ascending));
         });
 
         clearFiltersButton.addClickHandler(event -> {
             searchPanel.clear();
+            activeCriteria = null;
 
             if (advertsLoaded) {
-                renderAdverts(allAdverts);
+                renderAdverts(sortAdverts(allAdverts, sortingField, ascending));
             }
         });
 
@@ -168,6 +176,22 @@ public class AdvertsGUI implements Page {
         // Colonna destra: elenco annunci
         FlowPanel content = new FlowPanel();
         content.setStyleName("adverts-content");
+        FlowPanel sortPanel = new FlowPanel();
+
+        sortPanel.setStyleName("adverts-sort-panel");
+
+        Label sortLabel = new Label("Ordina per:");
+        sortPanel.add(sortLabel);
+
+        titleSortButton.setStyleName("adverts-sort-button");
+        dateSortButton.setStyleName("adverts-sort-button");
+
+        sortPanel.add(titleSortButton);
+        sortPanel.add(dateSortButton);
+
+        updateSortIndicators();
+
+        content.add(sortPanel);
 
         messageLabel.setStyleName("adverts-message");
         messageLabel.setText("Caricamento annunci...");
@@ -192,6 +216,30 @@ public class AdvertsGUI implements Page {
 
         // Il caricamento degli annunci rimane invariato
         loadAdverts();
+    }
+
+    /** Cambia l'ordinamento mantenendo i filtri applicati. */
+    private void onSortSelected(SortField field) {
+        changeSortField(field);
+        updateSortIndicators();
+
+        if (!advertsLoaded) {
+            return;
+        }
+
+        List<Advert> visibleAdverts = new ArrayList<>(allAdverts);
+        if (activeCriteria != null) {
+            visibleAdverts = AdvertFilter.filter(visibleAdverts, activeCriteria);
+        }
+        renderAdverts(sortAdverts(visibleAdverts, sortingField, ascending));
+    }
+
+    /** Aggiorna le frecce accanto al criterio di ordinamento selezionato. */
+    private void updateSortIndicators() {
+        String arrow = ascending ? " ↑" : " ↓";
+        titleSortButton.setText("Titolo" + (sortingField == SortField.TITLE ? arrow : ""));
+        dateSortButton.setText("Data di pubblicazione"
+                + (sortingField == SortField.PUBLICATION_DATE ? arrow : ""));
     }
 
     /**
@@ -309,21 +357,18 @@ public class AdvertsGUI implements Page {
                 advertsLoaded = true;
                 searchButton.setEnabled(true);
                 loadError.setVisible(false);
-                advertsList.clear();
                 messageLabel.setText("");
-                if (adverts == null || adverts.isEmpty()) {
-                    allAdverts.clear();
-                    renderAdverts(allAdverts);
-                    return;
-                }
-                List<Advert> toOrder = new ArrayList<>(adverts);
-
-                List<Advert> ordered = sortAdverts(toOrder, sortingField, ascending);
 
                 allAdverts.clear();
-                allAdverts.addAll(ordered);
+                if (adverts != null) {
+                    allAdverts.addAll(adverts);
+                }
 
-                renderAdverts(allAdverts);
+                List<Advert> visibleAdverts = new ArrayList<>(allAdverts);
+                if (activeCriteria != null) {
+                    visibleAdverts = AdvertFilter.filter(visibleAdverts, activeCriteria);
+                }
+                renderAdverts(sortAdverts(visibleAdverts, sortingField, ascending));
             }
 
             @Override
