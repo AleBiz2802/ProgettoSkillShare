@@ -55,6 +55,10 @@ public class AdvertsGUI implements Page {
 
     private SortField sortingField = SortField.PUBLICATION_DATE;
     private boolean ascending = false;
+    private List<Advert> allAdverts = new ArrayList<>();
+
+    private final Button titleSortButton = new Button();
+    private final Button dateSortButton = new Button();
 
     /**
      * Costruisce la pagina per l'utente autenticato.
@@ -63,12 +67,28 @@ public class AdvertsGUI implements Page {
     public AdvertsGUI(User user) {
         this.user = user;
         loadError.addAction("Riprova", this::retry);
+
+        titleSortButton.addClickHandler(event -> onSortSelected(SortField.TITLE));
+        dateSortButton.addClickHandler(event -> onSortSelected(SortField.PUBLICATION_DATE));
+    }
+
+    /** Mostra gli annunci nell'ordine ricevuto. */
+    private void renderAdverts(List<Advert> adverts) {
+        advertsList.clear();
+        openCard = null;
+
+        for (Advert advert : adverts) {
+            advertsList.add(new ExpandableAdvertCard(
+                user, advert, this::onCardOpened
+            ));
+        }
     }
 
     /** Mostra la pagina e recupera gli annunci dal server. */
     @Override
     public void show() {
         navigationId = App.getNavigationRequest();
+        allAdverts.clear();
         advertsList.clear();
         openCard = null;
         RootPanel.get().clear();
@@ -118,9 +138,26 @@ public class AdvertsGUI implements Page {
 
         layout.add(sidebar);
 
+
         // Colonna destra: elenco annunci
         FlowPanel content = new FlowPanel();
         content.setStyleName("adverts-content");
+        FlowPanel sortPanel = new FlowPanel();
+
+        sortPanel.setStyleName("adverts-sort-panel");
+
+        Label sortLabel = new Label("Ordina per:");
+        sortPanel.add(sortLabel);
+
+        titleSortButton.setStyleName("adverts-sort-button");
+        dateSortButton.setStyleName("adverts-sort-button");
+
+        sortPanel.add(titleSortButton);
+        sortPanel.add(dateSortButton);
+
+        updateSortIndicators();
+
+        content.add(sortPanel);
 
         messageLabel.setStyleName("adverts-message");
         messageLabel.setText("Caricamento annunci...");
@@ -142,6 +179,27 @@ public class AdvertsGUI implements Page {
 
         // Il caricamento degli annunci rimane invariato
         loadAdverts();
+    }
+
+    private void onSortSelected(SortField field) {
+        changeSortField(field);
+        updateSortIndicators();
+        List<Advert> ordered = sortAdverts(allAdverts, sortingField, ascending);
+        renderAdverts(ordered);
+    }
+
+    /** Aggiorna gli indicatori di ordinamento. */
+    private void updateSortIndicators() {
+        String arrow = ascending ? " ↑" : " ↓";
+
+        titleSortButton.setText(
+            "Titolo" + (sortingField == SortField.TITLE ? arrow : "")
+        );
+
+        dateSortButton.setText(
+            "Data di pubblicazione" +
+            (sortingField == SortField.PUBLICATION_DATE ? arrow : "")
+        );
     }
     /**
      * Si occupa di modificare e salvare i parametri utilizzati per ordinamento da riutilizzare dopo
@@ -243,16 +301,12 @@ public class AdvertsGUI implements Page {
                 if (requestNavigationId != App.getNavigationRequest()) {
                     return;
                 }
-                advertsList.clear();
                 messageLabel.setText("");
-                boolean empty = adverts == null || adverts.isEmpty();
-                emptyWarning.setVisible(empty);
-                if (empty) {
-                    return;
-                }
-                List<Advert> toOrder = new ArrayList<>(adverts);
-                
-                List<Advert> ordered = sortAdverts(toOrder,sortingField, ascending);
+                allAdverts = adverts == null? new ArrayList<>(): new ArrayList<>(adverts);
+
+                emptyWarning.setVisible(allAdverts.isEmpty());
+
+                List<Advert> ordered = sortAdverts(allAdverts,sortingField, ascending);
                 for (Advert advert : ordered) {
                     advertsList.add(new ExpandableAdvertCard(
                         user, advert, AdvertsGUI.this::onCardOpened

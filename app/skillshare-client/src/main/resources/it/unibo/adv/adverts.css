@@ -383,3 +383,32 @@
 	gap: 6px;
 	margin-top: 12px;
 }
+
+/* =========================================
+   PULSANTI X ORDINAMENTO
+   ========================================= */
+.adverts-sort-panel {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.adverts-sort-button {
+    background: none;
+    border: none;
+    padding: 6px 8px;
+    cursor: pointer;
+    font-size: 14px;
+    color: inherit;
+    font-weight: 500;
+}
+
+.adverts-sort-button:hover {
+    text-decoration: underline;
+}
+
+.adverts-sort-button:focus-visible {
+    outline: 2px solid currentColor;
+}
