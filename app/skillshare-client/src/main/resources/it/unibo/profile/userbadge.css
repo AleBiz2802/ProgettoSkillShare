@@ -2,13 +2,13 @@
 .user-badge {
 	display: flex;
 	align-items: center;
-	gap: 10px;
+	gap: 1rem;
 	min-width: 0;
 }
 .user-badge:focus-visible {
 	outline: var(--outline-px) solid var(--color-primary-green);
 	outline-offset: var(--outline-px);
-	border-radius: 8px;
+	border-radius: 0.5rem;
 }
 .user-badge-avatar {
 	flex: none;

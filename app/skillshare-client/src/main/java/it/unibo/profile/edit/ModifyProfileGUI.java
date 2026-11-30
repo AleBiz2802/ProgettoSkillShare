@@ -1,64 +1,48 @@
 package it.unibo.profile.edit;
 
-import com.google.gwt.core.client.GWT;
-import com.google.gwt.user.client.rpc.AsyncCallback;
 import com.google.gwt.user.client.ui.AcceptsOneWidget;
-import com.google.gwt.user.client.ui.FlowPanel;
-import com.google.gwt.user.client.ui.Label;
+import it.unibo.App;
 import it.unibo.Page;
-import it.unibo.Route;
-import it.unibo.profile.AuthService;
-import it.unibo.profile.AuthServiceAsync;
+import it.unibo.layout.AppShell;
 import it.unibo.profile.User;
 
 /**
  * Gestisce la schermata di modifica del profilo.
  * <p>
- * * Recupera l'utente autenticato e visualizza il ProfileForm.
- * La gestione dei campi e il salvataggio sono delegati a {@link ProfileForm}.
+ * Mostra il {@link ProfileForm} dell'utente ricevuto dalla rotta; la gestione dei campi e il salvataggio sono delegati
+ * a {@link ProfileForm}.
+ * </p>
+ * <p>
+ * "Esci" e la conferma riuscita riportano alla pagina da cui è stata aperta ({@link App#navigateBack()}); dopo la
+ * conferma si riapre anche il riquadro del profilo ({@link AppShell#openProfile()}), con i dati aggiornati.
  * </p>
  * <p>
  * Il token della rotta può indicare il campo su cui portare il focus, ad esempio {@code modify-profile/tags}.
  * </p>
  */
-public class ModifyProfileGUI implements Page{
-	/** Parametro della rotta che porta il focus sul campo dei tag. */
-	public static final String FOCUS_TAGS = "tags";
+public class ModifyProfileGUI implements Page {
+    /** Parametro della rotta che porta il focus sul campo dei tag. */
+    public static final String FOCUS_TAGS = "tags";
+    private final User user;
+    private final String focus;
 
-	private final AuthServiceAsync authService = GWT.create(AuthService.class);
-	private final String focus;
+    /**
+     * Costruisce la schermata.
+     * @param user  utente autenticato, di cui si modifica il profilo
+     * @param focus campo su cui portare il focus, ad esempio {@link #FOCUS_TAGS}; <br> {@code null} o un valore
+     *              sconosciuto lasciano il focus dov'è
+     */
+    public ModifyProfileGUI(User user, String focus) {
+        this.user = user;
+        this.focus = focus;
+    }
 
-	/**
-	 * Costruisce la schermata.
-	 * @param focus campo su cui portare il focus, ad esempio {@link #FOCUS_TAGS}; <br> {@code null} o un valore
-	 *              sconosciuto lasciano il focus dov'è
-	 */
-	public ModifyProfileGUI(String focus){
-		this.focus = focus;
-	}
-
-	@Override
-	public void show(AcceptsOneWidget container){
-		Label resultMessage = new Label();
-
-		// Pannello principale della pagina
-		FlowPanel mainPanel = new FlowPanel();
-		mainPanel.add(resultMessage);
-		container.setWidget(mainPanel);
-
-		authService.currentUser(new AsyncCallback<>(){
-
-			@Override
-			public void onSuccess(User user){
-				ProfileForm profileForm = new ProfileForm(user, "Modifica profilo", "Aggiorna le informazioni del tuo profilo", "Esci", Route.VIEW_PROFILE, Route.VIEW_PROFILE);
-				mainPanel.add(profileForm);
-				if (FOCUS_TAGS.equals(focus)) profileForm.focusTags();
-			}
-
-			@Override
-			public void onFailure(Throwable caught){
-				resultMessage.setText("Errore nel caricamento del profilo, riprova piu' tardi");
-			}
-		});
-	}
+    @Override
+    public void show(AcceptsOneWidget container) {
+        ProfileForm profileForm = new ProfileForm(user, "Modifica profilo", "Aggiorna le informazioni del tuo profilo", "Esci", App::navigateBack, () -> App.navigateBack(AppShell::openProfile));
+        container.setWidget(profileForm);
+        if (FOCUS_TAGS.equals(focus)) {
+            profileForm.focusTags();
+        }
+    }
 }

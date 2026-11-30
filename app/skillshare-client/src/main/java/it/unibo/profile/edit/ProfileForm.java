@@ -8,7 +8,6 @@ import com.google.gwt.user.client.rpc.AsyncCallback;
 import com.google.gwt.user.client.ui.*;
 import it.unibo.App;
 import it.unibo.HasChanges;
-import it.unibo.Route;
 import it.unibo.notice.ErrorBox;
 import it.unibo.form.ErrorList;
 import it.unibo.form.FieldSection;
@@ -51,7 +50,7 @@ public class ProfileForm extends Composite implements HasChanges{
 		StyleInjector.inject(ProfileFormResources.INSTANCE.css().getText());
 	}
 	private final User user;
-	private final Route successRoute;
+	private final Runnable onSuccess;
 	private final PersonalizationServiceAsync personalizationService = GWT.create(PersonalizationService.class);
 	private TextArea bioField;
 	private FieldSection bioSection;
@@ -86,13 +85,13 @@ public class ProfileForm extends Composite implements HasChanges{
 	 * @param title          La stringa da utilizzare come titolo
 	 * @param description    La stringa da utilizzare come descrizione
 	 * @param exitButtonText La stringa da utilizzare sul bottone utilizzato per uscire senza salvare
-	 * @param exitRoute      La route a cui verra' ridiretto l'utente una volta confermato l'uscita .
-	 * @param successRoute   La route a cui verra' ridiretto l'utente una volta salvate le modifiche.
+	 * @param onExit         L'azione eseguita al clic sul pulsante di uscita, dopo l'eventuale conferma di abbandono.
+	 * @param onSuccess      L'azione eseguita una volta salvate le modifiche.
 	 */
 
-	public ProfileForm(User user, String title, String description, String exitButtonText, Route exitRoute, Route successRoute){
+	public ProfileForm(User user, String title, String description, String exitButtonText, Runnable onExit, Runnable onSuccess){
 		this.user = user;
-		this.successRoute = successRoute;
+		this.onSuccess = onSuccess;
 		FlowPanel mainPanel = new FlowPanel();
 		mainPanel.setStyleName("form");
 
@@ -234,7 +233,7 @@ public class ProfileForm extends Composite implements HasChanges{
 
 		initWidget(mainPanel);
 		App.setFormListener(this);
-		exitButton.addClickHandler(event -> App.navigate(exitRoute));
+		exitButton.addClickHandler(event -> onExit.run());
 		updateConfirmState();
 	}
 
@@ -410,7 +409,7 @@ public class ProfileForm extends Composite implements HasChanges{
 		isSaving = false;
 
 		App.clearFormListener();
-		App.navigate(successRoute);
+		onSuccess.run();
 	}
 
 	private void saveFailed(Throwable caught){
