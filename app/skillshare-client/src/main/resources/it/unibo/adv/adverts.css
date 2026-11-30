@@ -481,3 +481,21 @@
 .advert-search-actions .advert-search-reset:hover {
 	background: #e2e8f0;
 }
+
+/* Opzione per terminare la fascia oraria a mezzanotte */
+
+.advert-search-end-of-day {
+	grid-column: 2;
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	font-size: 12px;
+}
+
+.advert-search-panel .advert-search-end-of-day input {
+	width: auto;
+	height: auto;
+	flex-shrink: 0;
+	margin: 0;
+	padding: 0;
+}

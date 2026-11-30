@@ -29,10 +29,8 @@ public class TagSection extends TagField {
     private static final String DUPLICATE_ERROR = "Tag già presente";
     private static final String NOT_EXISTING_ERROR = "Scegli uno dei tag esistenti";
 
-    private final TagServiceAsync tagService = GWT.create(TagService.class);
+    private final TagSuggester suggester;
     private final boolean onlyExistingTags;
-    private final boolean localCatalogMode;
-    private final List<Tag> localCatalog = new ArrayList<>();
     private final List<Tag> tags = new ArrayList<>();
 
     private final SuggestBox.DefaultSuggestionDisplay suggestionDisplay = new SuggestBox.DefaultSuggestionDisplay();
@@ -57,19 +55,20 @@ public class TagSection extends TagField {
      *                         <br> {@code false} per ammettere anche nuovi tag
      */
     public TagSection(boolean onlyExistingTags) {
-        this(onlyExistingTags, false);
+        this(onlyExistingTags, GWT.<TagServiceAsync>create(TagService.class)::suggest);
     }
 
-    public TagSection(boolean onlyExistingTags, boolean localCatalogMode) {
+    public TagSection(boolean onlyExistingTags, TagSuggester suggester) {
         this.onlyExistingTags = onlyExistingTags;
-        this.localCatalogMode = localCatalogMode;
+        this.suggester = suggester;
 
         input = new SuggestBox(new TagOracle(), new TextBox(), suggestionDisplay);
+
+        // Da qui continua il codice già presente nel costruttore.
+
         // "Invio" non deve automaticamente confermare il primo suggerimento
         input.setAutoSelectEnabled(false);
-        if (localCatalogMode) {
-            input.getValueBox().getElement().setPropertyString("placeholder", "Cerca una competenza...");
-        }
+
         input.getValueBox().addKeyDownHandler(event -> {
             if (event.getNativeKeyCode() == KeyCodes.KEY_ENTER) {
                 confirm(input.getText());
@@ -90,6 +89,14 @@ public class TagSection extends TagField {
         initWidget(root);
     }
 
+    /**
+     * Imposta il testo suggerito nel campo di inserimento.
+     * @param placeholder testo da visualizzare quando il campo è vuoto
+     */
+    public void setPlaceholder(String placeholder) {
+        input.getValueBox().getElement().setPropertyString("placeholder", placeholder);
+    }
+
     public void setOnRemoveRequested(Consumer<Tag> handler) {
         this.onRemoveRequested = handler;
     }
@@ -107,77 +114,19 @@ public class TagSection extends TagField {
     }
 
     /**
-     * Imposta il catalogo disponibile nella modalità locale. Conserva soltanto i tag selezionati ancora presenti nel
-     * catalogo.
-     */
-    public void setCatalog(List<Tag> catalog) {
-        if (!localCatalogMode) {
-            throw new IllegalStateException("Il catalogo locale non è abilitato");
-        }
-
-        localCatalog.clear();
-
-        if (catalog != null) {
-            for (Tag tag : catalog) {
-                if (tag != null && tag.getName() != null && TagValidator.key(tag.getName()) != null) {
-
-                    if (TagValidator.findEquivalent(localCatalog, tag.getName()) == null) {
-                        localCatalog.add(tag);
-                    }
-                }
-            }
-        }
-
-        // Mantiene le selezioni soltanto se ancora presenti nel catalogo.
-        List<Tag> validTags = new ArrayList<>();
-
-        for (Tag selected : tags) {
-            Tag equivalent = TagValidator.findEquivalent(localCatalog, selected.getName());
-
-            if (equivalent != null && TagValidator.findEquivalent(validTags, equivalent.getName()) == null) {
-                validTags.add(equivalent);
-            }
-        }
-
-        setValue(validTags, false);
-    }
-
-    /**
-     * Inserisce i tag nella sezione
-     * @param newTags i tag da impostare, oppure {@code null} per svuotare la sezione
-     * @param fireEvents {@code true} per lanciare {@link ValueChangeEvent}
+     * Imposta i tag selezionati nella sezione.
+     * @param newTags    tag da impostare, oppure {@code null} per svuotare la sezione
+     * @param fireEvents {@code true} per notificare la modifica
      */
     @Override
     public void setValue(List<Tag> newTags, boolean fireEvents) {
-        this.tags.clear();
+        tags.clear();
 
         if (newTags != null) {
-            for (Tag tag : newTags) {
-                if (tag == null || tag.getName() == null) {
-                    continue;
-                }
-
-                Tag accepted = tag;
-
-                if (localCatalogMode) {
-                    accepted = TagValidator.findEquivalent(localCatalog, tag.getName());
-
-                    if (accepted == null) {
-                        continue;
-                    }
-                }
-
-                // Evita duplicati nella modalità locale.
-                if (localCatalogMode && TagValidator.findEquivalent(this.tags, accepted.getName()) != null) {
-                    continue;
-                }
-
-                this.tags.add(accepted);
-            }
+            tags.addAll(newTags);
         }
 
         lastSuggestRequest++;
-
         input.setText("");
         suggestionDisplay.hideSuggestions();
         errorLabel.setText("");
@@ -220,23 +169,10 @@ public class TagSection extends TagField {
             return;
         }
 
-        /** Nella modalità locale confermiamo il tag direttamente dal catalogo, senza effettuare richieste RPC. */
-        if (localCatalogMode) {
-            Tag existing = TagValidator.findEquivalent(localCatalog, name);
-
-            if (existing != null) {
-                add(existing);
-            } else {
-                errorLabel.setText(NOT_EXISTING_ERROR);
-            }
-
-            return;
-        }
-
         confirming = true;
         final int requestNavigationId = App.getNavigationRequest();
 
-        tagService.suggest(name, getValue(), new AsyncCallback<>() {
+        suggester.suggest(name, getValue(), new AsyncCallback<>() {
             @Override
             public void onFailure(Throwable caught) {
                 if (requestNavigationId != App.getNavigationRequest()) {
@@ -365,31 +301,10 @@ public class TagSection extends TagField {
 
         @Override
         public void requestSuggestions(Request request, Callback callback) {
-            if (localCatalogMode) {
-                String query = TagValidator.key(request.getQuery());
-                List<Suggestion> suggestions = new ArrayList<>();
 
-                if (query != null && !query.isEmpty()) {
-                    for (Tag tag : localCatalog) {
-                        String tagKey = TagValidator.key(tag.getName());
-
-                        if (tagKey.contains(query) && !isInSection(tag.getName())) {
-                            suggestions.add(new TagSuggestion(tag));
-                        }
-
-                        // Manteniamo il limite di nove suggerimenti.
-                        if (suggestions.size() >= 9) {
-                            break;
-                        }
-                    }
-                }
-
-                callback.onSuggestionsReady(request, new Response(suggestions));
-                return;
-            }
             int requestNumber = ++lastSuggestRequest;
             final int requestNavigationId = App.getNavigationRequest();
-            tagService.suggest(request.getQuery(), getValue(), new AsyncCallback<>() {
+            suggester.suggest(request.getQuery(), getValue(), new AsyncCallback<>() {
 
                 @Override
                 public void onFailure(Throwable caught) {

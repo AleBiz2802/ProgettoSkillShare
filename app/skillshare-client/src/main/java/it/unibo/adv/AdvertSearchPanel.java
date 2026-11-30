@@ -4,6 +4,7 @@ import com.google.gwt.user.client.ui.*;
 import it.unibo.skill.TagSection;
 import it.unibo.skill.Tag;
 import it.unibo.skill.TagValidator;
+import it.unibo.skill.TagCatalog;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -13,12 +14,16 @@ public final class AdvertSearchPanel extends Composite {
     private final TextBox titleInput = new TextBox();
 
     private final ListBox dayInput = new ListBox();
-    private final ListBox startTimeInput = new ListBox();
-    private final ListBox endTimeInput = new ListBox();
+    private final TextBox startTimeInput = createTimeInput("Ora di inizio");
+    private final TextBox endTimeInput = createTimeInput("Ora di fine");
+
+    private final CheckBox endOfDayInput = new CheckBox("Fino a mezzanotte (24:00)");
 
     private final Label timeError = new Label();
-    private final TagSection taughtPicker = new TagSection(true, true);
-    private final TagSection requestedPicker = new TagSection(true, true);
+    private final TagCatalog tagCatalog = new TagCatalog();
+
+    private final TagSection taughtPicker = new TagSection(true, tagCatalog);
+    private final TagSection requestedPicker = new TagSection(true, tagCatalog);
     private final CheckBox compatibleInput = new CheckBox("Compatibili con il mio profilo");
     private final Label catalogMessage = new Label();
     private final FlowPanel requestedManualPanel = new FlowPanel();
@@ -67,7 +72,25 @@ public final class AdvertSearchPanel extends Composite {
         taughtPicker.setOnRemoveRequested(taughtPicker::remove);
         requestedPicker.setOnRemoveRequested(requestedPicker::remove);
 
+        taughtPicker.setPlaceholder("Cerca una competenza...");
+        requestedPicker.setPlaceholder("Cerca una controprestazione...");
+
         initWidget(panel);
+    }
+
+    /**
+     * Crea un campo per inserire l'orario tramite i controlli nativi del browser.
+     * @param label descrizione accessibile del campo
+     * @return campo di inserimento dell'orario
+     */
+    private static TextBox createTimeInput(String label) {
+        TextBox input = new TextBox();
+
+        input.getElement().setAttribute("type", "time");
+        input.getElement().setAttribute("step", "60");
+        input.getElement().setAttribute("aria-label", label);
+
+        return input;
     }
 
     public void setSearchActions(FlowPanel searchActions) {
@@ -84,8 +107,6 @@ public final class AdvertSearchPanel extends Composite {
         Label label = new Label("Controprestazioni richieste");
         label.setStyleName("advert-search-label");
         heading.add(label);
-
-        Button clearButton = clearButton("Azzera", "Azzera controprestazioni richieste", () -> requestedPicker.setValue(null, true));
 
         requestedClearButton.addStyleName("advert-search-clear-text");
         heading.add(requestedClearButton);
@@ -221,11 +242,7 @@ public final class AdvertSearchPanel extends Composite {
         label.setStyleName("advert-search-label");
         heading.add(label);
 
-        Button reset = clearButton("Azzera", "Azzera fascia oraria", () -> {
-            startTimeInput.setSelectedIndex(0);
-            endTimeInput.setSelectedIndex(0);
-            validateTimeInterval();
-        });
+        Button reset = clearButton("Azzera", "Azzera fascia oraria", this::clearTimeInterval);
         reset.addStyleName("advert-search-clear-text");
         heading.add(reset);
 
@@ -234,8 +251,6 @@ public final class AdvertSearchPanel extends Composite {
         startTimeInput.getElement().setAttribute("aria-label", "Ora di inizio");
         endTimeInput.getElement().setAttribute("aria-label", "Ora di fine");
 
-        populateTimeOptions();
-
         FlowPanel times = new FlowPanel();
         times.setStyleName("advert-search-time-grid");
 
@@ -243,6 +258,20 @@ public final class AdvertSearchPanel extends Composite {
         times.add(startTimeInput);
         times.add(new Label("Alle"));
         times.add(endTimeInput);
+
+        endOfDayInput.setStyleName("advert-search-end-of-day");
+        times.add(endOfDayInput);
+
+        endOfDayInput.addValueChangeHandler(event -> {
+            boolean endOfDay = Boolean.TRUE.equals(event.getValue());
+
+            if (endOfDay) {
+                endTimeInput.setText("");
+            }
+
+            endTimeInput.setEnabled(!endOfDay);
+            validateTimeInterval();
+        });
 
         section.add(times);
 
@@ -281,59 +310,29 @@ public final class AdvertSearchPanel extends Composite {
     }
 
     /**
-     * Popola le liste degli orari con intervalli di 5 minuti. L'inizio può essere 00:00, mentre la fine può essere
-     * 24:00.
+     * Converte un orario HH:mm nel numero di minuti dalla mezzanotte.
+     * @param input campo contenente l'orario
+     * @return minuti dalla mezzanotte, oppure null se il campo è vuoto o non valido
      */
-    private void populateTimeOptions() {
-        startTimeInput.addItem("Seleziona", "");
-        endTimeInput.addItem("Seleziona", "");
+    private static Integer readMinute(TextBox input) {
+        String value = input.getText();
 
-        for (int minute = 0; minute < AdvValidator.MINUTES_PER_DAY; minute += 5) {
-
-            String formattedTime = formatTime(minute);
-            String value = String.valueOf(minute);
-
-            startTimeInput.addItem(formattedTime, value);
-
-            if (minute > 0) {
-                endTimeInput.addItem(formattedTime, value);
-            }
-        }
-
-        endTimeInput.addItem("24:00", String.valueOf(AdvValidator.MINUTES_PER_DAY));
-    }
-
-    /**
-     * Converte i minuti dalla mezzanotte nel formato HH:mm.
-     */
-    private String formatTime(int minutes) {
-        int hours = minutes / 60;
-        int remainingMinutes = minutes % 60;
-
-        String hourText = hours < 10 ? "0" + hours : String.valueOf(hours);
-
-        String minuteText = remainingMinutes < 10 ? "0" + remainingMinutes : String.valueOf(remainingMinutes);
-
-        return hourText + ":" + minuteText;
-    }
-
-    /**
-     * Restituisce il valore selezionato oppure null.
-     */
-    private Integer getSelectedMinute(ListBox listBox) {
-        int selectedIndex = listBox.getSelectedIndex();
-
-        if (selectedIndex < 0) {
+        if (value == null || !value.matches("([01][0-9]|2[0-3]):[0-5][0-9]")) {
             return null;
         }
 
-        String value = listBox.getValue(selectedIndex);
+        return Integer.parseInt(value.substring(0, 2)) * 60 + Integer.parseInt(value.substring(3, 5));
+    }
 
-        if (value == null || value.isEmpty()) {
-            return null;
-        }
-
-        return Integer.valueOf(value);
+    /**
+     * Azzera la fascia oraria e ripristina i campi di inserimento.
+     */
+    private void clearTimeInterval() {
+        startTimeInput.setText("");
+        endTimeInput.setText("");
+        endOfDayInput.setValue(false);
+        endTimeInput.setEnabled(true);
+        clearTimeError();
     }
 
     /**
@@ -343,7 +342,13 @@ public final class AdvertSearchPanel extends Composite {
         Integer start = getStartMinute();
         Integer end = getEndMinute();
 
-        // Nessun intervallo selezionato: filtro inattivo.
+        // Controlla che gli orari inseriti siano validi.
+        if (hasInvalidTime(startTimeInput, start) || (endTimeInput.isEnabled() && hasInvalidTime(endTimeInput, end))) {
+            showTimeError("Inserisci un orario valido in ore e minuti");
+            return false;
+        }
+
+        /** Nessun intervallo selezionato: filtro inattivo. */
         if (start == null && end == null) {
             clearTimeError();
             return true;
@@ -364,6 +369,20 @@ public final class AdvertSearchPanel extends Composite {
         clearTimeError();
         return true;
     }
+
+    /**
+     * Verifica se un campo contiene un orario non valido o incompleto.
+     */
+    private static boolean hasInvalidTime(TextBox input, Integer minute) {
+        return hasBadInput(input.getElement()) || (minute == null && !input.getText().isEmpty());
+    }
+
+    /**
+     * Controlla se il browser segnala un valore orario non valido.
+     */
+    private static native boolean hasBadInput(com.google.gwt.dom.client.Element input) /*-{
+    return !!(input.validity && input.validity.badInput);
+    }-*/;
 
     private void showTimeError(String message) {
         timeError.setText(message);
@@ -391,8 +410,10 @@ public final class AdvertSearchPanel extends Composite {
         catalogMessage.setVisible(true);
 
         /** Nessun tag può essere selezionato senza catalogo. */
-        taughtPicker.setCatalog(null);
-        requestedPicker.setCatalog(null);
+        tagCatalog.setCatalog(null);
+
+        taughtPicker.setValue(null, false);
+        requestedPicker.setValue(null, false);
 
         compatibleProfileTags.clear();
         compatibleInput.setValue(false);
@@ -401,14 +422,36 @@ public final class AdvertSearchPanel extends Composite {
         updateCompatibilityMode();
     }
 
+    private List<Tag> validSelectedTags(List<Tag> selected, List<Tag> catalog) {
+        List<Tag> valid = new ArrayList<>();
+
+        for (Tag tag : selected) {
+            if (tag == null || tag.getName() == null) {
+                continue;
+            }
+
+            Tag existing = TagValidator.findEquivalent(catalog, tag.getName());
+
+            if (existing != null && TagValidator.findEquivalent(valid, existing.getName()) == null) {
+                valid.add(existing);
+            }
+        }
+
+        return valid;
+    }
+
     /**
      * Carica le competenze del catalogo nei due selettori e individua quelle presenti nel profilo dell'utente.
      */
     public void setCatalog(List<Tag> catalog) {
         List<Tag> options = catalog == null ? new ArrayList<>() : new ArrayList<>(catalog);
 
-        taughtPicker.setCatalog(options);
-        requestedPicker.setCatalog(options);
+        tagCatalog.setCatalog(options);
+
+        // Mantiene soltanto le competenze ancora presenti nel catalogo.
+        taughtPicker.setValue(validSelectedTags(taughtPicker.getValue(), options), false);
+
+        requestedPicker.setValue(validSelectedTags(requestedPicker.getValue(), options), false);
 
         compatibleProfileTags.clear();
 
@@ -472,11 +515,15 @@ public final class AdvertSearchPanel extends Composite {
     }
 
     public Integer getStartMinute() {
-        return getSelectedMinute(startTimeInput);
+        return readMinute(startTimeInput);
     }
 
     public Integer getEndMinute() {
-        return getSelectedMinute(endTimeInput);
+        if (Boolean.TRUE.equals(endOfDayInput.getValue())) {
+            return AdvValidator.MINUTES_PER_DAY;
+        }
+
+        return readMinute(endTimeInput);
     }
 
     public boolean isValid() {
@@ -501,9 +548,7 @@ public final class AdvertSearchPanel extends Composite {
         titleInput.setText("");
         dayInput.setSelectedIndex(0);
 
-        startTimeInput.setSelectedIndex(0);
-        endTimeInput.setSelectedIndex(0);
-        clearTimeError();
+        clearTimeInterval();
 
         taughtPicker.setValue(null, true);
         requestedPicker.setValue(null, true);
