@@ -22,6 +22,14 @@
 	--color-overlay: rgba(0, 0, 0, 0.45);
 	--font-size-action: 1.2em;
 	--outline-px: 1px;
+	/* Misure del layout, in rem: seguono la dimensione base della pagina (vedi html) e lo zoom */
+	--space-gutter: 2rem; /* margine laterale dell'intestazione, spazio interno dei riquadri */
+	--panel-width: clamp(20rem, 22vw, 28rem); /* larghezza del riquadro attaccato al bordo (profilo): cresce con la finestra, tra un minimo e un massimo */
+	--panel-padding-inline: clamp(1rem, 1.5vw, 1.75rem); /* margini laterali interni del riquadro attaccato al bordo */
+}
+/* Dimensione base: quella del browser (100%) fino a 2560px di larghezza, poi cresce in proporzione (a 3840px: 24px per 16px di base). */
+html {
+	font-size: max(100%, 0.625vw);
 }
 /*
 https://colornamer.robertcooper.me/

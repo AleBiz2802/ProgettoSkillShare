@@ -1,5 +1,8 @@
 /* Riquadro sopra la pagina (Overlay): contenuto e barra delle azioni; il vetro c'è solo nella presentazione centrata */
-/* Vetro e riquadro stanno sopra gli elementi della pagina con e sotto le notifiche (z-index: 1000) */
+/* Glass e riquadro stanno sopra gli elementi della pagina con e sotto le notifiche (z-index: 1000) */
+:root {
+	--overlay-padding: min(var(--space-gutter), 2rem);
+}
 .overlay-glass {
 	z-index: 101;
 	background-color: var(--color-overlay);
@@ -7,20 +10,45 @@
 .overlay {
 	z-index: 102;
 	border: none;
-	border-radius: 10px;
+	border-radius: 0.625rem;
 	background: var(--color-surface);
-	box-shadow: 0 8px 24px var(--color-shadow);
+	box-shadow: 0 0.5rem 1.5rem var(--color-shadow);
+}
+/*
+Presentazione attaccata al bordo destro della pagina (showBelowAtRightEdge): il bordo destro è quello della finestra, quindi senza angoli arrotondati a destra.
+La larghezza è definita (--panel-width, in skillshare.css) e non ricavata dal contenuto: il contenuto va a capo dentro il riquadro.
+Con finestra stretta (fino a 40rem: dispositivi mobili) il riquadro occupa tutto lo spazio, da un bordo all'altro.
+*/
+.overlay-right-edge {
+	right: 0;
+	width: var(--panel-width);
+	max-width: 100%;
+	border-top-right-radius: 0;
+	border-bottom-right-radius: 0;
+}
+.overlay-right-edge .overlay-box {
+	min-width: 0;
+	max-width: none;
+	padding-inline: var(--panel-padding-inline);
+}
+@media (max-width: 40rem) {
+	.overlay-right-edge {
+		left: 0;
+		width: auto;
+		border-radius: 0;
+	}
 }
 .overlay-box {
 	box-sizing: border-box;
-	min-width: 280px;
+	min-width: 17.5rem;
 	max-width: 90vw;
-	padding: 24px 28px;
+	padding: var(--overlay-padding);
 }
 .overlay-actions {
 	display: flex;
 	flex-wrap: wrap;
 	justify-content: flex-end;
 	gap: 1em;
-	margin-top: 20px;
+	font-weight: bold;
+	padding-top: var(--overlay-padding);
 }

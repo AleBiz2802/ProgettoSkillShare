@@ -1,6 +1,7 @@
 package it.unibo.layout;
 
 import com.google.gwt.dom.client.Element;
+import com.google.gwt.dom.client.Style;
 import com.google.gwt.dom.client.StyleInjector;
 import com.google.gwt.user.client.ui.*;
 import it.unibo.control.ActionLink;
@@ -13,18 +14,24 @@ import it.unibo.control.ActionLink;
  * </p>
  * <p>
  * Il riquadro può essere chiuso con {@link #hide()}, con un clic su un'azione o, se mostrato con
- * {@link #showBelow(Widget)}, con un clic fuori.
+ * {@link #showBelow(Widget)} o {@link #showBelowAtRightEdge(Widget)}, con un clic fuori.
  * <br> Il riquadro si mostra in uno
- * di due modi:
+ * di tre modi:
  * </p>
  * <ul>
  *     <li> {@link #showCentered()}: al centro della finestra, modale e con il glass; non si chiude con un clic fuori; </li>
- *     <li> {@link #showBelow(Widget)}: sotto un widget, senza glass; si chiude con un clic fuori. </li>
+ *     <li> {@link #showBelow(Widget)}: sotto un widget, senza glass; si chiude con un clic fuori; </li>
+ *     <li> {@link #showBelowAtRightEdge(Widget)}: sotto un widget e attaccato al bordo destro della pagina, senza
+ *     glass; si chiude con un clic fuori. </li>
  * </ul>
  * @implNote Il riquadro contiene un {@link PopupPanel}, agganciato a {@code RootPanel}: quando {@code App} svuota
  * {@code RootPanel} per cambiare pagina, il riquadro aperto viene chiuso.
+ * @implSpec Le presentazioni si possono alternare sullo stesso riquadro, anche se è già aperto: ognuna parte da uno
+ * stato neutro, senza stile, posizione o glass lasciati dalla precedente.
  */
 public class Overlay {
+    private static final String RIGHT_EDGE_STYLE = "overlay-right-edge";
+
     static {
         StyleInjector.inject(LayoutResources.INSTANCE.overlayCss().getText());
     }
@@ -77,6 +84,7 @@ public class Overlay {
      * un'azione.
      */
     public void showCentered() {
+        reset();
         popup.setAutoHideEnabled(false);
         popup.setModal(true);
         popup.setGlassEnabled(true);
@@ -89,6 +97,43 @@ public class Overlay {
      * @param anchor il widget sotto cui si apre il riquadro
      */
     public void showBelow(Widget anchor) {
+        reset();
+        prepareBelow(anchor);
+        popup.showRelativeTo(anchor);
+    }
+
+    /**
+     * Mostra il riquadro sotto un widget (asse y) e attaccato al bordo destro della pagina, senza glass: si chiude con
+     * un clic fuori, con {@link #hide()} o con un'azione.
+     * @param anchor il widget sotto cui si apre il riquadro
+     * @implNote Il bordo destro lo fissa lo stile {@code overlay-right-edge} ({@code right: 0}), non una posizione
+     * calcolata: il riquadro resta attaccato anche se la finestra cambia dimensione. Lo stesso stile fissa la larghezza
+     * massima in base alla larghezza della finestra (vedi {@code overlay.css}).
+     */
+    public void showBelowAtRightEdge(Widget anchor) {
+        reset();
+        popup.addStyleName(RIGHT_EDGE_STYLE);
+        prepareBelow(anchor);
+        popup.setPopupPositionAndShow((width, height) -> {
+            popup.setPopupPosition(0, anchor.getAbsoluteTop() + anchor.getOffsetHeight());
+            popup.getElement().getStyle().clearLeft();
+        });
+    }
+
+    /**
+     * Porta il riquadro allo stato neutro, prima di una nuova presentazione.
+     * @implNote Se è già aperto lo chiude
+     */
+    private void reset() {
+        popup.hide();
+        popup.removeStyleName(RIGHT_EDGE_STYLE);
+        Style style = popup.getElement().getStyle();
+        style.clearLeft();
+        style.clearTop();
+    }
+
+    /** Imposta la presentazione sotto un widget: senza glass, non modale, chiuso da un clic fuori (non sul widget). */
+    private void prepareBelow(Widget anchor) {
         if (anchorPartner != anchor.getElement()) {
             if (anchorPartner != null) {
                 popup.removeAutoHidePartner(anchorPartner);
@@ -99,7 +144,11 @@ public class Overlay {
         popup.setAutoHideEnabled(true);
         popup.setModal(false);
         popup.setGlassEnabled(false);
-        popup.showRelativeTo(anchor);
+    }
+
+    /** @return {@code true} se il riquadro è aperto */
+    public boolean isShowing() {
+        return popup.isShowing();
     }
 
     /** Chiude il riquadro; non fa nulla se è già chiuso. */

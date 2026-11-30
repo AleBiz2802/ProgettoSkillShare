@@ -31,7 +31,7 @@ public enum Route {
     LOGIN(user -> new LogInGUI(), false),
     REGISTER(user -> new RegistrationGui(), false),
     PERSONALIZE(user -> new PersonalizeGUI()),
-    MODIFY_PROFILE((user, focus) -> new ModifyProfileGUI(focus)),
+    MODIFY_PROFILE(ModifyProfileGUI::new),
     NEW_ADV(NewAdvGUI::new),
     MODIFY_ADV(ModifyAdvGUI::new),
     MY_ADVS(MyAdvsGUI::new),

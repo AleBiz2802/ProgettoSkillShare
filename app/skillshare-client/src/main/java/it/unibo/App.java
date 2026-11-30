@@ -10,7 +10,12 @@ import com.google.gwt.user.client.ui.AcceptsOneWidget;
 import com.google.gwt.user.client.ui.RootPanel;
 
 import it.unibo.layout.AppShell;
+import it.unibo.notice.ErrorBox;
+import it.unibo.notice.ErrorMessages;
+import it.unibo.notice.FloatingNotice;
 import it.unibo.profile.*;
+
+import java.util.function.Consumer;
 
 public class App implements EntryPoint {
     private static final String UNSAVED_CHANGES_MESSAGE = "Ci sono modifiche non salvate. Vuoi uscire senza salvarle?";
@@ -19,11 +24,8 @@ public class App implements EntryPoint {
     private static final Route DEFAULT_ROUTE = Route.ADVERTS;
     private static HasChanges formListener;
     private static String currentToken;
-    /**
-     * {@code true} dopo la prima navigazione fatta dall'app: da allora la cronologia ha una pagina dell'app a cui
-     * tornare
-     */
-    private static boolean hasPreviousPage;
+    /** Token della pagina da cui si è arrivati a quella corrente; {@code null} se non c'è */
+    private static String previousToken;
     private static int navigationRequest = 0;
 
     /**
@@ -75,28 +77,83 @@ public class App implements EntryPoint {
 
     /**
      * Torna alla pagina da cui si è arrivati; se non c'è, naviga verso {@code fallback}.
-     * @param fallback pagina da aprire quando la cronologia non ha una pagina dell'app a cui tornare
+     * @param fallback pagina da aprire quando non c'è una pagina precedente riservata agli utenti autenticati
      * @return {@code false} se l'utente ha rifiutato di abbandonare un modulo con modifiche non salvate
-     * @implNote Torna indietro con {@link History#back()} invece di aggiungere una voce alla cronologia.
-     * <br> Prima di tornare indietro, chiede conferma delle eventuali modifiche non salvate.
+     * @see #navigateBack(Consumer)
      */
     public static boolean navigateBack(Route fallback) {
-        if (fallback == null) {
-            return navigate(DEFAULT_ROUTE);
-        }
-        if (!hasPreviousPage) {
-            return navigate(fallback);
-        }
+        return navigateBack(fallback, null);
+    }
+
+    /**
+     * Torna alla pagina da cui si è arrivati; se non c'è, naviga verso la rotta di ripiego di
+     * {@link Route#fromToken(String)}.
+     * @return {@code false} se l'utente ha rifiutato di abbandonare un modulo con modifiche non salvate
+     * @see #navigateBack(Consumer)
+     */
+    public static boolean navigateBack() {
+        return navigateBack(Route.fromToken(null), null);
+    }
+
+    /**
+     * Torna alla pagina da cui si è arrivati; se non c'è, naviga verso la rotta di ripiego di
+     * {@link Route#fromToken(String)}.
+     * @param afterShow azione da eseguire sulla cornice quando la pagina è stata mostrata, ad esempio
+     *                  {@code AppShell::openProfile}; una sola volta
+     * @return {@code false} se l'utente ha rifiutato di abbandonare un modulo con modifiche non salvate
+     * @implNote L'azione vale solo per questa navigazione: se l'utente annulla la conferma di abbandono o la pagina non
+     * si mostra, viene scartata; ricaricando o con "indietro" non si ripete.
+     */
+    public static boolean navigateBack(Consumer<AppShell> afterShow) {
+        return navigateBack(Route.fromToken(null), afterShow);
+    }
+
+    private static boolean navigateBack(Route fallback, Consumer<AppShell> afterShow) {
+        Route target = fallback == null ? DEFAULT_ROUTE : fallback;
+        boolean hasReservedPreviousPage = previousToken != null && Route.fromToken(previousToken).requiresLogin();
+        return navigateToken(hasReservedPreviousPage ? previousToken : target.token(), afterShow);
+    }
+
+    /**
+     * Esce dall'account e porta alla pagina di login.
+     * <p>
+     * Prima chiede conferma delle eventuali modifiche non salvate del modulo aperto: se l'utente annulla, resta nel
+     * modulo con i valori e la sessione aperta. Se il logout fallisce, resta nella stessa pagina con un avviso.
+     * </p>
+     */
+    public static void logout() {
         if (confirmLeavingForm()) {
-            return false;
+            return;
         }
-        leaveCurrentPage();
-        History.back();
-        return true;
+        AuthServiceAsync auth = GWT.create(AuthService.class);
+        auth.logout(new AsyncCallback<>() {
+
+            @Override
+            public void onSuccess(Void result) {
+                leaveCurrentPage();
+                navigate(Route.LOGIN);
+            }
+
+            @Override
+            public void onFailure(Throwable caught) {
+                if (redirectIfSessionExpired(caught)) {
+                    return;
+                }
+                new FloatingNotice(new ErrorBox(ErrorMessages.GENERIC_ERROR)).setShown(true);
+            }
+        });
     }
 
     /** Naviga utilizzando il token completo, mantenendo gli eventuali parametri. */
     private static boolean navigateToken(String token) {
+        return navigateToken(token, null);
+    }
+
+    /**
+     * Naviga utilizzando il token completo, mantenendo gli eventuali parametri.
+     * @param afterShow azione da eseguire sulla cornice dopo aver mostrato la pagina; {@code null} per nessuna
+     */
+    private static boolean navigateToken(String token, Consumer<AppShell> afterShow) {
         if (token.equals(currentToken)) {
             return true;
         }
@@ -105,13 +162,25 @@ public class App implements EntryPoint {
         }
         leaveCurrentPage();
         ++navigationRequest;
-        currentToken = token;
+        changeCurrentToken(token);
 
         History.newItem(token, false);
-        hasPreviousPage = true;
         RootPanel.get().clear();
-        showPage(currentToken);
+        showPage(currentToken, afterShow);
         return true;
+    }
+
+    /**
+     * Registra il cambio di pagina: la pagina corrente diventa la precedente.
+     * @implNote Se la nuova pagina è la stessa rotta della corrente (ad esempio da {@code modify-profile} a
+     * {@code modify-profile/tags}), la pagina precedente non cambia: tornare indietro non deve riportare alla stessa
+     * pagina.
+     */
+    private static void changeCurrentToken(String newToken) {
+        if (Route.fromToken(newToken) != Route.fromToken(currentToken)) {
+            previousToken = currentToken;
+        }
+        currentToken = newToken;
     }
 
     /**
@@ -129,8 +198,10 @@ public class App implements EntryPoint {
      * Mostra la pagina a cui porta il token:
      * <p> le rotte riservate agli utenti autenticati nell'area del contenuto di una
      * nuova {@link AppShell}, le altre direttamente nel documento. </p>
+     * @param afterShow azione da eseguire sulla cornice dopo aver mostrato la pagina, o {@code null}; ignorata dalle
+     *                  pagine senza cornice
      */
-    private static void showPage(String token) {
+    private static void showPage(String token, Consumer<AppShell> afterShow) {
         Route page = Route.fromToken(token);
         int requestId = ++navigationRequest;
         if (!page.requiresLogin()) {
@@ -151,6 +222,9 @@ public class App implements EntryPoint {
                     AppShell shell = new AppShell(user);
                     RootPanel.get().add(shell);
                     page.create(user, token).show(shell);
+                    if (afterShow != null) {
+                        afterShow.accept(shell);
+                    }
                 }
             }
 
@@ -227,10 +301,10 @@ public class App implements EntryPoint {
             }
             leaveCurrentPage();
             ++navigationRequest;
-            currentToken = newToken;
+            changeCurrentToken(newToken);
 
             RootPanel.get().clear();
-            showPage(currentToken);
+            showPage(currentToken, null);
         });
 //        Conferma in caso di chiusura o ricaricamento.
         Window.addWindowClosingHandler(event -> {
@@ -240,6 +314,6 @@ public class App implements EntryPoint {
         });
 //         Caricamento iniziale.
         currentToken = History.getToken();
-        showPage(currentToken);
+        showPage(currentToken, null);
     }
 }

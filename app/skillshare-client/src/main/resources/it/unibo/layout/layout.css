@@ -1,16 +1,20 @@
 /* Cornice delle pagine autenticate (AppShell): intestazione con logo, area delle voci e utente */
+/* Aggiunta al body mentre la cornice è agganciata: senza il margine di default, l'intestazione parte dal bordo della finestra */
+.app-shell-body {
+	margin: 0;
+}
 .app-shell-header {
 	display: flex;
 	align-items: center;
-	gap: 24px;
-	padding: 8px 24px;
+	gap: var(--space-gutter);
+	padding: 1rem var(--space-gutter);
 	border-bottom: 1px solid var(--color-grid);
 	background: var(--color-surface);
 }
 .app-shell-logo {
 	flex: none;
 	color: var(--color-dark-green);
-	font-size: 1.3em;
+	font-size: 1.7em;
 	font-weight: bold;
 	white-space: nowrap;
 }
@@ -19,9 +23,17 @@
 	flex: 1 1 auto;
 	align-items: center;
 	justify-content: center;
-	gap: 16px;
+	gap: 1rem;
 }
 .app-shell-user {
 	flex: 0 1 auto;
 	min-width: 0;
+}
+/* Azioni del riquadro del profilo: "Modifica profilo" a sinistra della barra, "Logout" a destra e in rosso (anche al passaggio del mouse) */
+.app-shell-profile-edit {
+	margin-right: auto;
+}
+.app-shell-profile-logout.link,
+.app-shell-profile-logout.link:hover {
+	color: var(--color-alert);
 }

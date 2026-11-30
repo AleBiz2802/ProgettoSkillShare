@@ -1,6 +1,7 @@
 package it.unibo.form;
 
 import com.google.gwt.user.client.ui.FlowPanel;
+import com.google.gwt.user.client.ui.HasHorizontalAlignment;
 import com.google.gwt.user.client.ui.Label;
 import com.google.gwt.user.client.ui.Widget;
 
@@ -48,6 +49,16 @@ public class FieldSection extends FlowPanel{
     public FieldSection inline(){
         addStyleName("form-field-inline");
         return this;
+    }
+
+    /**
+     * Allinea orizzontalmente il testo del campo: l'etichetta, il contenuto in linea (ad esempio i chip dei tag), il
+     * suggerimento e gli errori. Per default non imposta nulla e vale l'allineamento della pagina (a sinistra).
+     * @param alignment {@link HasHorizontalAlignment#ALIGN_LEFT}, {@link HasHorizontalAlignment#ALIGN_CENTER} o
+     *                  {@link HasHorizontalAlignment#ALIGN_RIGHT}
+     */
+    public void setHorizontalAlignment(HasHorizontalAlignment.HorizontalAlignmentConstant alignment){
+        getElement().getStyle().setProperty("textAlign", alignment.getTextAlignString());
     }
 
     /**
