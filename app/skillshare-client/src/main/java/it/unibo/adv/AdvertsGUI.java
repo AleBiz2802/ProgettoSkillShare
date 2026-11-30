@@ -3,10 +3,10 @@ package it.unibo.adv;
 import com.google.gwt.core.client.GWT;
 import com.google.gwt.dom.client.StyleInjector;
 import com.google.gwt.user.client.rpc.AsyncCallback;
+import com.google.gwt.user.client.ui.AcceptsOneWidget;
 import com.google.gwt.user.client.ui.Button;
 import com.google.gwt.user.client.ui.FlowPanel;
 import com.google.gwt.user.client.ui.Label;
-import com.google.gwt.user.client.ui.RootPanel;
 import it.unibo.App;
 import it.unibo.Page;
 import it.unibo.Route;
@@ -39,30 +39,23 @@ public class AdvertsGUI implements Page {
     private final User user;
     private final FlowPanel advertsList = new FlowPanel();
     private final List<Advert> allAdverts = new ArrayList<>();
-    private Button searchButton;
-    private boolean advertsLoaded = false;
-    private AdvertSearchCriteria activeCriteria;
     private final Label messageLabel = new Label();
     /** Avviso mostrato se non ci sono annunci */
     private final WarningBox emptyWarning = new WarningBox("Non ci sono annunci disponibili.");
     private final WarningBox noResultsWarning = new WarningBox("Nessun annuncio corrisponde ai filtri selezionati.");
     /** Errore del caricamento, con il collegamento per riprovare; visibile solo dopo un guasto */
     private final ErrorBox loadError = new ErrorBox("Impossibile caricare gli annunci.");
+    private final Button titleSortButton = new Button();
+    private final Button dateSortButton = new Button();
+    private Button searchButton;
+    private boolean advertsLoaded = false;
+    private AdvertSearchCriteria activeCriteria;
     /** Scheda con i dettagli aperti, {@code null} se non ce n'è */
     private ExpandableAdvertCard openCard;
     private int navigationId;
     private boolean catalogLoading = false;
-
-    private enum SortField {
-        TITLE,
-        PUBLICATION_DATE
-    }
-
     private SortField sortingField = SortField.PUBLICATION_DATE;
     private boolean ascending = false;
-
-    private final Button titleSortButton = new Button();
-    private final Button dateSortButton = new Button();
 
     /**
      * Costruisce la pagina per l'utente autenticato.
@@ -78,22 +71,19 @@ public class AdvertsGUI implements Page {
 
     /** Mostra la pagina e recupera gli annunci dal server. */
     @Override
-    public void show() {
+    public void show(AcceptsOneWidget container) {
         navigationId = App.getNavigationRequest();
         allAdverts.clear();
         advertsList.clear();
         advertsLoaded = false;
         activeCriteria = null;
         openCard = null;
-        RootPanel.get().clear();
 
         FlowPanel page = new FlowPanel();
         page.setStyleName("adverts-page");
 
-        // Intestazione della pagina
         FlowPanel header = new FlowPanel();
         header.setStyleName("adverts-header");
-
         Label title = new Label("Annunci");
         title.setStyleName("adverts-title");
         header.add(title);
@@ -102,7 +92,6 @@ public class AdvertsGUI implements Page {
         homeButton.setStyleName("btn");
         homeButton.addClickHandler(event -> App.navigate(Route.HOME));
         header.add(homeButton);
-
         page.add(header);
 
         // Contenitore con due colonne
@@ -118,7 +107,6 @@ public class AdvertsGUI implements Page {
         // Comandi per applicare e rimuovere i filtri
         FlowPanel searchActions = new FlowPanel();
         searchActions.setStyleName("advert-search-actions");
-
         searchButton = new Button("Cerca");
         searchButton.setStyleName("btn");
         searchButton.setEnabled(false);
@@ -127,36 +115,29 @@ public class AdvertsGUI implements Page {
         clearFiltersButton.setStyleName("btn advert-search-reset");
         clearFiltersButton.setTitle("Azzera tutti i filtri");
         clearFiltersButton.getElement().setAttribute("aria-label", "Azzera tutti i filtri");
-
         searchActions.add(searchButton);
         searchActions.add(clearFiltersButton);
-
         searchPanel.setSearchActions(searchActions);
         sidebar.add(searchPanel);
 
         searchButton.addClickHandler(event -> {
             AdvertSearchCriteria criteria;
-
             try {
                 criteria = searchPanel.getCriteria();
             } catch (IllegalStateException ex) {
                 return;
             }
-
             activeCriteria = criteria;
             List<Advert> filteredAdverts = AdvertFilter.filter(allAdverts, activeCriteria);
             renderAdverts(sortAdverts(filteredAdverts, sortingField, ascending));
         });
-
         clearFiltersButton.addClickHandler(event -> {
             searchPanel.clear();
             activeCriteria = null;
-
             if (advertsLoaded) {
                 renderAdverts(sortAdverts(allAdverts, sortingField, ascending));
             }
         });
-
         // Pulsante per riprovare il caricamento delle competenze
         Button retryCatalogButton = new Button("Riprova");
         retryCatalogButton.setStyleName("btn");
@@ -177,7 +158,6 @@ public class AdvertsGUI implements Page {
         FlowPanel content = new FlowPanel();
         content.setStyleName("adverts-content");
         FlowPanel sortPanel = new FlowPanel();
-
         sortPanel.setStyleName("adverts-sort-panel");
 
         Label sortLabel = new Label("Ordina per:");
@@ -185,10 +165,8 @@ public class AdvertsGUI implements Page {
 
         titleSortButton.setStyleName("adverts-sort-button");
         dateSortButton.setStyleName("adverts-sort-button");
-
         sortPanel.add(titleSortButton);
         sortPanel.add(dateSortButton);
-
         updateSortIndicators();
 
         content.add(sortPanel);
@@ -196,24 +174,19 @@ public class AdvertsGUI implements Page {
         messageLabel.setStyleName("adverts-message");
         messageLabel.setText("Caricamento annunci...");
         content.add(messageLabel);
-
         emptyWarning.setVisible(false);
         content.add(emptyWarning);
-
         noResultsWarning.setVisible(false);
         content.add(noResultsWarning);
-
         loadError.setVisible(false);
         content.add(loadError);
 
         advertsList.setStyleName("adverts-list");
+        page.add(advertsList);
+        container.setWidget(page);
         content.add(advertsList);
-
         layout.add(content);
         page.add(layout);
-
-        RootPanel.get().add(page);
-
         // Il caricamento degli annunci rimane invariato
         loadAdverts();
     }
@@ -226,7 +199,6 @@ public class AdvertsGUI implements Page {
         if (!advertsLoaded) {
             return;
         }
-
         List<Advert> visibleAdverts = new ArrayList<>(allAdverts);
         if (activeCriteria != null) {
             visibleAdverts = AdvertFilter.filter(visibleAdverts, activeCriteria);
@@ -288,7 +260,7 @@ public class AdvertsGUI implements Page {
         retryButton.setVisible(false);
         searchPanel.showCatalogLoading();
 
-        tagService.listTags(new AsyncCallback<List<Tag>>() {
+        tagService.listTags(new AsyncCallback<>() {
 
             @Override
             public void onSuccess(List<Tag> tags) {
@@ -319,29 +291,21 @@ public class AdvertsGUI implements Page {
         });
     }
 
-    /**
-     * Visualizza gli annunci indicati, mantenendo il loro ordine.
-     */
+    /** Visualizza gli annunci indicati, mantenendo il loro ordine. */
     private void renderAdverts(List<Advert> adverts) {
-        // Chiude la scheda eventualmente aperta
-        if (openCard != null) {
+        if (openCard != null) { // Chiude la scheda eventualmente aperta
             openCard.setOpen(false);
             openCard = null;
         }
-
-        // Rimuove le schede precedenti
-        advertsList.clear();
-
+        advertsList.clear(); // Rimuove le schede precedenti
         // Distingue l'assenza di annunci dall'assenza di risultati
         boolean noAdverts = allAdverts.isEmpty();
         boolean noResults = !noAdverts && adverts.isEmpty();
 
         emptyWarning.setVisible(noAdverts);
         noResultsWarning.setVisible(noResults);
-
-        // Crea le nuove schede
-        for (Advert advert : adverts) {
-            advertsList.add(new ExpandableAdvertCard(user, advert, this::onCardOpened));
+        for (Advert advert : adverts) { // Crea le nuove schede
+            advertsList.add(new ExpandableAdvertCard(user, advert, this::onCardOpened, true));
         }
     }
 
@@ -358,12 +322,10 @@ public class AdvertsGUI implements Page {
                 searchButton.setEnabled(true);
                 loadError.setVisible(false);
                 messageLabel.setText("");
-
                 allAdverts.clear();
                 if (adverts != null) {
                     allAdverts.addAll(adverts);
                 }
-
                 List<Advert> visibleAdverts = new ArrayList<>(allAdverts);
                 if (activeCriteria != null) {
                     visibleAdverts = AdvertFilter.filter(visibleAdverts, activeCriteria);
@@ -399,5 +361,10 @@ public class AdvertsGUI implements Page {
             openCard.setOpen(false);
         }
         openCard = card;
+    }
+
+    private enum SortField {
+        TITLE,
+        PUBLICATION_DATE
     }
 }

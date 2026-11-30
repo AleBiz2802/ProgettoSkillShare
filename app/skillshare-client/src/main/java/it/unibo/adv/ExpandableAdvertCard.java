@@ -35,8 +35,8 @@ public class ExpandableAdvertCard extends AdvertCard {
      * @param advert   l'annuncio da mostrare
      * @param onOpened chiamato con questa scheda quando l'utente ne apre i dettagli, per chiudere quelli delle altre
      */
-    public ExpandableAdvertCard(User user, Advert advert, Consumer<ExpandableAdvertCard> onOpened) {
-        super(advert, true);
+    public ExpandableAdvertCard(User user, Advert advert, Consumer<ExpandableAdvertCard> onOpened, boolean showAuthor) {
+        super(advert, showAuthor);
         this.user = user;
         this.advert = advert;
 

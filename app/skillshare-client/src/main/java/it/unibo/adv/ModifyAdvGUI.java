@@ -8,6 +8,7 @@ import it.unibo.App;
 import it.unibo.HasChanges;
 import it.unibo.Page;
 import it.unibo.Route;
+import it.unibo.layout.Overlay;
 import it.unibo.notice.ErrorMessages;
 import it.unibo.profile.User;
 
@@ -22,7 +23,7 @@ public class ModifyAdvGUI implements Page, HasChanges {
     private final String advertId;
     private final FlowPanel page = new FlowPanel();
     private final Label messageLabel = new Label();
-    private final DialogBox savingDialog = new DialogBox(false, true);
+    private final Overlay savingDialog = new Overlay(new Label("Attendi il completamento del salvataggio..."));
     private AdvForm advForm;
     private Button saveButton;
     private boolean saving = false;
@@ -31,16 +32,11 @@ public class ModifyAdvGUI implements Page, HasChanges {
     public ModifyAdvGUI(User user, String advertId) {
         this.user = user;
         this.advertId = advertId;
-
-        savingDialog.setText("Salvataggio in corso");
-        savingDialog.setWidget(new Label("Attendi il completamento del salvataggio..."));
-        savingDialog.setGlassEnabled(true);
     }
 
     @Override
-    public void show() {
+    public void show(AcceptsOneWidget container) {
         navigationId = App.getNavigationRequest();
-        RootPanel.get().clear();
         page.clear();
         page.setStyleName("form");
         page.addStyleName("form-wide");
@@ -48,7 +44,7 @@ public class ModifyAdvGUI implements Page, HasChanges {
 
         messageLabel.setText("Caricamento annuncio...");
         page.add(messageLabel);
-        RootPanel.get().add(page);
+        container.setWidget(page);
         if (advertId == null || advertId.trim().isEmpty()) {
             messageLabel.setText("Annuncio non valido.");
             return;
@@ -121,6 +117,7 @@ public class ModifyAdvGUI implements Page, HasChanges {
         Button cancelButton = new Button("Annulla");
         cancelButton.setStyleName("btn");
         cancelButton.addStyleName("btn-danger");
+        cancelButton.addStyleName("form-actions-start");
         cancelButton.addClickHandler(event -> App.navigate(Route.MY_ADVS));
 
         FlowPanel actions = new FlowPanel();
@@ -171,7 +168,7 @@ public class ModifyAdvGUI implements Page, HasChanges {
 
         saving = true;
         saveButton.setEnabled(false);
-        savingDialog.center();
+        savingDialog.showCentered();
 
         final int requestNavigationId = navigationId;
 
@@ -215,12 +212,5 @@ public class ModifyAdvGUI implements Page, HasChanges {
                 App.navigate(Route.MY_ADVS);
             }
         });
-    }
-
-    /**
-     * Chiude la finestra di salvataggio quando si abbandona la pagina.
-     */
-    public void onLeave() {
-        savingDialog.hide();
     }
 }

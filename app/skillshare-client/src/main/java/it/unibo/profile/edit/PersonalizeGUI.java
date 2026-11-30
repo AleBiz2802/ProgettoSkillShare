@@ -2,9 +2,9 @@ package it.unibo.profile.edit;
 
 import com.google.gwt.core.client.GWT;
 import com.google.gwt.user.client.rpc.AsyncCallback;
+import com.google.gwt.user.client.ui.AcceptsOneWidget;
 import com.google.gwt.user.client.ui.FlowPanel;
 import com.google.gwt.user.client.ui.Label;
-import com.google.gwt.user.client.ui.RootPanel;
 import it.unibo.Page;
 import it.unibo.Route;
 import it.unibo.profile.AuthService;
@@ -21,14 +21,13 @@ import it.unibo.profile.User;
 public class PersonalizeGUI implements Page{
 
 	@Override
-	public void show(){
-		RootPanel.get().clear();
+	public void show(AcceptsOneWidget container){
 		Label resultMessage = new Label();
 
 		//Pannello principale della pagina
 		FlowPanel mainPanel = new FlowPanel();
 		mainPanel.add(resultMessage);
-		RootPanel.get().add(mainPanel);
+		container.setWidget(mainPanel);
 
 		AuthServiceAsync authService = GWT.create(AuthService.class);
 		authService.currentUser(new AsyncCallback<>(){

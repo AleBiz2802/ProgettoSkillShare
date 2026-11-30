@@ -1,5 +1,6 @@
 :root {
 	--color-dark-green: #052610;
+	--color-secondary-green: #344436;
 	--color-primary-green: #1f7a3f;
 	--color-light-green: #ace5ba;
 	--color-alert: #b3261e;
@@ -34,12 +35,12 @@ h1 {
 	text-align: center;
 }
 .link {
-	color: var(--color-primary-green);
+	color: var(--color-dark-green);
 	text-decoration: none;
 	cursor: pointer;
 }
 .link:hover {
-	color: var(--color-dark-green);
+	color: var(--color-secondary-green);
 	text-decoration: underline;
 }
 .link:focus-visible {
@@ -68,7 +69,7 @@ h1 {
 .form-subtitle {
 	color: var(--color-text-muted);
 }
-/* Riga dei pulsanti in fondo al modulo; un collegamento va a sinistra */
+/* Riga dei pulsanti in fondo al modulo; un collegamento, o un pulsante con la classe form-actions-start, va a sinistra */
 .form-actions {
 	display: flex;
 	flex-wrap: wrap;
@@ -81,6 +82,9 @@ h1 {
 .form-actions > .link {
 	margin-right: auto;
 	font-size: var(--font-size-action);
+}
+.form-actions > .form-actions-start {
+	margin-right: auto;
 }
 /*-------- BOTTONI (btn): classe base + variante --------*/
 /* Sostituiscono lo stile di .gwt-Button: sui Button di GWT si usa setStyleName("btn") e addStyleName("btn-...") */
@@ -179,4 +183,4 @@ button.gwt-Button:disabled {
 	background: var(--color-grid);
 	color: var(--color-on-disabled);
 	cursor: not-allowed;
-}
+}

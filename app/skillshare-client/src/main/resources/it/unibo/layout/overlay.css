@@ -1,0 +1,26 @@
+/* Riquadro sopra la pagina (Overlay): contenuto e barra delle azioni; il vetro c'è solo nella presentazione centrata */
+/* Vetro e riquadro stanno sopra gli elementi della pagina con e sotto le notifiche (z-index: 1000) */
+.overlay-glass {
+	z-index: 101;
+	background-color: var(--color-overlay);
+}
+.overlay {
+	z-index: 102;
+	border: none;
+	border-radius: 10px;
+	background: var(--color-surface);
+	box-shadow: 0 8px 24px var(--color-shadow);
+}
+.overlay-box {
+	box-sizing: border-box;
+	min-width: 280px;
+	max-width: 90vw;
+	padding: 24px 28px;
+}
+.overlay-actions {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: flex-end;
+	gap: 1em;
+	margin-top: 20px;
+}

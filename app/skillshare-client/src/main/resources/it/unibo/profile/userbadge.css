@@ -1,0 +1,23 @@
+/* Badge dell'utente (UserBadge): avatar tondo e username a fianco */
+.user-badge {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	min-width: 0;
+}
+.user-badge:focus-visible {
+	outline: var(--outline-px) solid var(--color-primary-green);
+	outline-offset: var(--outline-px);
+	border-radius: 8px;
+}
+.user-badge-avatar {
+	flex: none;
+	border-radius: 50%;
+	object-fit: cover;
+}
+.user-badge-name {
+	overflow: hidden;
+	font-weight: 600;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}

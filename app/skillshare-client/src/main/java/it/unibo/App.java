@@ -6,14 +6,24 @@ import com.google.gwt.dom.client.StyleInjector;
 import com.google.gwt.user.client.History;
 import com.google.gwt.user.client.Window;
 import com.google.gwt.user.client.rpc.AsyncCallback;
+import com.google.gwt.user.client.ui.AcceptsOneWidget;
 import com.google.gwt.user.client.ui.RootPanel;
 
+import it.unibo.layout.AppShell;
 import it.unibo.profile.*;
 
 public class App implements EntryPoint {
     private static final String UNSAVED_CHANGES_MESSAGE = "Ci sono modifiche non salvate. Vuoi uscire senza salvarle?";
+    /** Contenitore delle pagine senza cornice */
+    private static final AcceptsOneWidget ROOT_DOCUMENT = widget -> RootPanel.get().add(widget);
+    private static final Route DEFAULT_ROUTE = Route.ADVERTS;
     private static HasChanges formListener;
     private static String currentToken;
+    /**
+     * {@code true} dopo la prima navigazione fatta dall'app: da allora la cronologia ha una pagina dell'app a cui
+     * tornare
+     */
+    private static boolean hasPreviousPage;
     private static int navigationRequest = 0;
 
     /**
@@ -34,12 +44,23 @@ public class App implements EntryPoint {
         formListener = null;
     }
 
-    /** Chiede conferma prima di abbandonare un modulo con modifiche non salvate. */
+    /**
+     * @return {@code true} se l'utente ha <i>annullato l'abbandono</i> del modulo, <br> {@code false} se ha
+     * <i>confermato l'abbandono</i> o il modulo non ha modifiche effettuate
+     */
     private static boolean confirmLeavingForm() {
         if (formListener != null && formListener.hasPendingChanges()) {
-            return Window.confirm(UNSAVED_CHANGES_MESSAGE);
+            return !Window.confirm(UNSAVED_CHANGES_MESSAGE);
         }
-        return true;
+        return false;
+    }
+
+    /** Lascia la pagina corrente <p> Avvisa il modulo registrato dell'abbandono e lo rimuove. </p> */
+    private static void leaveCurrentPage() {
+        if (formListener != null) {
+            formListener.onLeave();
+        }
+        clearFormListener();
     }
 
     /** Naviga verso una pagina senza parametri. */
@@ -52,28 +73,51 @@ public class App implements EntryPoint {
         return navigateToken(page.token(parameter));
     }
 
+    /**
+     * Torna alla pagina da cui si è arrivati; se non c'è, naviga verso {@code fallback}.
+     * @param fallback pagina da aprire quando la cronologia non ha una pagina dell'app a cui tornare
+     * @return {@code false} se l'utente ha rifiutato di abbandonare un modulo con modifiche non salvate
+     * @implNote Torna indietro con {@link History#back()} invece di aggiungere una voce alla cronologia.
+     * <br> Prima di tornare indietro, chiede conferma delle eventuali modifiche non salvate.
+     */
+    public static boolean navigateBack(Route fallback) {
+        if (fallback == null) {
+            return navigate(DEFAULT_ROUTE);
+        }
+        if (!hasPreviousPage) {
+            return navigate(fallback);
+        }
+        if (confirmLeavingForm()) {
+            return false;
+        }
+        leaveCurrentPage();
+        History.back();
+        return true;
+    }
+
     /** Naviga utilizzando il token completo, mantenendo gli eventuali parametri. */
     private static boolean navigateToken(String token) {
         if (token.equals(currentToken)) {
             return true;
         }
-        if (!confirmLeavingForm()) {
+        if (confirmLeavingForm()) {
             return false;
         }
-        if (formListener != null) {
-            formListener.onLeave();
-        }
-        clearFormListener();
+        leaveCurrentPage();
         ++navigationRequest;
         currentToken = token;
 
         History.newItem(token, false);
+        hasPreviousPage = true;
         RootPanel.get().clear();
         showPage(currentToken);
         return true;
     }
 
-    /** Verifica se una chiamata RPC è fallita perché l'utente non è più autenticato. */
+    /**
+     * Verifica se una chiamata RPC è fallita perché l'utente non è più autenticato.
+     * @return {@code true} se l'utente è stato reindirizzato alla pagina di login, {@code false} altrimenti
+     */
     public static boolean redirectIfSessionExpired(Throwable caught) {
         if (caught instanceof AuthException authException && authException.getError() == AuthError.NOT_AUTHENTICATED) {
             return navigate(Route.LOGIN);
@@ -81,12 +125,16 @@ public class App implements EntryPoint {
         return false;
     }
 
-    /** Mostra la pagina a cui porta il token. */
+    /**
+     * Mostra la pagina a cui porta il token:
+     * <p> le rotte riservate agli utenti autenticati nell'area del contenuto di una
+     * nuova {@link AppShell}, le altre direttamente nel documento. </p>
+     */
     private static void showPage(String token) {
         Route page = Route.fromToken(token);
         int requestId = ++navigationRequest;
         if (!page.requiresLogin()) {
-            page.create(null, token).show();
+            page.create(null, token).show(ROOT_DOCUMENT);
             return;
         }
         AuthServiceAsync auth = GWT.create(AuthService.class);
@@ -100,7 +148,9 @@ public class App implements EntryPoint {
                 if (user == null) {
                     showLogin();
                 } else {
-                    page.create(user, token).show();
+                    AppShell shell = new AppShell(user);
+                    RootPanel.get().add(shell);
+                    page.create(user, token).show(shell);
                 }
             }
 
@@ -117,11 +167,11 @@ public class App implements EntryPoint {
     /** Mostra la pagina di login e aggiorna il token. */
     private static void showLogin() {
         ++navigationRequest;
-        clearFormListener();
+        leaveCurrentPage();
         currentToken = Route.LOGIN.token();
 
         History.replaceItem(currentToken, false);
-        Route.LOGIN.create(null, currentToken).show();
+        Route.LOGIN.create(null, currentToken).show(ROOT_DOCUMENT);
     }
 
     /**
@@ -171,14 +221,11 @@ public class App implements EntryPoint {
             if (newToken.equals(currentToken)) {
                 return;
             }
-            if (!confirmLeavingForm()) { // Ripristina il token precedente quando l'utente annulla la navigazione
+            if (confirmLeavingForm()) { // Ripristina il token precedente quando l'utente annulla la navigazione
                 History.newItem(currentToken, false);
                 return;
             }
-            if (formListener != null) {
-                formListener.onLeave();
-            }
-            clearFormListener();
+            leaveCurrentPage();
             ++navigationRequest;
             currentToken = newToken;
 

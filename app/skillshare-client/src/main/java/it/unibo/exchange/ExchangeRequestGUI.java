@@ -72,15 +72,14 @@ public class ExchangeRequestGUI implements Page, HasChanges {
     }
 
     @Override
-    public void show() {
+    public void show(AcceptsOneWidget container) {
         navigationId = App.getNavigationRequest();
-        RootPanel.get().clear();
         page.clear();
 
         page.setStyleName("form");
         page.addStyleName("form-wide");
         page.add(new HTML("<h1>Richiesta di scambio</h1>"));
-        RootPanel.get().add(page);
+        container.setWidget(page);
 
         if (advertId == null) {
             showProblem(ExchangeRequestError.ADVERT_NOT_AVAILABLE.getMessage());
@@ -120,12 +119,12 @@ public class ExchangeRequestGUI implements Page, HasChanges {
         form.addField(messageField, ExchangeRequestError.MESSAGE_MISSING);
 
         sendButton.setStyleName("btn");
-        sendButton.addStyleName("btn-primary");
         sendButton.setEnabled(form.canSend());
         sendButton.addClickHandler(event -> send());
         cancelButton.setStyleName("btn");
         cancelButton.addStyleName("btn-danger");
-        cancelButton.addClickHandler(event -> App.navigate(Route.ADVERTS));
+        cancelButton.addStyleName("form-actions-start"); // A sinistra della riga; l'invio, senza variante, è solo testo
+        cancelButton.addClickHandler(event -> App.navigateBack(Route.ADVERTS)); // Torna alla pagina di provenienza, altrimenti agli annunci
         FlowPanel actions = new FlowPanel();
         actions.setStyleName("form-actions");
         actions.add(cancelButton);

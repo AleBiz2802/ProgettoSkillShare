@@ -1,14 +1,10 @@
 package it.unibo.adv;
 
 import com.google.gwt.dom.client.StyleInjector;
-import com.google.gwt.user.client.ui.Composite;
-import com.google.gwt.user.client.ui.FlowPanel;
-import com.google.gwt.user.client.ui.Label;
-import com.google.gwt.user.client.ui.Widget;
-
+import com.google.gwt.user.client.ui.*;
 import it.unibo.App;
 import it.unibo.Route;
-import it.unibo.notice.ActionLink;
+import it.unibo.control.ActionLink;
 import it.unibo.skill.Tag;
 import it.unibo.skill.TagChips;
 
@@ -40,12 +36,10 @@ class AdvertCard extends Composite {
         FlowPanel heading = new FlowPanel();
         heading.add(title);
         if (showAuthor) {
-            ActionLink author = new ActionLink(
-                    "Annuncio di " + advert.getAuthor(),
-                    () -> App.navigate(Route.VIEW_AUTHOR, advert.getAuthor())
-            );
-
-            author.addStyleName("advert-card-author");
+            FlowPanel author = new FlowPanel();
+            author.setStyleName("advert-card-author");
+            author.add(new InlineLabel("Annuncio di "));
+            author.add(new ActionLink(advert.getAuthor(), () -> App.navigate(Route.VIEW_AUTHOR, advert.getAuthor()))); // Solo lo username è cliccabile
             heading.add(author);
         }
 

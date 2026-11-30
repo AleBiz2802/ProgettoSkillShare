@@ -1,4 +1,4 @@
-package it.unibo.notice;
+package it.unibo.control;
 
 import com.google.gwt.user.client.ui.Anchor;
 

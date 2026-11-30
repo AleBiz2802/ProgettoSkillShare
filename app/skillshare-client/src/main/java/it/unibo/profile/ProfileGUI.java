@@ -15,9 +15,7 @@ public class ProfileGUI implements Page {
     }
 
     @Override
-    public void show() {
-        RootPanel.get().clear();
-
+    public void show(AcceptsOneWidget container) {
         FlowPanel panel = new FlowPanel();
         panel.setStyleName("form");
 
@@ -41,6 +39,6 @@ public class ProfileGUI implements Page {
         panel.add(profileView);
         panel.add(actions);
 
-        RootPanel.get().add(panel);
+        container.setWidget(panel);
     }
 }
