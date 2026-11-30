@@ -66,7 +66,7 @@ public final class Router {
 
     /** Avvia la navigazione */
     public static void start() {
-        installHistoryFragmentGuard();  // Protegge GWT dagli URL con codifica malformata: prima di ogni uso della cronologia.
+        installHistoryFragmentGuard();  // Protegge GWT dagli URL con codifica malformata: prima di ogni uso della history.
         History.addValueChangeHandler(event -> {
             if (!open(event.getValue(), false, null)) {
                 History.newItem(currentToken, false);
@@ -78,7 +78,7 @@ public final class Router {
 
     /**
      * Lascia la pagina corrente, se l'utente conferma, e mostra quella del token.
-     * @param addToHistory {@code true} per aggiungere il token alla cronologia del browser
+     * @param addToHistory {@code true} per aggiungere il token alla history del browser
      * @param afterShow    azione da eseguire sulla shell dopo aver mostrato la pagina; {@code null} per nessuna
      * @return {@code true} se la pagina si mostra (o è già quella corrente); <br> {@code false} se l'utente ha
      * rifiutato di abbandonare un modulo con modifiche non salvate
@@ -154,7 +154,7 @@ public final class Router {
 
     /**
      * Protegge la lettura dei frammenti URL malformati prima che vengano elaborati da GWT History.
-     * <p>Mantiene lo stato della cronologia corrente senza aggiungere nuove voci.</p>
+     * <p>Mantiene lo stato della history corrente senza aggiungere nuove voci.</p>
      */
     private static native void installHistoryFragmentGuard() /*-{
 
