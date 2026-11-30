@@ -39,30 +39,23 @@ public class AdvertsGUI implements Page {
     private final User user;
     private final FlowPanel advertsList = new FlowPanel();
     private final List<Advert> allAdverts = new ArrayList<>();
-    private Button searchButton;
-    private boolean advertsLoaded = false;
-    private AdvertSearchCriteria activeCriteria;
     private final Label messageLabel = new Label();
     /** Avviso mostrato se non ci sono annunci */
     private final WarningBox emptyWarning = new WarningBox("Non ci sono annunci disponibili.");
     private final WarningBox noResultsWarning = new WarningBox("Nessun annuncio corrisponde ai filtri selezionati.");
     /** Errore del caricamento, con il collegamento per riprovare; visibile solo dopo un guasto */
     private final ErrorBox loadError = new ErrorBox("Impossibile caricare gli annunci.");
+    private final Button titleSortButton = new Button();
+    private final Button dateSortButton = new Button();
+    private Button searchButton;
+    private boolean advertsLoaded = false;
+    private AdvertSearchCriteria activeCriteria;
     /** Scheda con i dettagli aperti, {@code null} se non ce n'è */
     private ExpandableAdvertCard openCard;
     private int navigationId;
     private boolean catalogLoading = false;
-
-    private enum SortField {
-        TITLE,
-        PUBLICATION_DATE
-    }
-
     private SortField sortingField = SortField.PUBLICATION_DATE;
     private boolean ascending = false;
-
-    private final Button titleSortButton = new Button();
-    private final Button dateSortButton = new Button();
 
     /**
      * Costruisce la pagina per l'utente autenticato.
@@ -312,7 +305,7 @@ public class AdvertsGUI implements Page {
         emptyWarning.setVisible(noAdverts);
         noResultsWarning.setVisible(noResults);
         for (Advert advert : adverts) { // Crea le nuove schede
-            advertsList.add(new ExpandableAdvertCard(user, advert, this::onCardOpened));
+            advertsList.add(new ExpandableAdvertCard(user, advert, this::onCardOpened, true));
         }
     }
 
@@ -368,5 +361,10 @@ public class AdvertsGUI implements Page {
             openCard.setOpen(false);
         }
         openCard = card;
+    }
+
+    private enum SortField {
+        TITLE,
+        PUBLICATION_DATE
     }
 }
