@@ -5,7 +5,7 @@ import java.util.concurrent.ConcurrentMap;
 import it.unibo.database.CollectionName;
 import it.unibo.database.DatabaseCore;
 
-public class ReviewRepository{
+public class ReviewRepository implements ReviewInterface{
 
      /**
      * Restituisce la collezione delle recensioni, indicizzata per identificativo.
@@ -17,6 +17,8 @@ public class ReviewRepository{
         return DatabaseCore.collection(CollectionName.REVIEWS);
     }
 
+    /** {@InheritDoc} */
+    @Override
      public void saveReview(Review review) {
         if (review == null || review.getId() == null || review.getId().isBlank()) {
             throw new IllegalArgumentException("La recensione e il suo identificativo sono obbligatori");
