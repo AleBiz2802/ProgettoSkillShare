@@ -10,7 +10,8 @@ public enum CollectionName{
 	ADVERTS("adverts"),
 	TAGS("tags"),
 	USERS("users"),
-	EXCHANGE_REQUESTS("exchangeRequests");
+	EXCHANGE_REQUESTS("exchangeRequests"),
+	REVIEWS("reviews");
 
 	private final String name;
 
