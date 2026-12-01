@@ -22,6 +22,7 @@ class AdvRepositoryTest {
         DatabaseCore.enableTestMode();
         repository = new AdvRepository();
     }
+
     @AfterEach
     void clear() {
         DatabaseCore.close();
@@ -36,6 +37,7 @@ class AdvRepositoryTest {
         advert.setPublicationDate(new Date(publicationMillis));
         return advert;
     }
+
     private static List<String> getAllId(List<Advert> adverts) {
         return adverts.stream().map(Advert::getId).toList();
     }
@@ -48,6 +50,7 @@ class AdvRepositoryTest {
         assertEquals(new Date(1000), repository.searchAdvertById("id-1").getPublicationDate());
         assertEquals(new Date(2000), repository.searchAdvertById("id-2").getPublicationDate());
     }
+
     @Test
     void saveAdvert_sameTitleAndAuthor_keepsBoth() {
         repository.saveAdvert(advert("id-1", AUTHOR, 1000));
@@ -55,57 +58,115 @@ class AdvRepositoryTest {
 
         assertEquals(2, repository.getAdvertsByAuthor(AUTHOR).size());
     }
+
     @Test
     void saveAdvert_nullAdvert_throwsIAE() {
         assertThrows(IllegalArgumentException.class, () -> repository.saveAdvert(null));
     }
+
     @Test
     void saveAdvert_missingId_throwsIAEAndSavesNothing() {                              // qui
         assertThrows(IllegalArgumentException.class, () -> repository.saveAdvert(advert(null, AUTHOR, 1000)));
         assertThrows(IllegalArgumentException.class, () -> repository.saveAdvert(advert("  ", AUTHOR, 1000)));
         assertTrue(repository.advs().isEmpty());
     }
+
     @Test
     void searchAdvertById_unknownId_returnsNull() {
         repository.saveAdvert(advert("id-1", AUTHOR, 1000));
 
         assertNull(repository.searchAdvertById("id-diverso"));
     }
+
     @Test
     void searchAdvertById_nullId_returnsNull() {
         assertNull(repository.searchAdvertById(null));
     }
+
     @Test
     void getAdvertsByAuthor_severalAdverts_returnsMostRecentFirst() {
         repository.saveAdvert(advert("old", AUTHOR, 1000));
         repository.saveAdvert(advert("newest", AUTHOR, 3000));
         repository.saveAdvert(advert("middle", AUTHOR, 2000));
-        assertEquals(
-                List.of("newest", "middle", "old"),
-                getAllId(repository.getAdvertsByAuthor(AUTHOR))
-        );
+        assertEquals(List.of("newest", "middle", "old"), getAllId(repository.getAdvertsByAuthor(AUTHOR)));
     }
+
     @Test
     void getAdvertsByAuthor_authorWithoutAdverts_returnsEmptyList() {
         repository.saveAdvert(advert("id-1", AUTHOR, 1000));
 
         assertTrue(repository.getAdvertsByAuthor("autore senza annunci").isEmpty());
     }
+
     @Test
     void getAdvertsByAuthor_nullUsername_returnsEmptyList() {
         repository.saveAdvert(advert("id-1", AUTHOR, 1000));
 
         assertTrue(repository.getAdvertsByAuthor(null).isEmpty());
     }
+
     @Test
-    void removeAdvertFailedTest(){
+    void removeAdvertFailedTest() {
         assertThrows(IllegalArgumentException.class, () -> repository.removeAdvert(new Advert()));
     }
+
     @Test
-    void removeAdvertConfirmedTest(){
-        repository.saveAdvert(advert("old", AUTHOR, 1000));
-        assertDoesNotThrow(() -> repository.removeAdvert(advert("old", AUTHOR, 1000)));
+    void removeAdvertConfirmedTest() {
+        Advert original = advert("old", AUTHOR, 1000);
+        repository.saveAdvert(original);
+
+        repository.removeAdvert(original);
+
+        Advert removed = repository.advs().get("old");
+
+        assertNotNull(removed);
+        assertEquals(AdvertStatus.REMOVED, removed.getStatus());
+        assertEquals("old", removed.getId());
+        assertEquals(AUTHOR, removed.getAuthor());
+        assertEquals("Ripetizioni", removed.getTitle());
+        assertEquals(new Date(1000), removed.getPublicationDate());
     }
+
+    @Test
+    void removedAdvert_isExcludedFromReadOperations() {
+        Advert removed = advert("id-1", AUTHOR, 1000);
+        removed.setTaughtSkills(List.of(new Tag("Java")));
+
+        Advert published = advert("id-2", AUTHOR, 2000);
+        published.setTaughtSkills(List.of(new Tag("Java")));
+
+        repository.saveAdvert(removed);
+        repository.saveAdvert(published);
+
+        repository.removeAdvert(removed);
+
+        assertNull(repository.searchAdvertById("id-1"));
+        assertNotNull(repository.searchAdvertById("id-2"));
+
+        assertEquals(List.of("id-2"), getAllId(repository.getAdvertsByAuthor(AUTHOR)));
+
+        assertEquals(List.of("id-2"), getAllId(repository.getAdvertsUsingTag(new Tag("Java"), AUTHOR)));
+
+        assertEquals(List.of("id-2"), getAllId(repository.retrieveAdverts()));
+    }
+
+    @Test
+    void removeAdvert_alreadyRemoved_throwsIAE() {
+        Advert adv = advert("id-1", AUTHOR, 1000);
+        repository.saveAdvert(adv);
+
+        repository.removeAdvert(adv);
+
+        assertThrows(IllegalArgumentException.class, () -> repository.removeAdvert(adv));
+    }
+
+    @Test
+    void removeAdvert_unknownId_throwsIAE() {
+        Advert adv = advert("unknown", AUTHOR, 1000);
+
+        assertThrows(IllegalArgumentException.class, () -> repository.removeAdvert(adv));
+    }
+
     @Test
     void saveAdvert_existingId_replacesAdvert() {
         Advert original = advert("id-1", AUTHOR, 1000);
@@ -116,10 +177,7 @@ class AdvRepositoryTest {
 
         repository.saveAdvert(modified);
 
-        assertEquals(
-            "Nuovo titolo",
-            repository.searchAdvertById("id-1").getTitle()
-        );
+        assertEquals("Nuovo titolo", repository.searchAdvertById("id-1").getTitle());
 
         assertEquals(1, repository.getAdvertsByAuthor(AUTHOR).size());
     }
@@ -135,10 +193,7 @@ class AdvRepositoryTest {
         repository.saveAdvert(modified);
         DatabaseCore.getDB().rollback();
 
-        assertEquals(
-            "Ripetizioni",
-            repository.searchAdvertById("id-1").getTitle()
-        );
+        assertEquals("Ripetizioni", repository.searchAdvertById("id-1").getTitle());
     }
 
     @Test
@@ -152,8 +207,7 @@ class AdvRepositoryTest {
         repository.saveAdvert(adv1);
         repository.saveAdvert(adv2);
 
-        List<Advert> result =
-            repository.getAdvertsUsingTag(new Tag("Java"), AUTHOR);
+        List<Advert> result = repository.getAdvertsUsingTag(new Tag("Java"), AUTHOR);
 
         assertEquals(List.of("id-1"), getAllId(result));
     }
@@ -165,8 +219,7 @@ class AdvRepositoryTest {
 
         repository.saveAdvert(adv);
 
-        List<Advert> result =
-            repository.getAdvertsUsingTag(new Tag("CAFFE"), AUTHOR);
+        List<Advert> result = repository.getAdvertsUsingTag(new Tag("CAFFE"), AUTHOR);
 
         assertEquals(List.of("id-1"), getAllId(result));
     }
@@ -182,8 +235,7 @@ class AdvRepositoryTest {
         repository.saveAdvert(ownAdvert);
         repository.saveAdvert(otherAdvert);
 
-        List<Advert> result =
-            repository.getAdvertsUsingTag(new Tag("Java"), AUTHOR);
+        List<Advert> result = repository.getAdvertsUsingTag(new Tag("Java"), AUTHOR);
 
         assertEquals(List.of("id-1"), getAllId(result));
     }
@@ -197,34 +249,33 @@ class AdvRepositoryTest {
 
         repository.saveAdvert(adv);
 
-        List<Advert> result =
-            repository.getAdvertsUsingTag(new Tag("Java"), AUTHOR);
+        List<Advert> result = repository.getAdvertsUsingTag(new Tag("Java"), AUTHOR);
 
         assertTrue(result.isEmpty());
     }
+
     @Test
     void retrieveAdvertsTestConfirmed() {
         ArrayList<Advert> list = new ArrayList<Advert>();
         list.add(advert("id-1", AUTHOR, 1000));
         list.add(advert("id-2", AUTHOR, 1000));
         list.add(advert("id-3", AUTHOR, 1000));
-        for(Advert element : list){
+        for (Advert element : list) {
             repository.saveAdvert(element);
         }
         assertEquals(3, repository.retrieveAdverts().size());
-
     }
+
     @Test
     void retrieveAdvertsTestFailed() {
         ArrayList<Advert> list = new ArrayList<Advert>();
         list.add(advert("id-1", AUTHOR, 1000));
         list.add(advert("id-2", AUTHOR, 1000));
         list.add(advert("id-3", AUTHOR, 1000));
-        for(Advert element : list){
+        for (Advert element : list) {
             repository.saveAdvert(element);
         }
         assertNotEquals(0, repository.retrieveAdverts().size());
-
     }
 
     @Test
@@ -236,7 +287,6 @@ class AdvRepositoryTest {
         List<Advert> result = repository.getAdvertsByAuthor(AUTHOR);
 
         assertEquals(List.of("id-3", "id-1"), getAllId(result));
-        assertTrue(result.stream()
-                .allMatch(adv -> AUTHOR.equals(adv.getAuthor())));
+        assertTrue(result.stream().allMatch(adv -> AUTHOR.equals(adv.getAuthor())));
     }
 }

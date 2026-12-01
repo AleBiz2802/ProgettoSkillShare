@@ -23,8 +23,8 @@ import java.util.UUID;
 /**
  * Gestisce la pubblicazione degli annunci.
  * <p>
- * Valida l'annuncio con {@link AdvValidator}; <br>
- * crea nel catalogo i tag della controprestazione e salva l'annuncio tramite {@link AdvInterface}.
+ * Valida l'annuncio con {@link AdvValidator}; <br> crea nel catalogo i tag della controprestazione e salva l'annuncio
+ * tramite {@link AdvInterface}.
  * </p>
  */
 public class AdvManager {
@@ -36,7 +36,6 @@ public class AdvManager {
 
     /**
      * Costruisce un {@code AdvManager}
-     *
      * @param adverts      repository degli <i>annunci</i>: non {@code null}
      * @param users        repository degli <i>utenti</i>: non {@code null}
      * @param tags         <i>catalogo</i> dei tag: non {@code null}
@@ -50,10 +49,8 @@ public class AdvManager {
         this.transactions = transactions;
     }
 
-
     /**
      * Inserisce i tag della controprestazione nel catalogo dei tag.
-     *
      * @param requestedSkills i tag della controprestazione
      */
     private void addRequestedTags(List<Tag> requestedSkills) {
@@ -69,28 +66,32 @@ public class AdvManager {
 
     /**
      * Verifica che il profilo dell'autore abbia dei tag, valida l'annuncio e ne restituisce la copia normalizzata.
-     *
      * @param advert annuncio compilato dall'utente
      * @param author profilo dell'autore
      * @return la copia normalizzata dell'annuncio, senza i campi assegnati dal server
-     * @throws AdvException con {@link AdvError#NO_PROFILE_TAGS} se il profilo non ha tag, <br>
-     *                      con {@link AdvError#INVALID_ADVERT} se l'annuncio è {@code null}, <br>
-     *                      oppure con l'elenco di tutti gli errori riscontrati se l'annuncio non è conforme
+     * @throws AdvException con {@link AdvError#NO_PROFILE_TAGS} se il profilo non ha tag, <br> con
+     *                      {@link AdvError#INVALID_ADVERT} se l'annuncio è {@code null}, <br> oppure con l'elenco di
+     *                      tutti gli errori riscontrati se l'annuncio non è conforme
      */
     private Advert validateAndNormalize(Advert advert, User author) throws AdvException {
         List<Tag> authorTags = author.getTag();
-        if (authorTags == null || authorTags.isEmpty()) throw new AdvException(List.of(AdvError.NO_PROFILE_TAGS));
-        if (advert == null) throw new AdvException(List.of(AdvError.INVALID_ADVERT));
+        if (authorTags == null || authorTags.isEmpty()) {
+            throw new AdvException(List.of(AdvError.NO_PROFILE_TAGS));
+        }
+        if (advert == null) {
+            throw new AdvException(List.of(AdvError.INVALID_ADVERT));
+        }
 
         List<AdvError> errors = AdvValidator.validate(advert, authorTags);
-        if (!errors.isEmpty()) throw new AdvException(errors);
+        if (!errors.isEmpty()) {
+            throw new AdvException(errors);
+        }
 
         return AdvValidator.normalize(advert);
     }
 
     /**
      * Crea nel catalogo i tag della controprestazione e salva l'annuncio.
-     *
      * @param advert annuncio già validato e normalizzato
      * @return l'annuncio salvato
      * @implSpec Va chiamato dentro una <b>transazione</b>: i due salvataggi vanno confermati o annullati insieme.
@@ -106,15 +107,17 @@ public class AdvManager {
      * @param advertId l'id dell'annuncio da rimuovere
      * @param email    email dell'utente autenticato
      * @throws AuthException con {@link AuthError#NOT_AUTHENTICATED} se l'email è {@code null} o l'utente non esiste
-     * @throws AdvException  con {@link AdvError#ADVERT_NOT_AVAILABLE} se l'annuncio non esiste o non appartiene all'utente
-     * @implNote Verifica del proprietario e rimozione avvengono nella stessa <b>transazione</b>: se fallisce l'annuncio non viene rimosso.
+     * @throws AdvException  con {@link AdvError#ADVERT_NOT_AVAILABLE} se l'annuncio non esiste o non appartiene
+     *                       all'utente
+     * @implNote Verifica del proprietario e rimozione avvengono nella stessa <b>transazione</b>: se fallisce l'annuncio
+     * non viene rimosso.
      */
     public void removeAdvert(String advertId, String email) throws AuthException, AdvException {
-        transactions.<Void, AuthException, AdvException>call(() -> {
+        transactions.<Void,AuthException,AdvException>call(() -> {
             User author = users.requireProfile(email);
             adverts.removeAdvert(getOwnedAdvert(advertId, author));
             return null;
-        }); // TODO: gli annunci non dovrebbero mai essere eliminati dal db ma solo marcati come RIMOSSI
+        });
     }
 
     /**
@@ -123,19 +126,20 @@ public class AdvManager {
      * @param email  email dell'utente autore
      * @return l'annuncio normalizzato e salvato, con i campi assegnati dal server
      * @throws AuthException con {@link AuthError#NOT_AUTHENTICATED} se l'email è {@code null} o l'utente non esiste
-     * @throws AdvException  con {@link AdvError#NO_PROFILE_TAGS} se il profilo non ha tag, <br>
-     *                       oppure con l'elenco di tutti gli errori riscontrati se l'annuncio non è conforme
-     * @implNote Lettura del profilo, validazione e salvataggio avvengono nella stessa transazione <br>
-     * Con la pubblicazione rifiutata non viene salvato né l'annuncio né alcun tag.
+     * @throws AdvException  con {@link AdvError#NO_PROFILE_TAGS} se il profilo non ha tag, <br> oppure con l'elenco di
+     *                       tutti gli errori riscontrati se l'annuncio non è conforme
+     * @implNote Lettura del profilo, validazione e salvataggio avvengono nella stessa transazione <br> Con la
+     * pubblicazione rifiutata non viene salvato né l'annuncio né alcun tag.
      */
     public Advert publish(Advert advert, String email) throws AuthException, AdvException {
-        return transactions.<Advert, AuthException, AdvException>call(() -> {
+        return transactions.<Advert,AuthException,AdvException>call(() -> {
             User author = users.requireProfile(email);
             Advert compliantAdvert = validateAndNormalize(advert, author);
 
             compliantAdvert.setId(UUID.randomUUID().toString());
             compliantAdvert.setAuthor(author.getUsername());
             compliantAdvert.setPublicationDate(new Date());
+            compliantAdvert.setStatus(AdvertStatus.PUBLISHED);
 
             return persist(compliantAdvert);
         });
@@ -143,7 +147,6 @@ public class AdvManager {
 
     /**
      * Restituisce gli annunci di un utente.
-     *
      * @param email email dell'utente autore
      * @return gli annunci dell'utente, ordinati dal più recente; <br> lista vuota se non ne ha pubblicati
      * @throws AuthException con {@link AuthError#NOT_AUTHENTICATED} se l'email è {@code null} o l'utente non esiste
@@ -153,18 +156,20 @@ public class AdvManager {
     }
 
     /**
-     * Verifica che il proprietario dell'annuncio da modificare e la utente che sta cercando di fare la modifica siano coerenti
-     * @param id    l'id dell'annuncio
+     * Verifica che il proprietario dell'annuncio da modificare e la utente che sta cercando di fare la modifica siano
+     * coerenti
+     * @param id l'id dell'annuncio
      * @return l'annuncio da modificare
-     * @throws AdvException  con  {@link AdvError#ADVERT_NOT_AVAILABLE}
+     * @throws AdvException con  {@link AdvError#ADVERT_NOT_AVAILABLE}
      * @implNote la email dell'utente viene preso dalla sessione in {@link AdvServiceImpl} e passata aquesto metodo
      */
-    private Advert getOwnedAdvert(String id, User user) throws AdvException{
+    private Advert getOwnedAdvert(String id, User user) throws AdvException {
         Advert advert = adverts.searchAdvertById(id);
         String username = user.getUsername();
 
-        if (advert == null || !username.equals(advert.getAuthor()))
+        if (advert == null || !username.equals(advert.getAuthor())) {
             throw new AdvException(List.of(AdvError.ADVERT_NOT_AVAILABLE));
+        }
         return advert;
     }
 
@@ -188,11 +193,11 @@ public class AdvManager {
      * @return l'annuncio da modificare
      * @throws AuthException con {@link AuthError#NOT_AUTHENTICATED}
      * @throws AdvException  con {@link AdvError#ADVERT_NOT_AVAILABLE} o errori realtivi ai campi dell'advert
-     * @implNote l'email viene recuperata dalla sessione <br>
-     * Lettura del profilo e dell'annuncio, validazione e salvataggio avvengono nella stessa <b>transazione</b>.
+     * @implNote l'email viene recuperata dalla sessione <br> Lettura del profilo e dell'annuncio, validazione e
+     * salvataggio avvengono nella stessa <b>transazione</b>.
      */
     public Advert modify(String id, String email, Advert updatedAdvert) throws AdvException, AuthException {
-        return transactions.<Advert, AuthException, AdvException>call(() -> {
+        return transactions.<Advert,AuthException,AdvException>call(() -> {
             User author = users.requireProfile(email);
             Advert original = getOwnedAdvert(id, author);
             Advert modifiedAdvert = validateAndNormalize(updatedAdvert, author);
@@ -200,6 +205,7 @@ public class AdvManager {
             modifiedAdvert.setId(original.getId());
             modifiedAdvert.setAuthor(original.getAuthor());
             modifiedAdvert.setPublicationDate(original.getPublicationDate());
+            modifiedAdvert.setStatus(AdvertStatus.PUBLISHED);
 
             Set<TimeSlot> removedSlots = new HashSet<>(original.getAvailability());
             removedSlots.removeAll(modifiedAdvert.getAvailability());
@@ -224,13 +230,13 @@ public class AdvManager {
      * @return lista di annunci
      * @throws AuthException con {@link AuthError#NOT_AUTHENTICATED} se l'email è {@code null} o l'utente non esiste
      */
-    public List<Advert> getOtherUsersAdverts(String email) throws AuthException{
+    public List<Advert> getOtherUsersAdverts(String email) throws AuthException {
         String username = users.requireProfile(email).getUsername();
         ArrayList<Advert> advs = new ArrayList<>(adverts.retrieveAdverts());
         advs.removeIf(advert -> Objects.equals(username, advert.getAuthor()));
         return advs;
     }
-    
+
     /**
      * Recupera un annuncio pubblicato da un altro utente.
      * @param id    identificativo dell'annuncio
@@ -252,7 +258,7 @@ public class AdvManager {
      * Recupera la lista degli annunci sul database solo dell'autore definito
      * @param username dell'autore degli annunci da mostrare
      */
-    public List<Advert> retrieveAuthorsAdverts(String username){
+    public List<Advert> retrieveAuthorsAdverts(String username) {
         return adverts.getAdvertsByAuthor(username);
     }
 }
