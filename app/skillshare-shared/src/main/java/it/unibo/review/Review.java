@@ -9,15 +9,15 @@ import java.util.Date;
  * e la data di creazione.
  */
 public class Review implements Serializable {
-    private Long id;
-    private Long advertId;
+    private String id;
+    private String advertId;
     private Integer rating;
     private String comment;
     private Date creationDate;
 
     public Review(){}
 
-    public Review(Long advertId, Integer rating, String comment,Date creationDate) {
+    public Review(String advertId, Integer rating, String comment,Date creationDate) {
         this.advertId = advertId;
         this.rating = rating;
         this.comment = comment;
@@ -25,10 +25,10 @@ public class Review implements Serializable {
     }
 
     //GETTER
-    public Long getId(){
+    public String getId(){
         return this.id;
     }
-    public Long getAdvertId(){
+    public String getAdvertId(){
         return this.advertId;
     }
     public Integer getRating(){
@@ -42,10 +42,10 @@ public class Review implements Serializable {
     }
         
     //SETTER
-    public void setId(Long id){
+    public void setId(String id){
         this.id = id;
     }
-    public void setAdvertId(Long advertId){
+    public void setAdvertId(String advertId){
         this.advertId = advertId;
     }
     public void setRating(Integer rating){

@@ -26,7 +26,7 @@ public class ReviewValidator {
             errors.add(ReviewError.INVALID_REVIEW);
             return errors;
         }
-        if(review.getAdvertId() == null || review.getAdvertId() <=0){
+        if(review.getAdvertId() == null || review.getAdvertId().trim().isEmpty()){
             errors.add(ReviewError.INVALID_ADVERT);
         }
         if(review.getRating()== null){

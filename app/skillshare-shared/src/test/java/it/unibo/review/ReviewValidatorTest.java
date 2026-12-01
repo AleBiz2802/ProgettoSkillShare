@@ -12,7 +12,7 @@ public class ReviewValidatorTest {
     /** Crea una recensione valida da utilizzare nei test. */
     private static Review compliantReview() {
         Review review = new Review();
-        review.setAdvertId(1L);
+        review.setAdvertId("prova_id");
         review.setRating(8);
         review.setComment("Ottima prestazione");
         review.setCreationDate(new Date());
@@ -48,17 +48,12 @@ public class ReviewValidatorTest {
             ReviewValidator.validate(review)
         );
 
-        review.setAdvertId(0L);
+        review.setAdvertId("");
         assertEquals(
             List.of(ReviewError.INVALID_ADVERT),
             ReviewValidator.validate(review)
         );
 
-        review.setAdvertId(-1L);
-        assertEquals(
-            List.of(ReviewError.INVALID_ADVERT),
-            ReviewValidator.validate(review)
-        );
     }
 
     /* ---------- RATING ---------- */
