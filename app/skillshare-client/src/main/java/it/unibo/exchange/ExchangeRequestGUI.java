@@ -2,12 +2,12 @@ package it.unibo.exchange;
 
 import com.google.gwt.core.client.GWT;
 import com.google.gwt.dom.client.StyleInjector;
-import com.google.gwt.user.client.rpc.AsyncCallback;
 import com.google.gwt.user.client.ui.*;
 import it.unibo.App;
+import it.unibo.AppCallback;
 import it.unibo.HasChanges;
-import it.unibo.Page;
-import it.unibo.Route;
+import it.unibo.routing.Page;
+import it.unibo.routing.Route;
 import it.unibo.adv.AdvService;
 import it.unibo.adv.AdvServiceAsync;
 import it.unibo.adv.Advert;
@@ -87,7 +87,7 @@ public class ExchangeRequestGUI implements Page, HasChanges {
         }
         page.add(loading);
         final int requestNavigationId = navigationId;
-        advService.getOtherUsersAdvert(advertId, new AsyncCallback<>() {
+        advService.getOtherUsersAdvert(advertId, new AppCallback<>() {
             @Override
             public void onSuccess(Advert found) {
                 if (requestNavigationId != App.getNavigationRequest()) {
@@ -98,10 +98,7 @@ public class ExchangeRequestGUI implements Page, HasChanges {
             }   // La chiamata a check() può mostrare il modulo o il motivo per cui non si può inviare la richiesta
 
             @Override
-            public void onFailure(Throwable caught) {
-                if (requestNavigationId != App.getNavigationRequest() || App.redirectIfSessionExpired(caught)) {
-                    return;
-                }
+            protected void onError(Throwable caught) {
                 showProblem(ExchangeFailures.message(caught));
             }
         });
@@ -132,7 +129,7 @@ public class ExchangeRequestGUI implements Page, HasChanges {
         form.addActions(actions);
 
         page.add(form);
-        App.setFormListener(this);
+        App.registerForm(this);
     }
 
     /** Mostra perché l'utente non può inviare la richiesta, al posto del modulo. */
@@ -192,7 +189,7 @@ public class ExchangeRequestGUI implements Page, HasChanges {
         form.showFailure(false);
         setSending(true);
         final int requestNavigationId = navigationId;
-        service.sendRequest(request, new AsyncCallback<>() {
+        service.sendRequest(request, new AppCallback<>() {
             @Override
             public void onSuccess(ExchangeRequest sent) {
                 if (requestNavigationId != App.getNavigationRequest()) {
@@ -202,14 +199,8 @@ public class ExchangeRequestGUI implements Page, HasChanges {
             }
 
             @Override
-            public void onFailure(Throwable caught) {
-                if (requestNavigationId != App.getNavigationRequest()) {
-                    return;
-                }
+            protected void onError(Throwable caught) {
                 setSending(false);
-                if (App.redirectIfSessionExpired(caught)) {
-                    return;
-                }
                 if (caught instanceof ExchangeRequestException exception) {
                     form.showErrors(exception.getErrors());
                 } else {
@@ -230,7 +221,7 @@ public class ExchangeRequestGUI implements Page, HasChanges {
 
     /** Sostituisce il modulo con l'esito dell'invio. */
     private void showSent(ExchangeRequest sent) { // TODO Seguirà la chat con l'insegnante
-        App.clearFormListener();
+        App.unregisterForm();
         form = null;
         page.clear();
         page.add(new HTML("<h1>Richiesta di scambio</h1>"));

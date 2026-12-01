@@ -2,13 +2,13 @@ package it.unibo.exchange;
 
 import com.google.gwt.core.client.GWT;
 import com.google.gwt.dom.client.StyleInjector;
-import com.google.gwt.user.client.rpc.AsyncCallback;
 import com.google.gwt.user.client.ui.Button;
 import com.google.gwt.user.client.ui.Composite;
 import com.google.gwt.user.client.ui.FlowPanel;
 import com.google.gwt.user.client.ui.Label;
 import it.unibo.App;
-import it.unibo.Route;
+import it.unibo.AppCallback;
+import it.unibo.routing.Route;
 import it.unibo.adv.Advert;
 import it.unibo.notice.WarningBox;
 import it.unibo.profile.User;
@@ -70,7 +70,7 @@ public class ExchangeRequestAction extends Composite {
      */
     static void check(User user, Advert advert, Runnable onAllowed, Consumer<WarningBox> onDenied, Consumer<String> onError) {
         final int navigationId = App.getNavigationRequest();
-        SERVICE.findBlockingRequest(advert.getId(), new AsyncCallback<>() {
+        SERVICE.findBlockingRequest(advert.getId(), new AppCallback<>() {
             @Override
             public void onSuccess(ExchangeRequest blockingRequest) {
                 if (navigationId != App.getNavigationRequest()) {
@@ -87,10 +87,7 @@ public class ExchangeRequestAction extends Composite {
             }
 
             @Override
-            public void onFailure(Throwable caught) {
-                if (navigationId != App.getNavigationRequest() || App.redirectIfSessionExpired(caught)) {
-                    return;
-                }
+            protected void onError(Throwable caught) {
                 onError.accept(ExchangeFailures.message(caught));
             }
         });

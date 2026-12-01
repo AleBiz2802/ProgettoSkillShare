@@ -2,11 +2,11 @@ package it.unibo.exchange;
 
 import com.google.gwt.core.client.GWT;
 import com.google.gwt.dom.client.StyleInjector;
-import com.google.gwt.user.client.rpc.AsyncCallback;
 import com.google.gwt.user.client.ui.Composite;
 import com.google.gwt.user.client.ui.FlowPanel;
 import com.google.gwt.user.client.ui.Label;
 import it.unibo.App;
+import it.unibo.AppCallback;
 import it.unibo.adv.Advert;
 import it.unibo.adv.TimeSlot;
 import it.unibo.adv.calendar.TimeSlotSelector;
@@ -237,7 +237,7 @@ class ExchangeRequestForm extends Composite {
             return;
         }
         int navigationId = App.getNavigationRequest();
-        service.findOccupiedDates(advert.getId(), slot, from, to, new AsyncCallback<>() {
+        service.findOccupiedDates(advert.getId(), slot, from, to, new AppCallback<>() {
             @Override
             public void onSuccess(List<String> occupiedDates) {
                 if (navigationId != App.getNavigationRequest() || !slot.equals(slotSelector.getSelected())) {
@@ -247,10 +247,7 @@ class ExchangeRequestForm extends Composite {
             }
 
             @Override
-            public void onFailure(Throwable caught) {
-                if (navigationId != App.getNavigationRequest() || App.redirectIfSessionExpired(caught)) {
-                    return;
-                }
+            protected void onError(Throwable caught) {
                 dateField.setHint(DATE_HINT_FAILED); // il server ricontrolla all'invio
             }
         });
@@ -266,7 +263,7 @@ class ExchangeRequestForm extends Composite {
             return;
         }
         int navigationId = App.getNavigationRequest();
-        service.findOverlaps(slot, date, new AsyncCallback<>() {
+        service.findOverlaps(slot, date, new AppCallback<>() {
 
             @Override
             public void onSuccess(List<ExchangeRequest> overlaps) {
@@ -276,13 +273,9 @@ class ExchangeRequestForm extends Composite {
             }
 
             @Override
-            public void onFailure(Throwable caught) {
-                if (navigationId == App.getNavigationRequest()) {
-                    App.redirectIfSessionExpired(caught);
-                }
+            protected void onError(Throwable caught) {
+                // L'avviso delle sovrapposizioni è solo informativo: se la verifica fallisce non si mostra nulla
             }
-
-            
         });
     }
 

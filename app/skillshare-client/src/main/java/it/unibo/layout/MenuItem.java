@@ -1,6 +1,6 @@
 package it.unibo.layout;
 
-import it.unibo.Route;
+import it.unibo.routing.Route;
 
 /** Voci del menù della cornice delle pagine autenticate, nell'ordine in cui compaiono. */
 public enum MenuItem {

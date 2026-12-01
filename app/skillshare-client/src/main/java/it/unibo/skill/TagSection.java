@@ -4,9 +4,9 @@ import com.google.gwt.core.client.GWT;
 import com.google.gwt.event.dom.client.ContextMenuEvent;
 import com.google.gwt.event.dom.client.KeyCodes;
 import com.google.gwt.event.logical.shared.ValueChangeEvent;
-import com.google.gwt.user.client.rpc.AsyncCallback;
 import com.google.gwt.user.client.ui.*;
 import it.unibo.App;
+import it.unibo.AppCallback;
 import it.unibo.notice.ErrorMessages;
 
 import java.util.ArrayList;
@@ -172,17 +172,10 @@ public class TagSection extends TagField {
         confirming = true;
         final int requestNavigationId = App.getNavigationRequest();
 
-        suggester.suggest(name, getValue(), new AsyncCallback<>() {
+        suggester.suggest(name, getValue(), new AppCallback<>() {
             @Override
-            public void onFailure(Throwable caught) {
-                if (requestNavigationId != App.getNavigationRequest()) {
-                    confirming = false;
-                    return;
-                }
+            protected void onError(Throwable caught) {
                 confirming = false;
-                if (App.redirectIfSessionExpired(caught)) {
-                    return;
-                }
                 errorLabel.setText(ErrorMessages.GENERIC_ERROR);
             }
 
@@ -298,30 +291,35 @@ public class TagSection extends TagField {
 
     /** Fornisce a {@link SuggestBox} i suggerimenti del catalog, escludendo i tag già presenti nella sezione. */
     private class TagOracle extends SuggestOracle {
+        /** {@code true} dopo un errore già segnalato: i successivi si scartano finché una risposta non riesce. */
+        private boolean failureReported;
 
         @Override
         public void requestSuggestions(Request request, Callback callback) {
 
             int requestNumber = ++lastSuggestRequest;
             final int requestNavigationId = App.getNavigationRequest();
-            suggester.suggest(request.getQuery(), getValue(), new AsyncCallback<>() {
+            suggester.suggest(request.getQuery(), getValue(), new AppCallback<>() {
+
+                /**
+                 * Oltre alla pagina lasciata, scarta le risposte a suggerimenti già superati da uno più recente e,
+                 * dopo un errore già segnalato, quelle che falliscono di seguito: se l'utente annulla la conferma di
+                 * abbandono, una finestra per ogni risposta fallita la riaprirebbe a ogni carattere scritto.
+                 */
+                @Override
+                protected boolean isOutdated() {
+                    return super.isOutdated() || requestNumber != lastSuggestRequest || failureReported;
+                }
 
                 @Override
-                public void onFailure(Throwable caught) {
-                    if (requestNavigationId != App.getNavigationRequest()) {
-                        return;
-                    }
-                    if (requestNumber != lastSuggestRequest) {
-                        return;
-                    }
-                    if (App.redirectIfSessionExpired(caught)) {
-                        return;
-                    }
+                protected void onError(Throwable caught) {
+                    failureReported = true;
                     errorLabel.setText(ErrorMessages.GENERIC_ERROR);
                 }
 
                 @Override
                 public void onSuccess(List<Tag> suggestedTags) {
+                    failureReported = false;
                     if (requestNavigationId != App.getNavigationRequest()) {
                         return;
                     }

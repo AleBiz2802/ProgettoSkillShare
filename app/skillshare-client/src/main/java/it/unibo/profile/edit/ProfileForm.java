@@ -4,9 +4,9 @@ import com.google.gwt.core.client.GWT;
 import com.google.gwt.dom.client.InputElement;
 import com.google.gwt.dom.client.StyleInjector;
 import com.google.gwt.safehtml.shared.SafeHtmlUtils;
-import com.google.gwt.user.client.rpc.AsyncCallback;
 import com.google.gwt.user.client.ui.*;
 import it.unibo.App;
+import it.unibo.AppCallback;
 import it.unibo.HasChanges;
 import it.unibo.notice.ErrorBox;
 import it.unibo.form.ErrorList;
@@ -154,9 +154,11 @@ public class ProfileForm extends Composite implements HasChanges{
 			} else{
 				ProfileError error = PhotoUpload.errorOf(result);
 				if (error != null) photoRejected(error);
-				else if (AuthError.NOT_AUTHENTICATED.name().equals(result))
-					saveFailed(new AuthException(AuthError.NOT_AUTHENTICATED));
-				else saveFailed(
+				else if (AuthError.NOT_AUTHENTICATED.name().equals(result)){
+					// Non è una callback RPC: la sessione scaduta si gestisce qui
+					AuthException notAuthenticated = new AuthException(AuthError.NOT_AUTHENTICATED);
+					if (!App.redirectIfSessionExpired(notAuthenticated)) saveFailed(notAuthenticated);
+				} else saveFailed(
 						new RuntimeException(result.isEmpty() ? "Caricamento dell'immagine non riuscito" : result)
 					);
 			}
@@ -181,7 +183,7 @@ public class ProfileForm extends Composite implements HasChanges{
 		tagSection.setValue(initialTags, false);
 		this.tagFieldSection = new FieldSection("Tag", tagSection, "Scrivi un tag e premi Invio per aggiungerlo");
 		tagSection.addValueChangeHandler(event -> updateConfirmState());
-		tagSection.setOnRemoveRequested(tag -> personalizationService.getAdvertsUsingTag(tag,new AsyncCallback<>() {
+		tagSection.setOnRemoveRequested(tag -> personalizationService.getAdvertsUsingTag(tag,new AppCallback<>() {
                 @Override
                 public void onSuccess(List<String> advertIds) {
                     if (advertIds.isEmpty()) {
@@ -196,10 +198,7 @@ public class ProfileForm extends Composite implements HasChanges{
                 }
 
                 @Override
-                public void onFailure(Throwable caught) {
-                    if(App.redirectIfSessionExpired(caught)){
-                        return;
-                    }
+                protected void onError(Throwable caught) {
                     errorBox.setShown(true);
                 }
             }
@@ -232,7 +231,7 @@ public class ProfileForm extends Composite implements HasChanges{
 		mainPanel.add(actions);
 
 		initWidget(mainPanel);
-		App.setFormListener(this);
+		App.registerForm(this);
 		exitButton.addClickHandler(event -> onExit.run());
 		updateConfirmState();
 	}
@@ -408,14 +407,13 @@ public class ProfileForm extends Composite implements HasChanges{
 	private void saveSucceeded(){
 		isSaving = false;
 
-		App.clearFormListener();
+		App.unregisterForm();
 		onSuccess.run();
 	}
 
 	private void saveFailed(Throwable caught){
 		isSaving = false;
 		updateConfirmState();
-		if (App.redirectIfSessionExpired(caught)) return;
 
 		if (caught instanceof ProfileException exception){
 			formErrors.show(Collections.singletonList(exception.getError()));
@@ -433,13 +431,13 @@ public class ProfileForm extends Composite implements HasChanges{
 		personalizationService.updateProfile(
 				bioField.getText(),
 				new ArrayList<>(tagSection.getValue()),
-				new AsyncCallback<>(){
+				new AppCallback<>(){
 					@Override
 					public void onSuccess(User updatedUser){
 						saveSucceeded();
 					}
 					@Override
-					public void onFailure(Throwable caught){
+					protected void onError(Throwable caught){
 						saveFailed(caught);
 					}
 				}
@@ -455,7 +453,7 @@ public class ProfileForm extends Composite implements HasChanges{
 
 	private void removePhoto(){
 		personalizationService.removePhoto(
-				new AsyncCallback<>(){
+				new AppCallback<>(){
 					@Override
 					public void onSuccess(User updatedUser){
 						photoSaved = true;
@@ -463,7 +461,7 @@ public class ProfileForm extends Composite implements HasChanges{
 						saveProfileDataIfNeeded();
 					}
 					@Override
-					public void onFailure(Throwable caught){
+					protected void onError(Throwable caught){
 						saveFailed(caught);
 					}
 				}

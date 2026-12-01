@@ -1,4 +1,4 @@
-package it.unibo;
+package it.unibo.routing;
 
 import com.google.gwt.http.client.URL;
 import it.unibo.adv.AdvertsGUI;

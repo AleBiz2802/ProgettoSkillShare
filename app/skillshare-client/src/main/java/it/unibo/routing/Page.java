@@ -1,4 +1,4 @@
-package it.unibo;
+package it.unibo.routing;
 
 import com.google.gwt.user.client.ui.AcceptsOneWidget;
 

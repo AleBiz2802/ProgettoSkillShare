@@ -1,14 +1,14 @@
 package it.unibo.author;
 
 import com.google.gwt.core.client.GWT;
-import com.google.gwt.user.client.rpc.AsyncCallback;
 import com.google.gwt.user.client.ui.AcceptsOneWidget;
 import com.google.gwt.user.client.ui.Button;
 import com.google.gwt.user.client.ui.FlowPanel;
 import com.google.gwt.user.client.ui.Label;
 import it.unibo.App;
-import it.unibo.Page;
-import it.unibo.Route;
+import it.unibo.AppCallback;
+import it.unibo.routing.Page;
+import it.unibo.routing.Route;
 import it.unibo.adv.*;
 import it.unibo.form.FieldSection;
 import it.unibo.notice.ErrorBox;
@@ -56,7 +56,7 @@ public class AuthorGUI implements Page {
         advList.clear();
         advList.add(new Label("Caricamento annunci..."));
         final int requestNavigationId = navigationId;
-        advService.retrieveAuthorsAdverts(username, new AsyncCallback<>() {
+        advService.retrieveAuthorsAdverts(username, new AppCallback<>() {
             @Override
             public void onSuccess(List<Advert> adverts) {
                 if (requestNavigationId != App.getNavigationRequest()) {
@@ -77,13 +77,7 @@ public class AuthorGUI implements Page {
             }
 
             @Override
-            public void onFailure(Throwable caught) {
-                if (requestNavigationId != App.getNavigationRequest()) {
-                    return;
-                }
-                if (App.redirectIfSessionExpired(caught)) {
-                    return;
-                }
+            protected void onError(Throwable caught) {
                 advList.clear();
                 advList.add(new ErrorBox(
                         "Errore durante il caricamento degli annunci."
@@ -97,7 +91,7 @@ public class AuthorGUI implements Page {
         profilePanel.clear();
         profilePanel.add(new Label("Caricamento profilo..."));
         final int requestNavigationId = navigationId;
-        authorService.getAuthorInfo(username, new AsyncCallback<>() {
+        authorService.getAuthorInfo(username, new AppCallback<>() {
 
             @Override
             public void onSuccess(AuthorProfile author) {
@@ -111,13 +105,7 @@ public class AuthorGUI implements Page {
             }
 
             @Override
-            public void onFailure(Throwable caught) {
-                if (requestNavigationId != App.getNavigationRequest()) {
-                    return;
-                }
-                if (App.redirectIfSessionExpired(caught)) {
-                    return;
-                }
+            protected void onError(Throwable caught) {
                 profilePanel.clear();
                 if (caught instanceof AuthorException exception
                         && exception.getError() == AuthorError.AUTHOR_NOT_FOUND) {

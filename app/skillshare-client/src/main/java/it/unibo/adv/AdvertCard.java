@@ -3,7 +3,7 @@ package it.unibo.adv;
 import com.google.gwt.dom.client.StyleInjector;
 import com.google.gwt.user.client.ui.*;
 import it.unibo.App;
-import it.unibo.Route;
+import it.unibo.routing.Route;
 import it.unibo.control.ActionLink;
 import it.unibo.skill.Tag;
 import it.unibo.skill.TagChips;

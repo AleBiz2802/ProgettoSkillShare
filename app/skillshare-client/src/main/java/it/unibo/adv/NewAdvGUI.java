@@ -1,13 +1,13 @@
 package it.unibo.adv;
 
 import com.google.gwt.core.client.GWT;
-import com.google.gwt.user.client.rpc.AsyncCallback;
 import com.google.gwt.user.client.ui.*;
 
 import it.unibo.App;
+import it.unibo.AppCallback;
 import it.unibo.HasChanges;
-import it.unibo.Page;
-import it.unibo.Route;
+import it.unibo.routing.Page;
+import it.unibo.routing.Route;
 import it.unibo.notice.ErrorMessages;
 import it.unibo.profile.User;
 
@@ -69,7 +69,7 @@ public class NewAdvGUI implements HasChanges, Page {
 
         advForm.checkProfileTags();
 
-        App.setFormListener(this);
+        App.registerForm(this);
     }
 
     /**
@@ -100,20 +100,12 @@ public class NewAdvGUI implements HasChanges, Page {
 
         final int requestNavigationId = navigationId;
 
-        advService.publish(advert, new AsyncCallback<>() {
+        advService.publish(advert, new AppCallback<>() {
 
             @Override
-            public void onFailure(Throwable caught) {
-
-                if (requestNavigationId != App.getNavigationRequest()) {
-                    return;
-                }
+            protected void onError(Throwable caught) {
 
                 publishButton.setEnabled(true);
-
-                if (App.redirectIfSessionExpired(caught)) {
-                    return;
-                }
 
                 if (caught instanceof it.unibo.profile.AuthException) {
                     advForm.showGeneralError("Sessione scaduta. Effettua nuovamente l'accesso per pubblicare.");
@@ -131,7 +123,7 @@ public class NewAdvGUI implements HasChanges, Page {
                     return;
                 }
 
-                App.clearFormListener();
+                App.unregisterForm();
                 App.navigate(Route.MY_ADVS);
             }
         });

@@ -1,13 +1,13 @@
 package it.unibo.adv;
 
 import com.google.gwt.core.client.GWT;
-import com.google.gwt.user.client.rpc.AsyncCallback;
 import com.google.gwt.user.client.ui.*;
 
 import it.unibo.App;
+import it.unibo.AppCallback;
 import it.unibo.HasChanges;
-import it.unibo.Page;
-import it.unibo.Route;
+import it.unibo.routing.Page;
+import it.unibo.routing.Route;
 import it.unibo.layout.Overlay;
 import it.unibo.notice.ErrorMessages;
 import it.unibo.profile.User;
@@ -59,18 +59,10 @@ public class ModifyAdvGUI implements Page, HasChanges {
 
         final int requestNavigationId = navigationId;
 
-        advService.getMyAdvert(advertId, new AsyncCallback<>() {
+        advService.getMyAdvert(advertId, new AppCallback<>() {
 
             @Override
-            public void onFailure(Throwable caught) {
-
-                if (!page.isAttached() || requestNavigationId != App.getNavigationRequest()) {
-                    return;
-                }
-
-                if (App.redirectIfSessionExpired(caught)) {
-                    return;
-                }
+            protected void onError(Throwable caught) {
 
                 if (caught instanceof AdvException advException && advException.getErrors()
                         .contains(AdvError.ADVERT_NOT_AVAILABLE)) {
@@ -131,7 +123,7 @@ public class ModifyAdvGUI implements Page, HasChanges {
         messageLabel.setText("");
         page.add(advForm);
 
-        App.setFormListener(this);
+        App.registerForm(this);
     }
 
     /**
@@ -172,23 +164,14 @@ public class ModifyAdvGUI implements Page, HasChanges {
 
         final int requestNavigationId = navigationId;
 
-        advService.updateAdvert(advertId, updatedAdvert, new AsyncCallback<>() {
+        advService.updateAdvert(advertId, updatedAdvert, new AppCallback<>() {
 
             @Override
-            public void onFailure(Throwable caught) {
+            protected void onError(Throwable caught) {
 
                 savingDialog.hide();
-
-                if (!page.isAttached() || requestNavigationId != App.getNavigationRequest()) {
-                    return;
-                }
-
                 saving = false;
                 saveButton.setEnabled(true);
-
-                if (App.redirectIfSessionExpired(caught)) {
-                    return;
-                }
 
                 if (caught instanceof it.unibo.profile.AuthException) {
                     advForm.showGeneralError("Sessione scaduta. Effettua nuovamente l'accesso per salvare.");
@@ -208,7 +191,7 @@ public class ModifyAdvGUI implements Page, HasChanges {
                     return;
                 }
 
-                App.clearFormListener();
+                App.unregisterForm();
                 App.navigate(Route.MY_ADVS);
             }
         });

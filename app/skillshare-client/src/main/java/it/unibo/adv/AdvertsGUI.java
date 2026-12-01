@@ -2,13 +2,13 @@ package it.unibo.adv;
 
 import com.google.gwt.core.client.GWT;
 import com.google.gwt.dom.client.StyleInjector;
-import com.google.gwt.user.client.rpc.AsyncCallback;
 import com.google.gwt.user.client.ui.AcceptsOneWidget;
 import com.google.gwt.user.client.ui.Button;
 import com.google.gwt.user.client.ui.FlowPanel;
 import com.google.gwt.user.client.ui.Label;
 import it.unibo.App;
-import it.unibo.Page;
+import it.unibo.AppCallback;
+import it.unibo.routing.Page;
 import it.unibo.notice.ErrorBox;
 import it.unibo.notice.WarningBox;
 import it.unibo.profile.User;
@@ -254,7 +254,7 @@ public class AdvertsGUI implements Page {
         retryButton.setVisible(false);
         searchPanel.showCatalogLoading();
 
-        tagService.listTags(new AsyncCallback<>() {
+        tagService.listTags(new AppCallback<>() {
 
             @Override
             public void onSuccess(List<Tag> tags) {
@@ -268,17 +268,8 @@ public class AdvertsGUI implements Page {
             }
 
             @Override
-            public void onFailure(Throwable caught) {
-                if (requestNavigationId != App.getNavigationRequest()) {
-                    return;
-                }
-
+            protected void onError(Throwable caught) {
                 catalogLoading = false;
-
-                if (App.redirectIfSessionExpired(caught)) {
-                    return;
-                }
-
                 searchPanel.showCatalogError();
                 retryButton.setVisible(true);
             }
@@ -306,7 +297,7 @@ public class AdvertsGUI implements Page {
     /** Recupera gli annunci degli altri utenti. */
     private void loadAdverts() {
         final int requestNavigationId = navigationId;
-        advService.getOtherUsersAdverts(new AsyncCallback<>() {
+        advService.getOtherUsersAdverts(new AppCallback<>() {
             @Override
             public void onSuccess(List<Advert> adverts) {
                 if (requestNavigationId != App.getNavigationRequest()) {
@@ -328,10 +319,7 @@ public class AdvertsGUI implements Page {
             }
 
             @Override
-            public void onFailure(Throwable caught) {
-                if (requestNavigationId != App.getNavigationRequest() || App.redirectIfSessionExpired(caught)) {
-                    return;
-                }
+            protected void onError(Throwable caught) {
                 advertsLoaded = false;
                 searchButton.setEnabled(false);
                 messageLabel.setText("");

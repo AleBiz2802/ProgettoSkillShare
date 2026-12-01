@@ -2,11 +2,11 @@ package it.unibo.adv;
 
 import com.google.gwt.core.client.GWT;
 import com.google.gwt.dom.client.StyleInjector;
-import com.google.gwt.user.client.rpc.AsyncCallback;
 import com.google.gwt.user.client.ui.*;
 import it.unibo.App;
-import it.unibo.Page;
-import it.unibo.Route;
+import it.unibo.AppCallback;
+import it.unibo.routing.Page;
+import it.unibo.routing.Route;
 import it.unibo.notice.ErrorBox;
 import it.unibo.notice.WarningBox;
 import it.unibo.profile.User;
@@ -101,7 +101,7 @@ public class MyAdvsGUI implements Page {
 
         final int requestNavigationId = navigationId;
 
-        advService.getMyAdvs(new AsyncCallback<>() {
+        advService.getMyAdvs(new AppCallback<>() {
 
             @Override
             public void onSuccess(List<Advert> adverts) {
@@ -126,13 +126,7 @@ public class MyAdvsGUI implements Page {
             }
 
             @Override
-            public void onFailure(Throwable caught) {
-
-                if (requestNavigationId != App.getNavigationRequest()) {
-                    return;
-                }
-
-                if (App.redirectIfSessionExpired(caught)) return;
+            protected void onError(Throwable caught) {
                 messageLabel.setText("");
                 loadError.setVisible(true);
             }

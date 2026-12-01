@@ -4,12 +4,13 @@ import it.unibo.App;
 import it.unibo.layout.AppShell;
 import it.unibo.layout.Overlay;
 import it.unibo.profile.User;
+import it.unibo.routing.Route;
 
 /**
  * Gestisce l'onboarding di primo accesso: la personalizzazione iniziale del profilo.
  * <p>
  * Non è una pagina: si apre come {@link Overlay} centrato e modale con il {@link ProfileForm} dell'utente, sopra la
- * pagina in cui è arrivato (vedi {@link App#navigate(it.unibo.Route, java.util.function.Consumer)}). La gestione dei
+ * pagina in cui è arrivato (vedi {@link App#navigate(Route, java.util.function.Consumer)}). La gestione dei
  * campi e il salvataggio sono delegati a {@link ProfileForm}.
  * </p>
  * <p>

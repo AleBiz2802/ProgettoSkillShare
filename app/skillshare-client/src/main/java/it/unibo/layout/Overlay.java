@@ -27,7 +27,7 @@ import it.unibo.control.ActionLink;
  *     <li> {@link #showBelowAtLeftEdge(Widget, Widget, Widget)}: attaccato al bordo sinistro della pagina e al bordo inferiore
  *     di un widget (l'intestazione), senza glass; si chiude con un clic fuori. </li>
  * </ul>
- * @implNote L'overlay contiene un {@link PopupPanel}, agganciato a {@code RootPanel}: quando {@code App} svuota
+ * @implNote L'overlay contiene un {@link PopupPanel}, agganciato a {@code RootPanel}: quando {@code PageHost} svuota
  * {@code RootPanel} per cambiare pagina, l'overlay aperto viene chiuso.
  * @implSpec Le presentazioni si possono alternare sullo stesso overlay, anche se è già aperto: ognuna parte da uno
  * stato neutro, senza stile, posizione o glass lasciati dalla precedente.
