@@ -13,6 +13,9 @@ import java.util.List;
  * <p> Le regole di normalizzazione e di conformità dei campi sono quelle dell'{@link AdvValidator}. </p>
  */
 public class Advert implements Serializable {
+
+    private static final long serialVersionUID = -2753414960355963753L;
+
     private String id;
     private String author; //  username dell'autore
     private String title;
@@ -21,7 +24,8 @@ public class Advert implements Serializable {
     private List<Tag> requestedSkills = new ArrayList<>();
     private List<TimeSlot> availability = new ArrayList<>();
     private Date publicationDate;
-    
+    private AdvertStatus status = AdvertStatus.PUBLISHED;
+
     public Advert() {}
 
     /** Imposta le competenze insegnate.
@@ -54,6 +58,7 @@ public class Advert implements Serializable {
     public List<Tag> getRequestedSkills() { return requestedSkills; }
     public List<TimeSlot> getAvailability() { return availability; }
     public Date getPublicationDate() { return publicationDate; }
+    public AdvertStatus getStatus() { return status == null ? AdvertStatus.PUBLISHED : status; }
 
     //  SETTER
     public void setId(String id) { this.id = id; }
@@ -61,4 +66,5 @@ public class Advert implements Serializable {
     public void setTitle(String title) { this.title = title; }
     public void setDescription(String description) { this.description = description; }
     public void setPublicationDate(Date publicationDate) { this.publicationDate = publicationDate; }
+    public void setStatus(AdvertStatus status) { this.status = status; }
 }

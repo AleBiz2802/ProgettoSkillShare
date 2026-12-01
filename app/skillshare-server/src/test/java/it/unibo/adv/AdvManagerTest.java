@@ -54,7 +54,6 @@ class AdvManagerTest {
 
     /**
      * Restituisce i nomi dei tag del catalogo che iniziano con il prefisso specificato.
-     *
      * @param prefix prefisso da cercare
      * @return i nomi dei tag del catalogo che iniziano con il prefisso specificato
      */
@@ -104,6 +103,7 @@ class AdvManagerTest {
         advert.setId("client-id");
         advert.setAuthor("autore");
         advert.setPublicationDate(new Date(0));
+        advert.setStatus(AdvertStatus.REMOVED);
         Date beforePublishing = new Date();
         Advert saved = manager.publish(advert, MAIL);
         assertNotEquals("client-id", saved.getId());  // L'annuncio salvato non ha questo id
@@ -111,6 +111,8 @@ class AdvManagerTest {
         Advert stored = adverts.searchAdvertById(saved.getId());
         assertEquals(USERNAME, stored.getAuthor());
         assertFalse(stored.getPublicationDate().before(beforePublishing));
+        assertEquals(AdvertStatus.PUBLISHED, saved.getStatus());
+        assertEquals(AdvertStatus.PUBLISHED, stored.getStatus());
     }
 
     @Test
@@ -196,7 +198,10 @@ class AdvManagerTest {
         commitAdvert(storedAdvert("new", USERNAME, new Date(3000)));
         commitAdvert(storedAdvert("middle", USERNAME, new Date(2000)));
         commitAdvert(storedAdvert("other", "altroAutore", new Date(4000)));
-        assertEquals(List.of("new", "middle", "old"), manager.getUserAdverts(MAIL).stream().map(Advert::getId).toList());
+        assertEquals(List.of("new", "middle", "old"), manager.getUserAdverts(MAIL)
+                .stream()
+                .map(Advert::getId)
+                .toList());
     }
 
     @Test
@@ -213,12 +218,11 @@ class AdvManagerTest {
 
     @Test
     void removeAdvert_unknownAdvert_throwsAdvertNotAvailable() {
-        for (String id : new String[]{null, "missing-id"}) {
+        for (String id : new String[] {null, "missing-id"}) {
             AdvException thrown = assertThrows(AdvException.class, () -> manager.removeAdvert(id, MAIL));
             assertEquals(List.of(AdvError.ADVERT_NOT_AVAILABLE), thrown.getErrors());
         }
     }
-
 
     @Test
     void removeAdvert_otherUserAdvert_throwsAdvertNotAvailableAndKeepsAdvert() {
@@ -242,11 +246,42 @@ class AdvManagerTest {
     void removeAdvert_ownedAdvert_removesOnlyThatAdvert() throws Exception {
         commitAdvert(storedAdvert("toRemove", USERNAME, new Date(1000)));
         commitAdvert(storedAdvert("toKeep", USERNAME, new Date(2000)));
+
         manager.removeAdvert("toRemove", MAIL);
 
-        assertNull(adverts.searchAdvertById("toRemove"));   // l'annuncio è stato rimosso
-        assertNotNull(adverts.searchAdvertById("toKeep"));  // l'altro annuncio resta
+        Advert removed = adverts.advs().get("toRemove");
+
+        assertNotNull(removed);
+        assertEquals(AdvertStatus.REMOVED, removed.getStatus());
+
+        assertNull(adverts.searchAdvertById("toRemove"));
+        assertNotNull(adverts.searchAdvertById("toKeep"));
+
         assertEquals(List.of("toKeep"), manager.getUserAdverts(MAIL).stream().map(Advert::getId).toList());
+    }
+
+    @Test
+    void modify_removedAdvert_throwsAdvertNotAvailable() throws Exception {
+        commitAdvert(storedAdvert("adv-1", USERNAME, new Date(1000)));
+
+        manager.removeAdvert("adv-1", MAIL);
+
+        AdvException thrown = assertThrows(AdvException.class, () -> manager.modify("adv-1", MAIL, compliantAdvert()));
+
+        assertEquals(List.of(AdvError.ADVERT_NOT_AVAILABLE), thrown.getErrors());
+        assertEquals(AdvertStatus.REMOVED, adverts.advs().get("adv-1").getStatus());
+    }
+
+    @Test
+    void removeAdvert_alreadyRemoved_throwsAdvertNotAvailable() throws Exception {
+        commitAdvert(storedAdvert("adv-1", USERNAME, new Date(1000)));
+
+        manager.removeAdvert("adv-1", MAIL);
+
+        AdvException thrown = assertThrows(AdvException.class, () -> manager.removeAdvert("adv-1", MAIL));
+
+        assertEquals(List.of(AdvError.ADVERT_NOT_AVAILABLE), thrown.getErrors());
+        assertEquals(AdvertStatus.REMOVED, adverts.advs().get("adv-1").getStatus());
     }
 
     @Test
@@ -259,6 +294,7 @@ class AdvManagerTest {
         updated.setId("fake-id");
         updated.setAuthor("fake-author");
         updated.setPublicationDate(new Date(9000));
+        updated.setStatus(AdvertStatus.REMOVED);
 
         Advert result = manager.modify("adv-1", MAIL, updated);
 
@@ -270,6 +306,8 @@ class AdvManagerTest {
         Advert stored = adverts.searchAdvertById("adv-1");
         assertEquals("Nuovo titolo", stored.getTitle());
         assertEquals(1, adverts.getAdvertsByAuthor(USERNAME).size());
+        assertEquals(AdvertStatus.PUBLISHED, result.getStatus());
+        assertEquals(AdvertStatus.PUBLISHED, stored.getStatus());
     }
 
     @Test
@@ -437,7 +475,6 @@ class AdvManagerTest {
         assertEquals(removedSlot, stored.getTimeSlot());
     }
 
-
     @Test
     void modify_unchangedTimeSlot_preservesPendingRequest() throws Exception {
         TimeSlot removedSlot = new TimeSlot(Weekday.MONDAY, 15 * 60, 18 * 60);
@@ -467,7 +504,6 @@ class AdvManagerTest {
 
         assertEquals(ExchangeRequestStatus.WAITING, stored.getStatus());
     }
-
 
     @Test
     void modify_removedTimeSlot_doesNotAffectOtherAdverts() throws Exception {
@@ -525,7 +561,6 @@ class AdvManagerTest {
         assertEquals("Nuovo titolo", adverts.searchAdvertById("adv-1").getTitle());
     }
 
-
     @Test
     void modify_changedTimeSlot_invalidatesPendingRequest() throws Exception {
         TimeSlot originalSlot = new TimeSlot(Weekday.MONDAY, 15 * 60, 18 * 60);
@@ -549,7 +584,6 @@ class AdvManagerTest {
 
         assertEquals(ExchangeRequestStatus.INVALIDATED, exchangeRequests.findRequestById("request-1").getStatus());
     }
-
 
     @Test
     void modify_requestUpdateFailure_rollsBackAdvertAndRequest() {
@@ -602,18 +636,20 @@ class AdvManagerTest {
 
         List<Advert> retrieved = manager.getOtherUsersAdverts(MAIL);
 
-        assertEquals(
-                List.of("adv-5", "adv-6", "adv-7", "adv-8"),
-                retrieved.stream().map(Advert::getId).sorted().toList()
-        );
+        assertEquals(List.of("adv-5", "adv-6", "adv-7", "adv-8"), retrieved.stream()
+                .map(Advert::getId)
+                .sorted()
+                .toList());
     }
+
     @Test
     void getOtherUsersAdverts_unauthenticatedUser_throwsNotAuthenticated() {
-        for (String email : new String[]{null, "inesistente@email.it"}) {
+        for (String email : new String[] {null, "inesistente@email.it"}) {
             AuthException thrown = assertThrows(AuthException.class, () -> manager.getOtherUsersAdverts(email));
             assertEquals(AuthError.NOT_AUTHENTICATED, thrown.getError());
         }
     }
+
     @Test
     void getOtherUsersAdvert_advertOfAnotherUser_returnsAdvert() throws Exception {
         commitAdvert(storedAdvert("adv-1", "hamilton", new Date(1000)));
@@ -623,6 +659,7 @@ class AdvManagerTest {
         assertEquals("hamilton", result.getAuthor());
         assertEquals("Ripetizioni", result.getTitle());
     }
+
     @Test
     void getOtherUsersAdvert_ownAdvert_throwsAdvertNotAvailable() {
         commitAdvert(storedAdvert("adv-1", USERNAME, new Date(1000)));
@@ -630,24 +667,28 @@ class AdvManagerTest {
 
         assertEquals(List.of(AdvError.ADVERT_NOT_AVAILABLE), thrown.getErrors());
     }
+
     @Test
     void getOtherUsersAdvert_unknownAdvert_throwsAdvertNotAvailable() {
         AdvException thrown = assertThrows(AdvException.class, () -> manager.getOtherUsersAdvert("missing-id", MAIL));
         assertEquals(List.of(AdvError.ADVERT_NOT_AVAILABLE), thrown.getErrors());
     }
+
     @Test
     void getOtherUsersAdvert_nullId_throwsAdvertNotAvailable() {
         AdvException thrown = assertThrows(AdvException.class, () -> manager.getOtherUsersAdvert(null, MAIL));
         assertEquals(List.of(AdvError.ADVERT_NOT_AVAILABLE), thrown.getErrors());
     }
+
     @Test
     void getOtherUsersAdvert_unauthenticatedUser_throwsNotAuthenticated() {
         commitAdvert(storedAdvert("adv-1", "hamilton", new Date(1000)));
-        for (String email : new String[]{null, "inesistente@email.it"}) {
+        for (String email : new String[] {null, "inesistente@email.it"}) {
             AuthException thrown = assertThrows(AuthException.class, () -> manager.getOtherUsersAdvert("adv-1", email));
             assertEquals(AuthError.NOT_AUTHENTICATED, thrown.getError());
         }
     }
+
     @Test
     void getAdvertsByAuthor_authorWithAdverts_returnsOnlyHisAdvertsFromMostRecent() {
         commitAdvert(storedAdvert("old", USERNAME, new Date(1000)));
@@ -657,10 +698,7 @@ class AdvManagerTest {
 
         List<Advert> result = manager.retrieveAuthorsAdverts(USERNAME);
 
-        assertEquals(
-                List.of("new", "middle", "old"),
-                result.stream().map(Advert::getId).toList()
-        );
+        assertEquals(List.of("new", "middle", "old"), result.stream().map(Advert::getId).toList());
     }
 
     @Test

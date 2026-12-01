@@ -36,16 +36,20 @@ public class AdvRepository implements AdvInterface {
         }
         advs().put(adv.getId(), adv);
     }
-
-    /**
-     * {@inheritDoc}
-     */
+    /** {@inheritDoc} */
     @Override
     public Advert searchAdvertById(String id) {
         if (id == null) {
             return null;
         }
-        return advs().get(id);
+
+        Advert adv = advs().get(id);
+
+        if (adv == null || adv.getStatus() != AdvertStatus.PUBLISHED) {
+            return null;
+        }
+
+        return adv;
     }
 
     /** {@inheritDoc} */
@@ -57,9 +61,10 @@ public class AdvRepository implements AdvInterface {
 
         return advs().values()
                 .stream()
+                .filter(adv -> adv.getStatus() == AdvertStatus.PUBLISHED)
                 .filter(adv -> username.equals(adv.getAuthor()))
                 .sorted(Comparator.comparing(Advert::getPublicationDate, Comparator.nullsLast(Comparator.reverseOrder())))
-                .collect(Collectors.toCollection(ArrayList::new)); // .toCollection(() -> new ArrayList<>())
+                .collect(Collectors.toCollection(ArrayList::new));
     }
 
     /** {@inheritDoc} */
@@ -77,27 +82,29 @@ public class AdvRepository implements AdvInterface {
         }
         return advertsWithTag;
     }
-
+    /** {@inheritDoc} */
+    @Override
     public void removeAdvert(Advert adv) {
         if (adv == null || adv.getId() == null || adv.getId().isBlank()) {
             throw new IllegalArgumentException("Non è possibile eliminare l'annuncio");
         }
 
-        if (advs().containsKey(adv.getId())) {
-            advs().remove(adv.getId());
-        } else {
-            throw new IllegalArgumentException("L'annuncio non esiste");
+        Advert existing = advs().get(adv.getId());
+
+        if (existing == null || existing.getStatus() == AdvertStatus.REMOVED) {
+            throw new IllegalArgumentException("L'annuncio non esiste o è già stato rimosso");
         }
+
+        existing.setStatus(AdvertStatus.REMOVED);
+        saveAdvert(existing);
     }
 
     /** {@inheritDoc} */
+    @Override
     public ArrayList<Advert> retrieveAdverts() {
-        Iterator<Map.Entry<String,Advert>> iter = advs().entrySet().iterator();
-        ArrayList<Advert> adverts = new ArrayList<>();
-        while (iter.hasNext()) {
-            Map.Entry<String,Advert> entry = iter.next();
-            adverts.add(entry.getValue());
-        }
-        return adverts;
+        return advs().values()
+                .stream()
+                .filter(adv -> adv.getStatus() == AdvertStatus.PUBLISHED)
+                .collect(Collectors.toCollection(ArrayList::new));
     }
 }
