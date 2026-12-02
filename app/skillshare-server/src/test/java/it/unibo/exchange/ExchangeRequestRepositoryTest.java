@@ -36,7 +36,7 @@ class ExchangeRequestRepositoryTest {
         ExchangeRequest request = new ExchangeRequest();
         request.setId(id);
         request.setAdvertId(advertId);
-        request.setStatus(status);
+        request.changeStatus(status, null);
 
         return request;
     }

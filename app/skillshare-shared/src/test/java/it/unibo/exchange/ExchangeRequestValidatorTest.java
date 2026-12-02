@@ -163,7 +163,7 @@ class ExchangeRequestValidatorTest {
         request.setStudentUsername("studente");
         request.setTeacherUsername("docente");
         request.setOfferedSkills(List.of(new Tag("Cucina")));
-        request.setStatus(ExchangeRequestStatus.ACCEPTED);
+        request.changeStatus(ExchangeRequestStatus.ACCEPTED, null);
         request.setInitialMessage("  Ciao  ");
         ExchangeRequest normalized = ExchangeRequestValidator.normalize(request);
 

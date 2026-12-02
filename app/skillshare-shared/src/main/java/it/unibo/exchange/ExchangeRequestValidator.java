@@ -33,7 +33,7 @@ public class ExchangeRequestValidator {
         normalized.setInterestedSkills(namedTags(request.getInterestedSkills()));
         normalized.setOfferedSkills(request.getOfferedSkills());
         normalized.setInitialMessage(request.getInitialMessage() == null ? "" : request.getInitialMessage().trim());
-        normalized.setStatus(request.getStatus());
+        normalized.changeStatus(request.getStatus(), request.getUpdatedAt());
         return normalized;
     }
 

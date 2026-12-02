@@ -155,11 +155,10 @@ public class ExchangeRequestManager {
             created.setInterestedSkills(interests);
             created.setOfferedSkills(offered);
             created.setInitialMessage(form.getInitialMessage());
-            created.setStatus(ExchangeRequestStatus.WAITING);
 
             long sentAt = clock.millis();
             created.setSentAt(new Date(sentAt));
-            created.setUpdatedAt(new Date(sentAt));
+            created.changeStatus(ExchangeRequestStatus.WAITING, new Date(sentAt));
             requests.saveRequest(created);
             return created;
         });
@@ -219,8 +218,8 @@ public class ExchangeRequestManager {
      *                                  riscontrato, nell'ordine di {@link #createRequest(ExchangeRequest, String)} per
      *                                  la lezione
      * @implNote Aggiorna la richiesta letta, senza crearne una nuova: i campi non modificabili, compresi {@code sentAt}
-     * e lo storico, restano quelli salvati. <br> Imposta {@code updatedAt} e aggiunge la modifica allo storico.
-     * Lettura, validazione e salvataggio avvengono nella stessa <b>transazione</b>.
+     * e lo storico, restano quelli salvati. <br> Riporta lo stato a WAITING con {@link ExchangeRequest#changeStatus}, che aggiorna
+     * {@code updatedAt} solo se lo stato cambia, e aggiunge la modifica allo storico. Lettura, validazione e salvataggio avvengono nella stessa <b>transazione</b>.
      */
     public ExchangeRequest updateRequest(String requestId, ExchangeRequest request, String email) throws AuthException, ExchangeRequestException {
         return transactions.<ExchangeRequest,AuthException,ExchangeRequestException>call(() -> {
@@ -242,10 +241,9 @@ public class ExchangeRequestManager {
             stored.setTimeSlot(lesson.getSlot());
             stored.setLessonDate(lesson.getDate());
             stored.setInterestedSkills(interests);
-            stored.setStatus(ExchangeRequestStatus.WAITING);
 
             long modifiedAt = clock.millis();
-            stored.setUpdatedAt(new Date(modifiedAt));
+            stored.changeStatus(ExchangeRequestStatus.WAITING, new Date(modifiedAt));
 
             List<ExchangeRequestModification> history = new ArrayList<>(stored.getHistory());
             history.add(new ExchangeRequestModification(modifiedAt, previous, new ExchangeRequestSnapshot(stored)));

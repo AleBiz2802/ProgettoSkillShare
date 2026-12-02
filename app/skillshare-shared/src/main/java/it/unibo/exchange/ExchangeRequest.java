@@ -126,8 +126,18 @@ public class ExchangeRequest implements Serializable {
         return status;
     }
 
-    public void setStatus(ExchangeRequestStatus status) {
+    /**
+     * Cambia lo stato della richiesta e ne registra l'istante in {@code updatedAt}: è l'unico modo di cambiarlo.
+     * <p> Se la richiesta ha già lo stato indicato non registra nulla.</p>
+     * @param status il nuovo stato
+     * @param at     l'istante del cambio di stato
+     */
+    public void changeStatus(ExchangeRequestStatus status, Date at) {
+        if (this.status == status) {
+            return;
+        }
         this.status = status;
+        this.updatedAt = at;
     }
 
     public Date getSentAt() {

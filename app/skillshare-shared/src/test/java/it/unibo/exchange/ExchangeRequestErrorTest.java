@@ -9,7 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class ExchangeRequestErrorTest {
     private static ExchangeRequest requestWith(ExchangeRequestStatus status) {
         ExchangeRequest request = new ExchangeRequest();
-        request.setStatus(status);
+        request.changeStatus(status, null);
         return request;
     }
 

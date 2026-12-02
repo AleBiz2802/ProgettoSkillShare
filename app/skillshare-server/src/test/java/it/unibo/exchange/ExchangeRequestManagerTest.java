@@ -135,7 +135,7 @@ class ExchangeRequestManagerTest {
         request.setTeacherUsername(teacher);
         request.setTimeSlot(slot);
         request.setLessonDate(date);
-        request.setStatus(status);
+        request.changeStatus(status, null);
         return request;
     }
 
@@ -261,7 +261,7 @@ class ExchangeRequestManagerTest {
         request.setStudentUsername(OTHER);
         request.setTeacherUsername(OTHER);
         request.setOfferedSkills(List.of(new Tag("Chitarra")));
-        request.setStatus(ACCEPTED);
+        request.changeStatus(ACCEPTED, null);
         ExchangeRequest created = manager.createRequest(request, STUDENT_MAIL);
 
         assertNotEquals("client-id", created.getId());
@@ -776,6 +776,18 @@ class ExchangeRequestManagerTest {
     }
 
     @Test
+    void updateRequest_waitingRequest_keepsUpdatedAt() throws Exception {
+        ExchangeRequest original = editableRequest(WAITING);
+        original.setUpdatedAt(new Date(2000));
+        requests.updateRequest(original);
+        DatabaseCore.commit();
+
+        manager.updateRequest(original.getId(), form(SLOT, LATER_DATE, List.of(new Tag("Fisica"))), STUDENT_MAIL);
+
+        assertEquals(new Date(2000), requests.findRequestById(original.getId()).getUpdatedAt());
+    }
+
+    @Test
     void updateRequest_editableRequest_keepsEveryFieldOutsideTheUpdatedOnes() throws Exception {
         ExchangeRequest original = editableRequest(INVALIDATED);
         original.setSentAt(new Date(1000));
@@ -943,7 +955,7 @@ class ExchangeRequestManagerTest {
         manager.getRequestForEdit(original.getId(), STUDENT_MAIL);
 
         ExchangeRequest changed = requests.findRequestById(original.getId());
-        changed.setStatus(ACCEPTED);
+        changed.changeStatus(ACCEPTED, null);
 
         requests.updateRequest(changed);
         DatabaseCore.commit();
