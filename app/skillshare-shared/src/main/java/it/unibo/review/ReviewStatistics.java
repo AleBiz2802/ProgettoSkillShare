@@ -11,6 +11,8 @@ public class ReviewStatistics implements Serializable {
     private int positiveCount;
     private int negativeCount;
 
+    public ReviewStatistics(){}
+
     public ReviewStatistics(double averageRating, int positiveCount, int negativeCount ) {
         this.averageRating = averageRating;
         this.positiveCount = positiveCount;
