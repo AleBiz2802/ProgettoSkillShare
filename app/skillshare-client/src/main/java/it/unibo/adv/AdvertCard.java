@@ -15,7 +15,7 @@ import java.util.List;
  * @implSpec {@link #addToHeader(Widget)} permette di aggiungere un pulsante alla destra del titolo <br>
  * {@link #add(Widget)} può essere usato per aggiungere la descrizione dell'annuncio.
  */
-class AdvertCard extends Composite {
+public class AdvertCard extends Composite {
     static {
         StyleInjector.inject(AdvertCardResources.INSTANCE.css().getText());
     }
@@ -29,7 +29,7 @@ class AdvertCard extends Composite {
      * @param showAuthor {@code true} per indicare l'autore sotto il titolo; serve quando l'annuncio è di un altro
      *                   utente
      */
-    AdvertCard(Advert advert, boolean showAuthor) {
+    public AdvertCard(Advert advert, boolean showAuthor) {
         card.setStyleName("advert-card");
         Label title = new Label(advert.getTitle());
         title.setStyleName("advert-card-title");
