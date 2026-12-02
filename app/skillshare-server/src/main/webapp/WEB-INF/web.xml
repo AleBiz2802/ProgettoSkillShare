@@ -81,4 +81,14 @@
     <servlet-name>exchangeServlet</servlet-name>
     <url-pattern>/app/exchange</url-pattern>
   </servlet-mapping>
+
+  <!-- Servlet per la lettura delle chat -->
+  <servlet>
+    <servlet-name>chatServlet</servlet-name>
+    <servlet-class>it.unibo.chat.ChatServiceImpl</servlet-class>
+  </servlet>
+  <servlet-mapping>
+    <servlet-name>chatServlet</servlet-name>
+    <url-pattern>/app/chat</url-pattern>
+  </servlet-mapping>
 </web-app>
