@@ -12,6 +12,7 @@ public enum ReviewError implements ErrorWithMessage {
 
     INVALID_REVIEW("Dati della recensione mancanti o non validi"),
     INVALID_ADVERT("Annuncio non valido"),
+    ADVERT_NOT_AVAILABLE("Annuncio non disponibile"),
     RATING_MISSING("La valutazione è obbligatoria"),
     INVALID_RATING("La valutazione deve essere compresa tra 0 e 10"),
     COMMENT_MISSING("Il commento è obbligatorio"),
