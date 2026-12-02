@@ -1,13 +1,10 @@
 package it.unibo.exchange;
 
-import java.util.List;
-
 import com.google.gwt.user.client.rpc.AsyncCallback;
 import it.unibo.adv.TimeSlot;
+import it.unibo.skill.Tag;
 
 import java.util.List;
-
-import it.unibo.adv.TimeSlot;
 
 /** Interfaccia asincrona del servizio RPC per le richieste di scambio. */
 public interface ExchangeRequestServiceAsync {
@@ -17,6 +14,18 @@ public interface ExchangeRequestServiceAsync {
      * @see ExchangeRequestService#sendRequest(ExchangeRequest)
      */
     void sendRequest(ExchangeRequest request, AsyncCallback<ExchangeRequest> callback);
+
+    /**
+     * Richiede al server una richiesta modificabile dello studente.
+     * @see ExchangeRequestService#getRequestForEdit(String)
+     */
+    void getRequestForEdit(String requestId, AsyncCallback<ExchangeRequest> callback);
+
+    /**
+     * Richiede al server la modifica di una richiesta di scambio.
+     * @see ExchangeRequestService#updateRequest(String, TimeSlot, String, List)
+     */
+    void updateRequest(String requestId, TimeSlot slot, String lessonDate, List<Tag> interestedSkills, AsyncCallback<ExchangeRequest> callback);
 
     /**
      * Richiede al server gli scambi accettati dell'utente che si sovrappongono a una lezione.

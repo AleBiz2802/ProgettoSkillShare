@@ -25,6 +25,7 @@ import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -165,6 +166,46 @@ class ExchangeRequestManagerTest {
 
     private static List<String> names(List<Tag> tags) {
         return tags.stream().map(Tag::getName).toList();
+    }
+
+    private ExchangeRequest editableRequest(ExchangeRequestStatus status) {
+        ExchangeRequest request = existing(STUDENT, TEACHER, ADVERT_ID, status, new TimeSlot(Weekday.MONDAY, 10 * 60, 12 * 60), LESSON_DATE);
+
+        request.setInterestedSkills(List.of(new Tag("Matematica")));
+        request.setOfferedSkills(List.of(new Tag("Cucina")));
+        request.setInitialMessage("Ciao, vorrei imparare");
+
+        commit(request);
+
+        return request;
+    }
+
+    private static void assertSameRequestData(ExchangeRequest expected, ExchangeRequest actual) {
+
+        assertNotNull(actual);
+
+        assertEquals(expected.getId(), actual.getId());
+        assertEquals(expected.getAdvertId(), actual.getAdvertId());
+        assertEquals(expected.getStudentUsername(), actual.getStudentUsername());
+        assertEquals(expected.getTeacherUsername(), actual.getTeacherUsername());
+        assertEquals(expected.getTimeSlot(), actual.getTimeSlot());
+        assertEquals(expected.getLessonDate(), actual.getLessonDate());
+        assertEquals(names(expected.getInterestedSkills()), names(actual.getInterestedSkills()));
+        assertEquals(names(expected.getOfferedSkills()), names(actual.getOfferedSkills()));
+        assertEquals(expected.getInitialMessage(), actual.getInitialMessage());
+        assertEquals(expected.getStatus(), actual.getStatus());
+    }
+
+    private void assertUpdateRejected(ExchangeRequest original, TimeSlot slot, String date, List<Tag> interests, ExchangeRequestError... expected) {
+
+        Set<String> before = storedIds();
+
+        ExchangeRequestException thrown = assertThrows(ExchangeRequestException.class, () -> manager.updateRequest(original.getId(), slot, date, interests, STUDENT_MAIL));
+
+        assertEquals(List.of(expected), thrown.getErrors());
+        assertEquals(before, storedIds());
+
+        assertSameRequestData(original, requests.findRequestById(original.getId()));
     }
 
     @Test
@@ -571,5 +612,270 @@ class ExchangeRequestManagerTest {
         AuthException thrown = assertThrows(AuthException.class, () -> manager.findBlockingRequest(null, ADVERT_ID));
 
         assertEquals(AuthError.NOT_AUTHENTICATED, thrown.getError());
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = ExchangeRequestStatus.class, names = {"WAITING", "INVALIDATED"})
+    void getRequestForEdit_editableRequest_returnsRequest(ExchangeRequestStatus status) throws Exception {
+
+        ExchangeRequest original = editableRequest(status);
+
+        ExchangeRequest retrieved = manager.getRequestForEdit(original.getId(), STUDENT_MAIL);
+
+        assertSameRequestData(original, retrieved);
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = ExchangeRequestStatus.class, names = {"ACCEPTED", "REJECTED", "RETREATED", "CANCELLED"})
+    void getRequestForEdit_nonEditableRequest_throwsRequestNotEditable(ExchangeRequestStatus status) {
+
+        ExchangeRequest original = editableRequest(status);
+
+        ExchangeRequestException thrown = assertThrows(ExchangeRequestException.class, () -> manager.getRequestForEdit(original.getId(), STUDENT_MAIL));
+
+        assertEquals(List.of(ExchangeRequestError.REQUEST_NOT_EDITABLE), thrown.getErrors());
+    }
+
+    @Test
+    void getRequestForEdit_requestOfAnotherStudent_throwsRequestNotAvailable() {
+        ExchangeRequest original = editableRequest(WAITING);
+
+        ExchangeRequestException thrown = assertThrows(ExchangeRequestException.class, () -> manager.getRequestForEdit(original.getId(), TEACHER_MAIL));
+
+        assertEquals(List.of(ExchangeRequestError.REQUEST_NOT_AVAILABLE), thrown.getErrors());
+    }
+
+    @Test
+    void getRequestForEdit_missingOrUnknownId_throwsRequestNotAvailable() {
+        for (String id : Arrays.asList(null, "", "   ", "inesistente")) {
+            ExchangeRequestException thrown = assertThrows(ExchangeRequestException.class, () -> manager.getRequestForEdit(id, STUDENT_MAIL));
+
+            assertEquals(List.of(ExchangeRequestError.REQUEST_NOT_AVAILABLE), thrown.getErrors());
+        }
+    }
+
+    @Test
+    void getRequestForEdit_unauthenticatedUser_throwsNotAuthenticated() {
+        ExchangeRequest original = editableRequest(WAITING);
+
+        for (String email : Arrays.asList(null, "sconosciuto@b.it")) {
+            AuthException thrown = assertThrows(AuthException.class, () -> manager.getRequestForEdit(original.getId(), email));
+
+            assertEquals(AuthError.NOT_AUTHENTICATED, thrown.getError());
+        }
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = ExchangeRequestStatus.class, names = {"WAITING", "INVALIDATED"})
+    void updateRequest_editableRequest_updatesOnlyAllowedFields(ExchangeRequestStatus status) throws Exception {
+
+        ExchangeRequest original = editableRequest(status);
+        Set<String> before = storedIds();
+
+        ExchangeRequest updated = manager.updateRequest(original.getId(), SLOT, LATER_DATE, List.of(new Tag("Fisica")), STUDENT_MAIL);
+
+        // Verifica che la modifica sia stata effettivamente confermata
+        DatabaseCore.getDB().rollback();
+
+        ExchangeRequest stored = requests.findRequestById(original.getId());
+
+        assertNotNull(stored);
+        assertSameRequestData(updated, stored);
+        assertEquals(before, storedIds());
+
+        // Campi che devono rimanere invariati
+        assertEquals(original.getId(), stored.getId());
+        assertEquals(original.getAdvertId(), stored.getAdvertId());
+        assertEquals(original.getStudentUsername(), stored.getStudentUsername());
+        assertEquals(original.getTeacherUsername(), stored.getTeacherUsername());
+        assertEquals(names(original.getOfferedSkills()), names(stored.getOfferedSkills()));
+        assertEquals(original.getInitialMessage(), stored.getInitialMessage());
+
+        // Campi modificati
+        assertEquals(SLOT, stored.getTimeSlot());
+        assertEquals(LATER_DATE, stored.getLessonDate());
+        assertEquals(List.of("Fisica"), names(stored.getInterestedSkills()));
+
+        // Stato finale
+        assertEquals(WAITING, stored.getStatus());
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = ExchangeRequestStatus.class, names = {"ACCEPTED", "REJECTED", "RETREATED", "CANCELLED"})
+    void updateRequest_nonEditableRequest_throwsRequestNotEditable(ExchangeRequestStatus status) {
+
+        ExchangeRequest original = editableRequest(status);
+
+        assertUpdateRejected(original, SLOT, LATER_DATE, List.of(new Tag("Fisica")), ExchangeRequestError.REQUEST_NOT_EDITABLE);
+    }
+
+    @Test
+    void updateRequest_requestOfAnotherStudent_throwsRequestNotAvailable() {
+        ExchangeRequest original = editableRequest(WAITING);
+        Set<String> before = storedIds();
+
+        ExchangeRequestException thrown = assertThrows(ExchangeRequestException.class, () -> manager.updateRequest(original.getId(), SLOT, LATER_DATE, List.of(new Tag("Fisica")), TEACHER_MAIL));
+
+        assertEquals(List.of(ExchangeRequestError.REQUEST_NOT_AVAILABLE), thrown.getErrors());
+
+        assertEquals(before, storedIds());
+        assertSameRequestData(original, requests.findRequestById(original.getId()));
+    }
+
+    @Test
+    void updateRequest_missingOrUnknownId_throwsRequestNotAvailable() {
+        Set<String> before = storedIds();
+
+        for (String id : Arrays.asList(null, "", "   ", "inesistente")) {
+            ExchangeRequestException thrown = assertThrows(ExchangeRequestException.class, () -> manager.updateRequest(id, SLOT, LATER_DATE, List.of(new Tag("Fisica")), STUDENT_MAIL));
+
+            assertEquals(List.of(ExchangeRequestError.REQUEST_NOT_AVAILABLE), thrown.getErrors());
+        }
+
+        assertEquals(before, storedIds());
+    }
+
+    @Test
+    void updateRequest_unauthenticatedUser_throwsNotAuthenticated() {
+        ExchangeRequest original = editableRequest(WAITING);
+        Set<String> before = storedIds();
+
+        for (String email : Arrays.asList(null, "sconosciuto@b.it")) {
+            AuthException thrown = assertThrows(AuthException.class, () -> manager.updateRequest(original.getId(), SLOT, LATER_DATE, List.of(new Tag("Fisica")), email));
+
+            assertEquals(AuthError.NOT_AUTHENTICATED, thrown.getError());
+        }
+
+        assertEquals(before, storedIds());
+        assertSameRequestData(original, requests.findRequestById(original.getId()));
+    }
+
+    @Test
+    void updateRequest_invalidFields_throwsAllValidationErrors() {
+        ExchangeRequest original = editableRequest(WAITING);
+
+        assertUpdateRejected(original, null, null, List.of(), ExchangeRequestError.TIME_SLOT_MISSING, ExchangeRequestError.INVALID_LESSON_DATE, ExchangeRequestError.INTEREST_SKILLS_MISSING);
+    }
+
+    @Test
+    void updateRequest_skillNotTaught_throwsInterestSkillNotAvailable() {
+        ExchangeRequest original = editableRequest(WAITING);
+
+        assertUpdateRejected(original, SLOT, LATER_DATE, List.of(new Tag("Chimica")), ExchangeRequestError.INTEREST_SKILL_NOT_AVAILABLE);
+    }
+
+    @Test
+    void updateRequest_lessonAlreadyStarted_throwsLessonAlreadyStarted() {
+        ExchangeRequest original = editableRequest(WAITING);
+
+        manager = managerAt(LocalDateTime.of(2026, 12, 14, 15, 0));
+
+        assertUpdateRejected(original, SLOT, LATER_DATE, List.of(new Tag("Fisica")), ExchangeRequestError.LESSON_ALREADY_STARTED);
+    }
+
+    @Test
+    void updateRequest_removedAdvert_throwsAdvertNotAvailable() throws Exception {
+        ExchangeRequest original = editableRequest(WAITING);
+
+        adverts.removeAdvert(advert());
+        DatabaseCore.commit();
+
+        assertSameRequestData(original, manager.getRequestForEdit(original.getId(), STUDENT_MAIL));
+
+        assertUpdateRejected(original, SLOT, LATER_DATE, List.of(new Tag("Fisica")), ExchangeRequestError.ADVERT_NOT_AVAILABLE);
+    }
+
+    @Test
+    void updateRequest_teacherAcceptedExchangeOverlapping_throwsDateOccupied() {
+        ExchangeRequest original = editableRequest(WAITING);
+
+        commit(existing(OTHER, TEACHER, OTHER_ADVERT_ID, ACCEPTED, SLOT, LATER_DATE));
+
+        assertUpdateRejected(original, SLOT, LATER_DATE, List.of(new Tag("Fisica")), ExchangeRequestError.DATE_OCCUPIED);
+    }
+
+    @Test
+    void updateRequest_teacherBusyAsStudent_throwsDateOccupied() {
+        ExchangeRequest original = editableRequest(WAITING);
+
+        commit(existing(TEACHER, OTHER, OTHER_ADVERT_ID, ACCEPTED, SLOT, LATER_DATE));
+
+        assertUpdateRejected(original, SLOT, LATER_DATE, List.of(new Tag("Fisica")), ExchangeRequestError.DATE_OCCUPIED);
+    }
+
+    @Test
+    void updateRequest_studentAcceptedExchangeOverlapping_savesRequest() throws Exception {
+        ExchangeRequest original = editableRequest(WAITING);
+
+        commit(existing(STUDENT, OTHER, OTHER_ADVERT_ID, ACCEPTED, SLOT, LATER_DATE));
+
+        ExchangeRequest updated = manager.updateRequest(original.getId(), SLOT, LATER_DATE, List.of(new Tag("Fisica")), STUDENT_MAIL);
+
+        assertEquals(WAITING, updated.getStatus());
+        assertEquals(LATER_DATE, updated.getLessonDate());
+
+        assertSameRequestData(updated, requests.findRequestById(original.getId()));
+    }
+
+    @Test
+    void updateRequest_duplicateOrNamelessSkills_storesCanonicalNamesOnce() throws Exception {
+
+        ExchangeRequest original = editableRequest(WAITING);
+
+        ExchangeRequest updated = manager.updateRequest(original.getId(), SLOT, LATER_DATE, Arrays.asList(null, new Tag("   "), new Tag(null), new Tag(" fisica "), new Tag("FISICA")), STUDENT_MAIL);
+
+        assertEquals(List.of("Fisica"), names(updated.getInterestedSkills()));
+
+        assertSameRequestData(updated, requests.findRequestById(original.getId()));
+    }
+
+    @Test
+    void updateRequest_statusChangedAfterRetrieval_throwsRequestNotEditable() throws Exception {
+
+        ExchangeRequest original = editableRequest(WAITING);
+
+        manager.getRequestForEdit(original.getId(), STUDENT_MAIL);
+
+        ExchangeRequest changed = requests.findRequestById(original.getId());
+        changed.setStatus(ACCEPTED);
+
+        requests.updateRequest(changed);
+        DatabaseCore.commit();
+
+        assertUpdateRejected(changed, SLOT, LATER_DATE, List.of(new Tag("Fisica")), ExchangeRequestError.REQUEST_NOT_EDITABLE);
+    }
+
+    @Test
+    void updateRequest_slotRemovedAfterRetrieval_throwsTimeSlotNotAvailable() throws Exception {
+
+        ExchangeRequest original = manager.createRequest(validRequest(), STUDENT_MAIL);
+
+        manager.getRequestForEdit(original.getId(), STUDENT_MAIL);
+
+        Advert modified = adverts.searchAdvertById(ADVERT_ID);
+
+        modified.setAvailability(List.of(new TimeSlot(Weekday.MONDAY, 10 * 60, 12 * 60)));
+
+        adverts.saveAdvert(modified);
+        DatabaseCore.commit();
+
+        assertUpdateRejected(original, SLOT, LATER_DATE, List.of(new Tag("Fisica")), ExchangeRequestError.TIME_SLOT_NOT_AVAILABLE);
+    }
+
+    @Test
+    void updateRequest_skillRemovedAfterRetrieval_throwsInterestSkillNotAvailable() throws Exception {
+
+        ExchangeRequest original = manager.createRequest(validRequest(), STUDENT_MAIL);
+
+        manager.getRequestForEdit(original.getId(), STUDENT_MAIL);
+
+        Advert modified = adverts.searchAdvertById(ADVERT_ID);
+
+        modified.setTaughtSkills(List.of(new Tag("Matematica")));
+
+        adverts.saveAdvert(modified);
+        DatabaseCore.commit();
+
+        assertUpdateRejected(original, SLOT, LATER_DATE, List.of(new Tag("Fisica")), ExchangeRequestError.INTEREST_SKILL_NOT_AVAILABLE);
     }
 }

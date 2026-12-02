@@ -53,13 +53,31 @@ public class ExchangeRequestValidator {
         if (normalized.getAdvertId() == null || normalized.getAdvertId().trim().isEmpty()) {
             errors.add(ExchangeRequestError.INVALID_REQUEST);
         }
-        errors.addAll(validateLesson(normalized.getTimeSlot(), normalized.getLessonDate()));
-        if (normalized.getInterestedSkills().isEmpty()) {
-            errors.add(ExchangeRequestError.INTEREST_SKILLS_MISSING);
-        }
+
+        errors.addAll(validateEditableFields(normalized.getTimeSlot(), normalized.getLessonDate(), normalized.getInterestedSkills()));
+
         if (normalized.getInitialMessage().isEmpty()) {
             errors.add(ExchangeRequestError.MESSAGE_MISSING);
         }
+
+        return errors;
+    }
+
+    /**
+     * Verifica la conformità dei campi modificabili di una richiesta di scambio.
+     * @param slot             la fascia oraria della lezione
+     * @param lessonDate       la data della lezione
+     * @param interestedSkills le competenze di interesse
+     * @return l'elenco ordinato degli errori riscontrati
+     */
+    public static List<ExchangeRequestError> validateEditableFields(TimeSlot slot, String lessonDate, List<Tag> interestedSkills) {
+
+        List<ExchangeRequestError> errors = validateLesson(slot, lessonDate);
+
+        if (namedTags(interestedSkills).isEmpty()) {
+            errors.add(ExchangeRequestError.INTEREST_SKILLS_MISSING);
+        }
+
         return errors;
     }
 
@@ -86,8 +104,8 @@ public class ExchangeRequestValidator {
     }
 
     /**
-     * Determina le <i>competenze di un utente comprese nella controprestazione di un annuncio</i>: <br> sono le <b>competenze
-     * offerte</b> della richiesta.
+     * Determina le <i>competenze di un utente comprese nella controprestazione di un annuncio</i>: <br> sono le
+     * <b>competenze offerte</b> della richiesta.
      * @param skills          le competenze del profilo dell'utente
      * @param requestedSkills i tag della controprestazione dell'annuncio
      * @return le competenze offerte, senza duplicati e con i nomi usati nel profilo; <br> vuoto se non ce ne sono
@@ -99,17 +117,17 @@ public class ExchangeRequestValidator {
             return offered;
         }
         for (Tag skill : skills) {
-            if (skill != null && skill.getName() != null && !skill.getName().trim().isEmpty() &&
-                TagValidator.findEquivalent(requestedSkills, skill.getName()) != null &&
-                TagValidator.findEquivalent(offered, skill.getName()) == null) {
-                    offered.add(new Tag(skill.getName()));
+            if (skill != null && skill.getName() != null && !skill.getName()
+                    .trim()
+                    .isEmpty() && TagValidator.findEquivalent(requestedSkills, skill.getName()) != null && TagValidator.findEquivalent(offered, skill.getName()) == null) {
+                offered.add(new Tag(skill.getName()));
             }
         }
         return offered;
     }
 
     /** Copia le competenze con un nome, scartando quelle nulle o con nome vuoto. */
-    private static List<Tag> namedTags(List<Tag> tags) {
+    public static List<Tag> namedTags(List<Tag> tags) {
         List<Tag> named = new ArrayList<>();
         if (tags == null) {
             return named;

@@ -5,6 +5,7 @@ import it.unibo.adv.TimeSlot;
 import it.unibo.adv.Weekday;
 import it.unibo.profile.AuthError;
 import it.unibo.profile.AuthException;
+import it.unibo.skill.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import org.junit.jupiter.api.BeforeEach;
@@ -48,6 +49,7 @@ class ExchangeRequestServiceImplTest {
         service = new ExchangeRequestServiceImpl(manager);
         injectRequest(service, request);
     }
+
     @Test
     void sendRequest_authenticatedUser_returnsRequestCreatedByManager() throws Exception {
         loginUser();
@@ -59,6 +61,7 @@ class ExchangeRequestServiceImplTest {
         assertSame(created, service.sendRequest(form));
         verify(manager).createRequest(form, MAIL);
     }
+
     @Test
     void sendRequest_requesterInRequestDiffersFromSession_usesSessionEmail() throws Exception {
         loginUser();
@@ -70,6 +73,7 @@ class ExchangeRequestServiceImplTest {
         verifyNoMoreInteractions(manager);
         assertEquals("altroUtente", form.getStudentUsername());
     }
+
     @Test
     void sendRequest_managerRejectsRequest_propagatesSameException() throws ExchangeRequestException, AuthException {
         loginUser();
@@ -80,6 +84,7 @@ class ExchangeRequestServiceImplTest {
         ExchangeRequestException thrown = assertThrows(ExchangeRequestException.class, () -> service.sendRequest(form));
         assertSame(expected, thrown);
     }
+
     @Test
     void findOverlaps_authenticatedUser_returnsOverlapsOfManager() throws Exception {
         loginUser();
@@ -90,6 +95,7 @@ class ExchangeRequestServiceImplTest {
         assertEquals(List.of(overlapping), service.findOverlaps(SLOT, LESSON_DATE));
         verify(manager).findOverlaps(MAIL, SLOT, LESSON_DATE);
     }
+
     @Test
     void findOverlaps_managerRejectsLesson_propagatesSameException() throws ExchangeRequestException, AuthException {
         loginUser();
@@ -99,6 +105,7 @@ class ExchangeRequestServiceImplTest {
         ExchangeRequestException thrown = assertThrows(ExchangeRequestException.class, () -> service.findOverlaps(SLOT, LESSON_DATE));
         assertSame(expected, thrown);
     }
+
     @Test
     void findOccupiedDates_authenticatedUser_returnsDatesOfManager() throws Exception {
         loginUser();
@@ -107,6 +114,7 @@ class ExchangeRequestServiceImplTest {
         assertEquals(List.of(LESSON_DATE), service.findOccupiedDates("advert-1", SLOT, LESSON_DATE, "2026-12-20"));
         verify(manager).findOccupiedDates(MAIL, "advert-1", SLOT, LESSON_DATE, "2026-12-20");
     }
+
     @Test
     void findOccupiedDates_managerRejectsQuery_propagatesSameException() throws ExchangeRequestException, AuthException {
         loginUser();
@@ -116,6 +124,7 @@ class ExchangeRequestServiceImplTest {
         ExchangeRequestException thrown = assertThrows(ExchangeRequestException.class, () -> service.findOccupiedDates("advert-1", SLOT, LESSON_DATE, "2026-12-20"));
         assertSame(expected, thrown);
     }
+
     @Test
     void findBlockingRequest_authenticatedUser_returnsRequestOfManager() throws Exception {
         loginUser();
@@ -126,6 +135,7 @@ class ExchangeRequestServiceImplTest {
         assertSame(blocking, service.findBlockingRequest("advert-1"));
         verify(manager).findBlockingRequest(MAIL, "advert-1");
     }
+
     @Test
     void findBlockingRequest_managerFindsNothing_returnsNull() throws Exception {
         loginUser();
@@ -133,6 +143,7 @@ class ExchangeRequestServiceImplTest {
 
         assertNull(service.findBlockingRequest("advert-1"));
     }
+
     @Test
     void findBlockingRequest_managerRejectsUser_propagatesSameException() throws AuthException {
         loginUser();
@@ -141,5 +152,88 @@ class ExchangeRequestServiceImplTest {
 
         AuthException thrown = assertThrows(AuthException.class, () -> service.findBlockingRequest("advert-1"));
         assertSame(expected, thrown);
+    }
+
+    @Test
+    void getRequestForEdit_authenticatedUser_returnsRequestOfManager() throws Exception {
+        loginUser();
+
+        ExchangeRequest editable = new ExchangeRequest();
+        editable.setId("req-1");
+
+        when(manager.getRequestForEdit("req-1", MAIL)).thenReturn(editable);
+
+        assertSame(editable, service.getRequestForEdit("req-1"));
+        verify(manager).getRequestForEdit("req-1", MAIL);
+    }
+
+    @Test
+    void getRequestForEdit_managerRejectsRequest_propagatesSameException() throws Exception {
+        loginUser();
+
+        ExchangeRequestException expected = new ExchangeRequestException(ExchangeRequestError.REQUEST_NOT_EDITABLE);
+
+        when(manager.getRequestForEdit("req-1", MAIL)).thenThrow(expected);
+
+        ExchangeRequestException thrown = assertThrows(ExchangeRequestException.class, () -> service.getRequestForEdit("req-1"));
+
+        assertSame(expected, thrown);
+    }
+
+    @Test
+    void getRequestForEdit_unauthenticatedUser_propagatesAuthException() throws Exception {
+        when(request.getSession(false)).thenReturn(null);
+
+        AuthException expected = new AuthException(AuthError.NOT_AUTHENTICATED);
+
+        when(manager.getRequestForEdit("req-1", null)).thenThrow(expected);
+
+        assertSame(expected, assertThrows(AuthException.class, () -> service.getRequestForEdit("req-1")));
+
+        verify(manager).getRequestForEdit("req-1", null);
+    }
+
+    @Test
+    void updateRequest_authenticatedUser_returnsRequestUpdatedByManager() throws Exception {
+        loginUser();
+
+        List<Tag> interests = List.of(new Tag("Matematica"));
+        ExchangeRequest updated = new ExchangeRequest();
+        updated.setId("req-1");
+
+        when(manager.updateRequest("req-1", SLOT, LESSON_DATE, interests, MAIL)).thenReturn(updated);
+
+        assertSame(updated, service.updateRequest("req-1", SLOT, LESSON_DATE, interests));
+
+        verify(manager).updateRequest("req-1", SLOT, LESSON_DATE, interests, MAIL);
+    }
+
+    @Test
+    void updateRequest_managerRejectsRequest_propagatesSameException() throws Exception {
+        loginUser();
+
+        List<Tag> interests = List.of(new Tag("Matematica"));
+
+        ExchangeRequestException expected = new ExchangeRequestException(ExchangeRequestError.DATE_OCCUPIED);
+
+        when(manager.updateRequest("req-1", SLOT, LESSON_DATE, interests, MAIL)).thenThrow(expected);
+
+        ExchangeRequestException thrown = assertThrows(ExchangeRequestException.class, () -> service.updateRequest("req-1", SLOT, LESSON_DATE, interests));
+
+        assertSame(expected, thrown);
+    }
+
+    @Test
+    void updateRequest_unauthenticatedUser_propagatesAuthException() throws Exception {
+        when(request.getSession(false)).thenReturn(null);
+
+        List<Tag> interests = List.of(new Tag("Matematica"));
+        AuthException expected = new AuthException(AuthError.NOT_AUTHENTICATED);
+
+        when(manager.updateRequest("req-1", SLOT, LESSON_DATE, interests, null)).thenThrow(expected);
+
+        assertSame(expected, assertThrows(AuthException.class, () -> service.updateRequest("req-1", SLOT, LESSON_DATE, interests)));
+
+        verify(manager).updateRequest("req-1", SLOT, LESSON_DATE, interests, null);
     }
 }
