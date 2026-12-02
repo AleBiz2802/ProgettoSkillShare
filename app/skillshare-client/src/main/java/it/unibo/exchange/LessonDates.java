@@ -21,6 +21,23 @@ final class LessonDates {
     }
 
     /**
+     * Converte una data ISO in una Date.
+     * @return la data oppure null se non valida
+     */
+    static Date fromIso(String date) {
+        if (date == null) {
+            return null;
+        }
+
+        try {
+            Date parsed = ISO.parseStrict(date);
+            return date.equals(toIso(parsed)) ? parsed : null;
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
+
+    /**
      * Formatta una lezione come testo per l'utente, ad esempio {@code lunedì 7 dicembre 2026, 15:00–18:00}.
      * @param lesson la lezione da formattare
      * @return data e orario della lezione

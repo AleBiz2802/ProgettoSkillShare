@@ -1,0 +1,155 @@
+/* Pagina di compilazione della recensione */
+
+.review-page {
+    max-width: 700px;
+    margin: 40px auto;
+    padding: 24px;
+    box-sizing: border-box;
+}
+
+.review-page h1 {
+    margin: 0 0 32px;
+}
+
+.review-subtitle {
+    color: var(--color-text-muted);
+    font-weight: 600;
+    margin-bottom: 12px;
+}
+
+/* Modulo della recensione */
+
+.review-form {
+    margin-top: 32px;
+    padding: 24px;
+    background: var(--color-surface);
+    border: 1px solid var(--color-grid);
+    border-radius: 10px;
+    box-shadow: 0 2px 6px var(--color-shadow-soft);
+}
+
+/* Selezione della valutazione */
+
+.review-rating-panel {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 12px 0;
+}
+
+.review-rating-button {
+    width: 42px;
+    height: 42px;
+    padding: 0;
+    border: 1px solid var(--color-grid);
+    border-radius: 8px;
+    background: var(--color-surface);
+    color: var(--color-dark-green);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.15s,
+                border-color 0.15s,
+                color 0.15s;
+}
+
+.review-rating-button:hover:not(:disabled) {
+    background: var(--color-light-green);
+    border-color: var(--color-primary-green);
+}
+
+.review-rating-button.review-rating-selected {
+    background: var(--color-primary-green);
+    border-color: var(--color-primary-green);
+    color: var(--color-on-primary);
+}
+
+.review-rating-button.review-rating-selected:hover:not(:disabled) {
+    background: var(--color-primary-green);
+}
+
+.review-rating-button:focus-visible {
+    outline: 2px solid var(--color-primary-green);
+    outline-offset: 2px;
+}
+
+.review-rating-button:disabled {
+    cursor: default;
+    opacity: 0.65;
+}
+
+.review-rating-label {
+    color: var(--color-text-muted);
+    font-size: 13px;
+    margin-top: 8px;
+}
+
+/* Commento */
+
+.review-comment {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 120px;
+    padding: 12px;
+    border-radius: 8px;
+    font: inherit;
+    resize: vertical;
+}
+
+.form-field-invalid .review-comment {
+    border-color: var(--color-alert);
+}
+
+.review-character-counter {
+    text-align: right;
+    color: var(--color-text-muted);
+    font-size: 12px;
+    margin-top: 6px;
+}
+
+/* Informazioni sull'anonimato */
+
+.review-anonymous {
+    background: var(--color-grid-light);
+    color: var(--color-text-muted);
+    padding: 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    margin-bottom: 20px;
+}
+
+/* Invio della recensione */
+
+.review-submit-button {
+    width: 100%;
+    margin-bottom: 12px;
+}
+
+/* Conferma di pubblicazione */
+
+.review-success {
+    padding: 12px;
+    margin-top: 12px;
+    border: 1px solid var(--color-primary-green);
+    border-radius: 8px;
+    background: var(--color-light-green);
+    color: var(--color-dark-green);
+}
+
+/* Adattamento agli schermi piccoli */
+
+@media (max-width: 480px) {
+    .review-page {
+        margin: 16px auto;
+        padding: 12px;
+    }
+
+    .review-form {
+        padding: 16px;
+    }
+
+    .review-rating-button {
+        width: 36px;
+        height: 36px;
+    }
+}
