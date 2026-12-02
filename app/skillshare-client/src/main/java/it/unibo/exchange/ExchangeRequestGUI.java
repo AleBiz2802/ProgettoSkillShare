@@ -6,6 +6,7 @@ import com.google.gwt.user.client.ui.*;
 import it.unibo.App;
 import it.unibo.AppCallback;
 import it.unibo.HasChanges;
+import it.unibo.chat.ChatGUI;
 import it.unibo.routing.Page;
 import it.unibo.routing.Route;
 import it.unibo.adv.AdvService;
@@ -32,7 +33,7 @@ import java.util.List;
  * aggiornati dell'annuncio e verifica con {@link ExchangeRequestAction#check} se l'utente può inviare la richiesta. Con
  * una richiesta già aperta o rifiutata, o senza competenze compatibili, mostra il motivo al posto del modulo; vale
  * anche tornando indietro dopo un invio.
- * <br> Aprire la chat con l'insegnante dopo l'invio non è previsto: la chat non c'è ancora.
+ * <br> Dopo l'invio, «Apri chat» porta alla chat con l'insegnante, nella scheda <i>Imparo</i> sull'annuncio.
  */
 public class ExchangeRequestGUI implements Page, HasChanges {
     private static final String SEND_TEXT = "Invia richiesta";
@@ -273,7 +274,7 @@ public class ExchangeRequestGUI implements Page, HasChanges {
     }
 
     /** Sostituisce il modulo con l'esito dell'invio. */
-    private void showSent(ExchangeRequest sent) { // TODO Seguirà la chat con l'insegnante
+    private void showSent(ExchangeRequest sent) {
         App.unregisterForm();
         form = null;
         page.clear();
@@ -287,7 +288,9 @@ public class ExchangeRequestGUI implements Page, HasChanges {
         summary.add(new Label("Annuncio: " + advert.getTitle() + ", di " + advert.getAuthor()));
         summary.add(new Label("Lezione richiesta: " + LessonDates.toText(sent.getLesson())));
         summary.add(new Label("Stato: in attesa della risposta dell'insegnante"));
-        page.add(new SuccessBox(summary));
+        SuccessBox success = new SuccessBox(summary);
+        success.addAction("Apri chat", () -> App.navigate(Route.CHAT, ChatGUI.parameter(advert.getAuthor(), advert.getId())));
+        page.add(success);
 
         FlowPanel actions = new FlowPanel();
         actions.setStyleName("form-actions");

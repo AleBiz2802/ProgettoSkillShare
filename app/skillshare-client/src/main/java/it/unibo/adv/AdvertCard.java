@@ -78,7 +78,7 @@ public class AdvertCard extends Composite {
     }
 
     /** Aggiunge un widget sotto le competenze. */
-    void add(Widget widget) {
+    public void add(Widget widget) {
         card.add(widget);
     }
 }

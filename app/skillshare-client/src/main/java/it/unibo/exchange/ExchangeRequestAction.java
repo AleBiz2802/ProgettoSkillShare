@@ -8,6 +8,7 @@ import com.google.gwt.user.client.ui.FlowPanel;
 import com.google.gwt.user.client.ui.Label;
 import it.unibo.App;
 import it.unibo.AppCallback;
+import it.unibo.chat.ChatGUI;
 import it.unibo.routing.Route;
 import it.unibo.adv.Advert;
 import it.unibo.notice.WarningBox;
@@ -23,7 +24,8 @@ import java.util.function.Consumer;
  * verificato che l'utente può inviare una richiesta.
  * </p>
  * <p>
- * Se non può, al suo posto un riquadro spiega il motivo e mostra lo stato della richiesta che glielo impedisce
+ * Se non può, al suo posto un riquadro spiega il motivo e mostra lo stato della richiesta che glielo impedisce; se la
+ * richiesta è aperta, l'azione «Apri chat» porta alla chat con l'insegnante, sull'annuncio.
  * </p>
  * <p> Se nessuna competenza è compatibile propone di modificare il profilo, con il focus sul campo dei tag. </p>
  * @implNote La verifica è informativa: all'invio il server ripete i controlli.
@@ -100,7 +102,6 @@ public class ExchangeRequestAction extends Composite {
      * @param blockingRequest la richiesta che lo causa, oppure null
      */
     private static WarningBox createNotice(ExchangeRequestError error, ExchangeRequest blockingRequest) {
-
         FlowPanel text = new FlowPanel();
         text.add(new Label(error.getMessage()));
 
@@ -108,14 +109,15 @@ public class ExchangeRequestAction extends Composite {
             text.add(new Label("Stato della richiesta: " + blockingRequest.getStatus().getLabel()));
 
             Lesson lesson = blockingRequest.getLesson();
-
             if (lesson != null) {
                 text.add(new Label("Lezione richiesta: " + LessonDates.toText(lesson)));
             }
         }
-
         WarningBox warning = new WarningBox(text);
-
+        if (error == ExchangeRequestError.OPEN_REQUEST_EXISTS) {
+            warning.addAction("Apri chat", () -> App.navigate(Route.CHAT,
+                    ChatGUI.parameter(blockingRequest.getTeacherUsername(), blockingRequest.getAdvertId())));
+        }
         if (error == ExchangeRequestError.NO_COMPATIBLE_SKILLS) {
             warning.addAction("Modifica il profilo", () -> App.navigate(Route.MODIFY_PROFILE, ModifyProfileGUI.FOCUS_TAGS));
         }
