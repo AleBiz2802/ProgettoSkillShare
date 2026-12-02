@@ -24,5 +24,10 @@ public enum ExchangeRequestStatus {
     public String getLabel() {
         return label;
     }
+
+    /**
+     * @return true se lo stato consente la modifica della richiesta
+     */
+    public boolean isEditable() { return this == WAITING || this == INVALIDATED; }
 }
 // Una richiesta è APERTA se è in attesa, invalidata o accettata con lo scambio non ancora concluso.

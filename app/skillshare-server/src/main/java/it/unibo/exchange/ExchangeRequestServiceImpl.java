@@ -7,13 +7,15 @@ import it.unibo.database.DatabaseTransactionRunner;
 import it.unibo.profile.AuthException;
 import it.unibo.profile.UserRepository;
 import it.unibo.profile.UserSession;
+import it.unibo.skill.Tag;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Implementazione server del servizio di invio delle richieste di scambio.
- * <p> Riceve le chiamate RPC dal client e delega la logica applicativa all'{@link ExchangeRequestManager} </p>
+ * Implementazione server del servizio di gestione delle richieste di scambio.
+ * <p>Riceve le chiamate RPC dal client e delega la logica applicativa
+ * all'{@link ExchangeRequestManager}.</p>
  */
 public class ExchangeRequestServiceImpl extends RemoteServiceServlet implements ExchangeRequestService {
     private final ExchangeRequestManager manager;
@@ -41,6 +43,26 @@ public class ExchangeRequestServiceImpl extends RemoteServiceServlet implements 
     @Override
     public ExchangeRequest sendRequest(ExchangeRequest request) throws AuthException, ExchangeRequestException {
         return manager.createRequest(request, UserSession.getEmail(getThreadLocalRequest()));
+    }
+
+    /**
+     * {@inheritDoc}
+     * @implNote legge l'email dell'utente dalla sessione e delega il recupero della richiesta al manager.
+     */
+    @Override
+    public ExchangeRequest getRequestForEdit(String requestId) throws AuthException, ExchangeRequestException {
+
+        return manager.getRequestForEdit(requestId, UserSession.getEmail(getThreadLocalRequest()));
+    }
+
+    /**
+     * {@inheritDoc}
+     * @implNote legge l'email dell'utente dalla sessione e delega la modifica della richiesta al manager.
+     */
+    @Override
+    public ExchangeRequest updateRequest(String requestId, TimeSlot slot, String lessonDate, List<Tag> interestedSkills) throws AuthException, ExchangeRequestException {
+
+        return manager.updateRequest(requestId, slot, lessonDate, interestedSkills, UserSession.getEmail(getThreadLocalRequest()));
     }
 
     /**

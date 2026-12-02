@@ -6,10 +6,9 @@ import com.google.gwt.user.client.rpc.RemoteService;
 import com.google.gwt.user.client.rpc.RemoteServiceRelativePath;
 import it.unibo.adv.TimeSlot;
 import it.unibo.profile.AuthException;
+import it.unibo.skill.Tag;
 
-import java.util.List;
-
-/** Servizio RPC per l'invio delle richieste di scambio. */
+/** Servizio RPC per la gestione delle richieste di scambio. */
 @RemoteServiceRelativePath("exchange")
 public interface ExchangeRequestService extends RemoteService {
 
@@ -21,6 +20,27 @@ public interface ExchangeRequestService extends RemoteService {
      * @return richiesta completa dei dati assegnati dal server
      */
     ExchangeRequest sendRequest(ExchangeRequest request) throws AuthException, ExchangeRequestException;
+
+    /**
+     * Recupera una richiesta modificabile dello studente autenticato.
+     * @param requestId identificativo della richiesta
+     * @return la richiesta da modificare
+     * @throws AuthException            se l'utente non è autenticato
+     * @throws ExchangeRequestException se la richiesta non è disponibile o non è modificabile
+     */
+    ExchangeRequest getRequestForEdit(String requestId) throws AuthException, ExchangeRequestException;
+
+    /**
+     * Modifica una richiesta dello studente autenticato. Dopo una modifica valida, lo stato della richiesta è WAITING.
+     * @param requestId        identificativo della richiesta
+     * @param slot             nuova fascia oraria
+     * @param lessonDate       nuova data della lezione, nel formato ISO YYYY-MM-DD
+     * @param interestedSkills nuove competenze di interesse
+     * @return la richiesta aggiornata
+     * @throws AuthException            se l'utente non è autenticato
+     * @throws ExchangeRequestException se la richiesta non è modificabile o i nuovi dati non sono validi
+     */
+    ExchangeRequest updateRequest(String requestId, TimeSlot slot, String lessonDate, List<Tag> interestedSkills) throws AuthException, ExchangeRequestException;
 
     /**
      * Restituisce gli scambi accettati dell'utente autenticato che si sovrappongono a una lezione.
@@ -63,7 +83,8 @@ public interface ExchangeRequestService extends RemoteService {
      * {@link ExchangeRequestError#OPEN_REQUEST_EXISTS}, che {@link ExchangeRequestError#blockedBy(ExchangeRequest)}
      * ricava dalla richiesta. </p>
      * @param advertId identificativo dell'annuncio
-     * @return la richiesta rifiutata o aperta dell'utente per l'annuncio, con il suo stato; <br> {@code null} se non esistono ancora richieste
+     * @return la richiesta rifiutata o aperta dell'utente per l'annuncio, con il suo stato; <br> {@code null} se non
+     * esistono ancora richieste
      * @throws AuthException se l'utente non è autenticato
      * @implSpec Non verifica le competenze dell'utente, che si confrontano con
      * {@link ExchangeRequestValidator#compatibleSkills}: il server ripete tutte le verifiche all'invio.
