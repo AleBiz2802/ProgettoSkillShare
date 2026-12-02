@@ -1,20 +1,19 @@
 package it.unibo.exchange;
 
+import com.google.gwt.user.client.rpc.GwtTransient;
 import it.unibo.adv.TimeSlot;
 import it.unibo.skill.Tag;
 
-import com.google.gwt.user.client.rpc.GwtTransient;
-
-import java.util.Collections;
 import java.io.Serializable;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Date;
 import java.util.List;
 
 /**
  * Rappresenta una richiesta di scambio relativa a un annuncio.
  */
 public class ExchangeRequest implements Serializable {
-
     private static final long serialVersionUID = 6485845900297971090L;
     private String id;
     private String advertId;
@@ -23,15 +22,15 @@ public class ExchangeRequest implements Serializable {
     /** Insegnante: l'autore dell'annuncio, che insegna. */
     private String teacherUsername;
     private TimeSlot timeSlot;
-    /**
-     * Data della lezione nel formato ISO YYYY-MM-DD.
-     * Esempio: 2026-12-07.
-     */
+    /** Data della lezione nel formato ISO YYYY-MM-DD. Esempio: 2026-12-07. */
     private String lessonDate;
     private List<Tag> interestedSkills = new ArrayList<>();
     private List<Tag> offeredSkills = new ArrayList<>();
     private String initialMessage;
     private ExchangeRequestStatus status;
+    /** Istante di invio della richiesta. {@code null} nelle richieste salvate prima della sua introduzione. */
+    private Date sentAt;
+    private Date updatedAt;
 
     /** Storico delle modifiche confermate dallo studente. */
     @GwtTransient
@@ -127,8 +126,34 @@ public class ExchangeRequest implements Serializable {
         return status;
     }
 
-    public void setStatus(ExchangeRequestStatus status) {
+    /**
+     * Cambia lo stato della richiesta e ne registra l'istante in {@code updatedAt}: è l'unico modo di cambiarlo.
+     * <p> Se la richiesta ha già lo stato indicato non registra nulla.</p>
+     * @param status il nuovo stato
+     * @param at     l'istante del cambio di stato
+     */
+    public void changeStatus(ExchangeRequestStatus status, Date at) {
+        if (this.status == status) {
+            return;
+        }
         this.status = status;
+        this.updatedAt = at;
+    }
+
+    public Date getSentAt() {
+        return sentAt;
+    }
+
+    public void setSentAt(Date sentAt) {
+        this.sentAt = sentAt;
+    }
+
+    public Date getUpdatedAt() {
+        return updatedAt;
+    }
+
+    public void setUpdatedAt(Date updatedAt) {
+        this.updatedAt = updatedAt;
     }
 
     /**

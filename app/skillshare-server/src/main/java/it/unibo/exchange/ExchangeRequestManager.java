@@ -16,10 +16,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeParseException;
 import java.time.temporal.ChronoUnit;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Objects;
-import java.util.UUID;
+import java.util.*;
 import java.util.stream.Collectors;
 
 /**
@@ -95,6 +92,25 @@ public class ExchangeRequestManager {
     }
 
     /**
+     * Una richiesta è <i>OPEN</i> se lo scambio non è ancora concluso e si trova in uno stato modificabile
+     * ({@link ExchangeRequestStatus#isEditable()}) oppure è {@link ExchangeRequestStatus#ACCEPTED}.
+     * @param request la richiesta da verificare
+     * @param now     l'istante rispetto a cui stabilire se la lezione è conclusa
+     * @return {@code true} se la richiesta è aperta
+     */
+    public static boolean isOpen(ExchangeRequest request, LocalDateTime now) {
+        ExchangeRequestStatus status = request.getStatus();
+        if (status != null && status.isEditable()) {
+            return true;
+        }
+        if (status != ExchangeRequestStatus.ACCEPTED) {
+            return false;
+        }
+        Lesson lesson = request.getLesson();
+        return lesson == null || !lesson.hasEnded(now.toLocalDate().toString(), minuteOfDay(now));
+    }
+
+    /**
      * Crea e salva una richiesta di scambio per l'annuncio indicato.
      * @param request dati compilati dall'utente; identificativo, <i>studente</i>, <i>insegnante</i>, competenze offerte
      *                e stato sono ignorati
@@ -109,11 +125,12 @@ public class ExchangeRequestManager {
      *                                  {@link ExchangeRequestError#ADVERT_NOT_AVAILABLE} (annuncio inesistente o
      *                                  dell'utente stesso), {@link ExchangeRequestError#TIME_SLOT_NOT_AVAILABLE},
      *                                  {@link ExchangeRequestError#INTEREST_SKILL_NOT_AVAILABLE},
-     *                                  {@link ExchangeRequestError#NO_COMPATIBLE_SKILLS},
      *                                  {@link ExchangeRequestError#LESSON_ALREADY_STARTED},
+     *                                  {@link ExchangeRequestError#DATE_OCCUPIED},
+     *                                  {@link ExchangeRequestError#NO_COMPATIBLE_SKILLS},
      *                                  {@link ExchangeRequestError#REQUEST_REJECTED} o
      *                                  {@link ExchangeRequestError#OPEN_REQUEST_EXISTS} (richieste già presenti
-     *                                  dell'utente per l'annuncio), {@link ExchangeRequestError#DATE_OCCUPIED}
+     *                                  dell'utente per l'annuncio)
      * @implNote Lettura dei dati, validazione e salvataggio avvengono nella stessa <b>transazione</b>: con la richiesta
      * rifiutata non viene modificato nulla. <br> Le sovrapposizioni con gli impegni dello studente non impediscono
      * l'invio: si rilevano con {@link #findOverlaps(String, TimeSlot, String)}.
@@ -124,12 +141,9 @@ public class ExchangeRequestManager {
             ExchangeRequest form = validateAndNormalize(request);
             Lesson lesson = Objects.requireNonNull(form.getLesson(), "Data già validata da ExchangeRequestValidator");
             Advert advert = requireAdvertOfAnotherUser(form.getAdvertId(), student);
-            requireAvailableSlot(advert, lesson.getSlot());
-            List<Tag> interests = requireTaughtInterests(advert, form.getInterestedSkills());
+            List<Tag> interests = requireBookableLesson(advert, lesson, form.getInterestedSkills());
             List<Tag> offered = requireCompatibleSkills(advert, student);
-            requireNotStarted(lesson);
             requireNoBlockingRequest(advert.getId(), student.getUsername());
-            requireTeacherAvailable(advert.getAuthor(), lesson);
 
             ExchangeRequest created = new ExchangeRequest();
             created.setId(UUID.randomUUID().toString());
@@ -141,7 +155,10 @@ public class ExchangeRequestManager {
             created.setInterestedSkills(interests);
             created.setOfferedSkills(offered);
             created.setInitialMessage(form.getInitialMessage());
-            created.setStatus(ExchangeRequestStatus.WAITING);
+
+            long sentAt = clock.millis();
+            created.setSentAt(new Date(sentAt));
+            created.changeStatus(ExchangeRequestStatus.WAITING, new Date(sentAt));
             requests.saveRequest(created);
             return created;
         });
@@ -184,63 +201,56 @@ public class ExchangeRequestManager {
     }
 
     /**
-     * Modifica una richiesta di scambio dello studente autenticato. Soltanto fascia oraria, data e competenze di
-     * interesse possono essere modificate. Dopo una modifica valida, la richiesta torna nello stato WAITING.
-     * @param requestId        identificativo della richiesta
-     * @param slot             nuova fascia oraria
-     * @param lessonDate       nuova data della lezione
-     * @param interestedSkills nuove competenze di interesse
-     * @param email            email dello studente
+     * Modifica una richiesta di scambio dello studente autenticato. Della richiesta indicata si usano soltanto fascia
+     * oraria, data e competenze di interesse: gli altri campi sono ignorati. Dopo una modifica valida, la richiesta
+     * torna nello stato WAITING.
+     * @param requestId identificativo della richiesta da modificare
+     * @param request   la richiesta con i nuovi valori
+     * @param email     email dello studente
      * @return la richiesta aggiornata
      * @throws AuthException            se lo studente non è autenticato
-     * @throws ExchangeRequestException se la richiesta non è modificabile o i nuovi dati non sono validi
+     * @throws ExchangeRequestException con {@link ExchangeRequestError#REQUEST_NOT_AVAILABLE} o
+     *                                  {@link ExchangeRequestError#REQUEST_NOT_EDITABLE} se la richiesta da modificare
+     *                                  non è dello studente o non è modificabile, oppure con
+     *                                  {@link ExchangeRequestError#INVALID_REQUEST} se {@code request} è {@code null};
+     *                                  <br> altrimenti con gli errori di
+     *                                  {@link ExchangeRequestValidator#validate(ExchangeRequest)} o con il primo errore
+     *                                  riscontrato, nell'ordine di {@link #createRequest(ExchangeRequest, String)} per
+     *                                  la lezione
+     * @implNote Aggiorna la richiesta letta, senza crearne una nuova: i campi non modificabili, compresi {@code sentAt}
+     * e lo storico, restano quelli salvati. <br> Riporta lo stato a WAITING con {@link ExchangeRequest#changeStatus}, che aggiorna
+     * {@code updatedAt} solo se lo stato cambia, e aggiunge la modifica allo storico. Lettura, validazione e salvataggio avvengono nella stessa <b>transazione</b>.
      */
-    public ExchangeRequest updateRequest(String requestId, TimeSlot slot, String lessonDate, List<Tag> interestedSkills, String email) throws AuthException, ExchangeRequestException {
-
+    public ExchangeRequest updateRequest(String requestId, ExchangeRequest request, String email) throws AuthException, ExchangeRequestException {
         return transactions.<ExchangeRequest,AuthException,ExchangeRequestException>call(() -> {
             User student = users.requireProfile(email);
-            ExchangeRequest original = requireEditableRequest(requestId, student);
-
-            List<ExchangeRequestError> errors = ExchangeRequestValidator.validateEditableFields(slot, lessonDate, interestedSkills);
-
-            if (!errors.isEmpty()) {
-                throw new ExchangeRequestException(errors);
+            ExchangeRequest stored = requireEditableRequest(requestId, student);
+            if (request == null) {
+                throw new ExchangeRequestException(ExchangeRequestError.INVALID_REQUEST);
             }
+            ExchangeRequestSnapshot previous = new ExchangeRequestSnapshot(stored);
+            stored.setTimeSlot(request.getTimeSlot());
+            stored.setLessonDate(request.getLessonDate());
+            stored.setInterestedSkills(request.getInterestedSkills());
 
-            Lesson lesson = Objects.requireNonNull(Lesson.parse(slot, lessonDate), "Data già validata da ExchangeRequestValidator");
+            ExchangeRequest form = validateAndNormalize(stored);
+            Lesson lesson = Objects.requireNonNull(form.getLesson(), "Data già validata da ExchangeRequestValidator");
+            Advert advert = requireAdvertOfAnotherUser(form.getAdvertId(), student);
+            List<Tag> interests = requireBookableLesson(advert, lesson, form.getInterestedSkills());
 
-            Advert advert = requireAdvertOfAnotherUser(original.getAdvertId(), student);
+            stored.setTimeSlot(lesson.getSlot());
+            stored.setLessonDate(lesson.getDate());
+            stored.setInterestedSkills(interests);
 
-            requireAvailableSlot(advert, lesson.getSlot());
+            long modifiedAt = clock.millis();
+            stored.changeStatus(ExchangeRequestStatus.WAITING, new Date(modifiedAt));
 
-            List<Tag> interests = requireTaughtInterests(advert, ExchangeRequestValidator.namedTags(interestedSkills));
+            List<ExchangeRequestModification> history = new ArrayList<>(stored.getHistory());
+            history.add(new ExchangeRequestModification(modifiedAt, previous, new ExchangeRequestSnapshot(stored)));
+            stored.setHistory(history);
 
-            requireNotStarted(lesson);
-            requireTeacherAvailable(original.getTeacherUsername(), lesson);
-
-            ExchangeRequest updated = new ExchangeRequest();
-
-            updated.setId(original.getId());
-            updated.setAdvertId(original.getAdvertId());
-            updated.setStudentUsername(original.getStudentUsername());
-            updated.setTeacherUsername(original.getTeacherUsername());
-            updated.setOfferedSkills(original.getOfferedSkills());
-            updated.setInitialMessage(original.getInitialMessage());
-
-            updated.setTimeSlot(lesson.getSlot());
-            updated.setLessonDate(lesson.getDate());
-            updated.setInterestedSkills(interests);
-            updated.setStatus(ExchangeRequestStatus.WAITING);
-
-            List<ExchangeRequestModification> history = new ArrayList<>(original.getHistory());
-
-            history.add(new ExchangeRequestModification(clock.millis(), new ExchangeRequestSnapshot(original), new ExchangeRequestSnapshot(updated)));
-
-            updated.setHistory(history);
-
-            requests.updateRequest(updated);
-
-            return updated;
+            requests.updateRequest(stored);
+            return stored;
         });
     }
 
@@ -253,15 +263,21 @@ public class ExchangeRequestManager {
         return advert;
     }
 
-    /** Verifica che la fascia oraria sia disponibile nell'annuncio. */
+    /**
+     * Verifica che la fascia oraria sia disponibile nell'annuncio.
+     * @throws ExchangeRequestException con {@link ExchangeRequestError#TIME_SLOT_NOT_AVAILABLE} se la fascia non è tra
+     *                                  quelle dell'annuncio
+     */
     private void requireAvailableSlot(Advert advert, TimeSlot slot) throws ExchangeRequestException {
-
         if (!advert.getAvailability().contains(slot)) {
             throw new ExchangeRequestException(ExchangeRequestError.TIME_SLOT_NOT_AVAILABLE);
         }
     }
 
-    /** Verifica che la lezione non sia già iniziata. */
+    /**
+     * @throws ExchangeRequestException con {@link ExchangeRequestError#LESSON_ALREADY_STARTED} se la lezione è già
+     *                                  iniziata
+     */
     private void requireNotStarted(Lesson lesson) throws ExchangeRequestException {
         LocalDateTime now = LocalDateTime.now(clock);
         if (lesson.hasStarted(now.toLocalDate().toString(), minuteOfDay(now))) {
@@ -269,12 +285,34 @@ public class ExchangeRequestManager {
         }
     }
 
-    /** Verifica che l'insegnante non abbia scambi accettati sovrapposti alla lezione. */
+    /** Verifica che l'insegnante non abbia scambi accettati sovrapposti alla lezione.
+     * @throws ExchangeRequestException con {@link ExchangeRequestError#DATE_OCCUPIED} se l'insegnante ha scambi accettati sovrapposti alla lezione
+     */
     private void requireTeacherAvailable(String teacherUsername, Lesson lesson) throws ExchangeRequestException {
-
         if (!acceptedOverlapping(teacherUsername, lesson).isEmpty()) {
             throw new ExchangeRequestException(ExchangeRequestError.DATE_OCCUPIED);
         }
+    }
+
+    /**
+     * Verifica che la lezione dell'annuncio si possa prenotare, con i controlli comuni a creazione e modifica di una
+     * richiesta.
+     * @param advert    l'annuncio della richiesta
+     * @param lesson    la lezione richiesta
+     * @param interests le competenze di interesse, già normalizzate
+     * @return le competenze di interesse, senza duplicati e con i nomi usati nell'annuncio
+     * @throws ExchangeRequestException con il primo errore riscontrato, nell'ordine:
+     *                                  {@link ExchangeRequestError#TIME_SLOT_NOT_AVAILABLE},
+     *                                  {@link ExchangeRequestError#INTEREST_SKILL_NOT_AVAILABLE},
+     *                                  {@link ExchangeRequestError#LESSON_ALREADY_STARTED},
+     *                                  {@link ExchangeRequestError#DATE_OCCUPIED}
+     */
+    private List<Tag> requireBookableLesson(Advert advert, Lesson lesson, List<Tag> interests) throws ExchangeRequestException {
+        requireAvailableSlot(advert, lesson.getSlot());
+        List<Tag> taught = requireTaughtInterests(advert, interests);
+        requireNotStarted(lesson);
+        requireTeacherAvailable(advert.getAuthor(), lesson);
+        return taught;
     }
 
     /**
@@ -364,7 +402,7 @@ public class ExchangeRequestManager {
      * @throws AuthException con {@link AuthError#NOT_AUTHENTICATED} se l'email è {@code null} o l'utente non esiste
      * @implNote Lettura sola, senza transazione. L'annuncio non viene letto: senza richieste per quell'id, anche se non
      * esiste, il risultato è {@code null}.
-     * @see #isOpen(ExchangeRequest)
+     * @see #isOpen(ExchangeRequest, LocalDateTime)
      */
     public ExchangeRequest findBlockingRequest(String email, String advertId) throws AuthException {
         return blockingRequestOf(advertId, users.requireProfile(email).getUsername());
@@ -427,7 +465,7 @@ public class ExchangeRequestManager {
      * </p>
      * <p>Richieste {@link ExchangeRequestStatus#RETREATED}, {@link ExchangeRequestStatus#CANCELLED} e scambi conclusi
      * non impediscono nulla.</p>
-     * @see #isOpen(ExchangeRequest)
+     * @see #isOpen(ExchangeRequest, LocalDateTime)
      */
     private void requireNoBlockingRequest(String advertId, String studentUsername) throws ExchangeRequestException {
         ExchangeRequest blocking = blockingRequestOf(advertId, studentUsername);
@@ -441,33 +479,13 @@ public class ExchangeRequestManager {
      * {@link ExchangeRequestStatus#REJECTED} o <i>aperta</i>; <br> {@code null} se non ce ne sono
      */
     private ExchangeRequest blockingRequestOf(String advertId, String studentUsername) {
+        LocalDateTime now = LocalDateTime.now(clock);
         for (ExchangeRequest existing : requests.findRequestsByAdvertId(advertId)) {
-            if (Objects.equals(studentUsername, existing.getStudentUsername()) && (existing.getStatus() == ExchangeRequestStatus.REJECTED || isOpen(existing))) {
+            if (Objects.equals(studentUsername, existing.getStudentUsername()) && (existing.getStatus() == ExchangeRequestStatus.REJECTED || isOpen(existing, now))) {
                 return existing;
             }
         }
         return null;
-    }
-
-    /**
-     * Una richiesta è <i>OPEN</i> se lo scambio non è ancora concluso e si trova in uno dei seguenti stati:
-     * <ul>
-     *     <li>{@link ExchangeRequestStatus#WAITING}</li>
-     *     <li>{@link ExchangeRequestStatus#INVALIDATED}</li>
-     *     <li>{@link ExchangeRequestStatus#ACCEPTED}</li>
-     * </ul>
-     */
-    private boolean isOpen(ExchangeRequest request) {
-        ExchangeRequestStatus status = request.getStatus();
-        if (status == ExchangeRequestStatus.WAITING || status == ExchangeRequestStatus.INVALIDATED) {
-            return true;
-        }
-        if (status != ExchangeRequestStatus.ACCEPTED) {
-            return false;
-        }
-        Lesson lesson = request.getLesson();
-        LocalDateTime now = LocalDateTime.now(clock);
-        return lesson == null || !lesson.hasEnded(now.toLocalDate().toString(), minuteOfDay(now));
     }
 
     /**

@@ -6,7 +6,6 @@ import com.google.gwt.user.client.rpc.RemoteService;
 import com.google.gwt.user.client.rpc.RemoteServiceRelativePath;
 import it.unibo.adv.TimeSlot;
 import it.unibo.profile.AuthException;
-import it.unibo.skill.Tag;
 
 /** Servizio RPC per la gestione delle richieste di scambio. */
 @RemoteServiceRelativePath("exchange")
@@ -32,15 +31,17 @@ public interface ExchangeRequestService extends RemoteService {
 
     /**
      * Modifica una richiesta dello studente autenticato. Dopo una modifica valida, lo stato della richiesta è WAITING.
-     * @param requestId        identificativo della richiesta
-     * @param slot             nuova fascia oraria
-     * @param lessonDate       nuova data della lezione, nel formato ISO YYYY-MM-DD
-     * @param interestedSkills nuove competenze di interesse
+     * <p>
+     * Della richiesta indicata si usano soltanto la fascia oraria, la data della lezione (nel formato ISO YYYY-MM-DD)
+     * e le competenze di interesse: gli altri campi sono ignorati.
+     * </p>
+     * @param requestId identificativo della richiesta da modificare
+     * @param request   la richiesta con i nuovi valori
      * @return la richiesta aggiornata
      * @throws AuthException            se l'utente non è autenticato
      * @throws ExchangeRequestException se la richiesta non è modificabile o i nuovi dati non sono validi
      */
-    ExchangeRequest updateRequest(String requestId, TimeSlot slot, String lessonDate, List<Tag> interestedSkills) throws AuthException, ExchangeRequestException;
+    ExchangeRequest updateRequest(String requestId, ExchangeRequest request) throws AuthException, ExchangeRequestException;
 
     /**
      * Restituisce gli scambi accettati dell'utente autenticato che si sovrappongono a una lezione.

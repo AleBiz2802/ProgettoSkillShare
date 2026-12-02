@@ -137,17 +137,6 @@ class ExchangeRequestValidatorTest {
     }
 
     @Test
-    void validateEditableFields_validFields_returnsNoErrors() {
-        assertTrue(ExchangeRequestValidator.validateEditableFields(MONDAY_SLOT, MONDAY_DATE, List.of(new Tag("Matematica")))
-                .isEmpty());
-    }
-
-    @Test
-    void validateEditableFields_invalidFields_returnsAllErrors() {
-        assertEquals(List.of(ExchangeRequestError.TIME_SLOT_MISSING, ExchangeRequestError.INVALID_LESSON_DATE, ExchangeRequestError.INTEREST_SKILLS_MISSING), ExchangeRequestValidator.validateEditableFields(null, null, null));
-    }
-
-    @Test
     void normalize_message_isTrimmedOrEmptyIfMissing() {
         ExchangeRequest request = compliantRequest();
 
@@ -174,7 +163,7 @@ class ExchangeRequestValidatorTest {
         request.setStudentUsername("studente");
         request.setTeacherUsername("docente");
         request.setOfferedSkills(List.of(new Tag("Cucina")));
-        request.setStatus(ExchangeRequestStatus.ACCEPTED);
+        request.changeStatus(ExchangeRequestStatus.ACCEPTED, null);
         request.setInitialMessage("  Ciao  ");
         ExchangeRequest normalized = ExchangeRequestValidator.normalize(request);
 

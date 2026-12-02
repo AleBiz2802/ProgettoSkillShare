@@ -33,7 +33,7 @@ public class ExchangeRequestValidator {
         normalized.setInterestedSkills(namedTags(request.getInterestedSkills()));
         normalized.setOfferedSkills(request.getOfferedSkills());
         normalized.setInitialMessage(request.getInitialMessage() == null ? "" : request.getInitialMessage().trim());
-        normalized.setStatus(request.getStatus());
+        normalized.changeStatus(request.getStatus(), request.getUpdatedAt());
         return normalized;
     }
 
@@ -53,31 +53,13 @@ public class ExchangeRequestValidator {
         if (normalized.getAdvertId() == null || normalized.getAdvertId().trim().isEmpty()) {
             errors.add(ExchangeRequestError.INVALID_REQUEST);
         }
-
-        errors.addAll(validateEditableFields(normalized.getTimeSlot(), normalized.getLessonDate(), normalized.getInterestedSkills()));
-
+        errors.addAll(validateLesson(normalized.getTimeSlot(), normalized.getLessonDate()));
+        if (normalized.getInterestedSkills().isEmpty()) {
+            errors.add(ExchangeRequestError.INTEREST_SKILLS_MISSING);
+        }
         if (normalized.getInitialMessage().isEmpty()) {
             errors.add(ExchangeRequestError.MESSAGE_MISSING);
         }
-
-        return errors;
-    }
-
-    /**
-     * Verifica la conformità dei campi modificabili di una richiesta di scambio.
-     * @param slot             la fascia oraria della lezione
-     * @param lessonDate       la data della lezione
-     * @param interestedSkills le competenze di interesse
-     * @return l'elenco ordinato degli errori riscontrati
-     */
-    public static List<ExchangeRequestError> validateEditableFields(TimeSlot slot, String lessonDate, List<Tag> interestedSkills) {
-
-        List<ExchangeRequestError> errors = validateLesson(slot, lessonDate);
-
-        if (namedTags(interestedSkills).isEmpty()) {
-            errors.add(ExchangeRequestError.INTEREST_SKILLS_MISSING);
-        }
-
         return errors;
     }
 
@@ -127,7 +109,7 @@ public class ExchangeRequestValidator {
     }
 
     /** Copia le competenze con un nome, scartando quelle nulle o con nome vuoto. */
-    public static List<Tag> namedTags(List<Tag> tags) {
+    private static List<Tag> namedTags(List<Tag> tags) {
         List<Tag> named = new ArrayList<>();
         if (tags == null) {
             return named;

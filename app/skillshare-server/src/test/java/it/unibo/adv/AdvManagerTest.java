@@ -429,7 +429,7 @@ class AdvManagerTest {
         request.setId("request-1");
         request.setAdvertId("adv-1");
         request.setTimeSlot(removedSlot);
-        request.setStatus(ExchangeRequestStatus.WAITING);
+        request.changeStatus(ExchangeRequestStatus.WAITING, null);
 
         exchangeRequests.saveRequest(request);
         DatabaseCore.commit();
@@ -447,6 +447,30 @@ class AdvManagerTest {
     }
 
     @Test
+    void modify_removedTimeSlot_setsUpdatedAtOfInvalidatedRequest() throws Exception {
+        TimeSlot removedSlot = new TimeSlot(Weekday.MONDAY, 15 * 60, 18 * 60);
+        commitAdvert(storedAdvert("adv-1", USERNAME, new Date(1000)));
+
+        ExchangeRequest request = new ExchangeRequest();
+        request.setId("request-1");
+        request.setAdvertId("adv-1");
+        request.setTimeSlot(removedSlot);
+        request.changeStatus(ExchangeRequestStatus.WAITING, null);
+        request.setUpdatedAt(new Date(1000));
+        exchangeRequests.saveRequest(request);
+        DatabaseCore.commit();
+
+        Advert updated = compliantAdvert();
+        updated.setAvailability(List.of(new TimeSlot(Weekday.TUESDAY, 15 * 60, 18 * 60)));
+        Date beforeModification = new Date();
+
+        manager.modify("adv-1", MAIL, updated);
+
+        Date updatedAt = exchangeRequests.findRequestById("request-1").getUpdatedAt();
+        assertFalse(updatedAt.before(beforeModification));
+    }
+
+    @Test
     void modify_removedTimeSlot_preservesAcceptedRequest() throws Exception {
         TimeSlot removedSlot = new TimeSlot(Weekday.MONDAY, 15 * 60, 18 * 60);
 
@@ -457,7 +481,7 @@ class AdvManagerTest {
         request.setAdvertId("adv-1");
         request.setTimeSlot(removedSlot);
         request.setLessonDate("2026-12-07");
-        request.setStatus(ExchangeRequestStatus.ACCEPTED);
+        request.changeStatus(ExchangeRequestStatus.ACCEPTED, null);
 
         exchangeRequests.saveRequest(request);
         DatabaseCore.commit();
@@ -489,7 +513,7 @@ class AdvManagerTest {
         request.setId("request-1");
         request.setAdvertId("adv-1");
         request.setTimeSlot(unchangedSlot);
-        request.setStatus(ExchangeRequestStatus.WAITING);
+        request.changeStatus(ExchangeRequestStatus.WAITING, null);
 
         exchangeRequests.saveRequest(request);
         DatabaseCore.commit();
@@ -518,7 +542,7 @@ class AdvManagerTest {
         request.setId("request-1");
         request.setAdvertId("adv-2");
         request.setTimeSlot(slot);
-        request.setStatus(ExchangeRequestStatus.WAITING);
+        request.changeStatus(ExchangeRequestStatus.WAITING, null);
 
         exchangeRequests.saveRequest(request);
         DatabaseCore.commit();
@@ -544,7 +568,7 @@ class AdvManagerTest {
         request.setId("request-1");
         request.setAdvertId("adv-1");
         request.setTimeSlot(slot);
-        request.setStatus(ExchangeRequestStatus.WAITING);
+        request.changeStatus(ExchangeRequestStatus.WAITING, null);
 
         exchangeRequests.saveRequest(request);
         DatabaseCore.commit();
@@ -571,7 +595,7 @@ class AdvManagerTest {
         request.setId("request-1");
         request.setAdvertId("adv-1");
         request.setTimeSlot(originalSlot);
-        request.setStatus(ExchangeRequestStatus.WAITING);
+        request.changeStatus(ExchangeRequestStatus.WAITING, null);
 
         exchangeRequests.saveRequest(request);
         DatabaseCore.commit();
@@ -597,7 +621,7 @@ class AdvManagerTest {
         request.setId("request-1");
         request.setAdvertId("adv-1");
         request.setTimeSlot(originalSlot);
-        request.setStatus(ExchangeRequestStatus.WAITING);
+        request.changeStatus(ExchangeRequestStatus.WAITING, null);
 
         exchangeRequests.saveRequest(request);
         DatabaseCore.commit();
