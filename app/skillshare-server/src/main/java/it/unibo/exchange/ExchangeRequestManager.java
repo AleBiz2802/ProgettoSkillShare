@@ -232,6 +232,12 @@ public class ExchangeRequestManager {
             updated.setInterestedSkills(interests);
             updated.setStatus(ExchangeRequestStatus.WAITING);
 
+            List<ExchangeRequestModification> history = new ArrayList<>(original.getHistory());
+
+            history.add(new ExchangeRequestModification(clock.millis(), new ExchangeRequestSnapshot(original), new ExchangeRequestSnapshot(updated)));
+
+            updated.setHistory(history);
+
             requests.updateRequest(updated);
 
             return updated;

@@ -37,6 +37,17 @@ public class ExchangeRequestRepository {
         return requests().get(id);
     }
 
+    /**
+     * Restituisce lo storico delle modifiche associate a una richiesta.
+     * @param requestId identificativo della richiesta
+     * @return lo storico delle modifiche, vuoto se la richiesta non esiste o non è mai stata modificata
+     */
+    public List<ExchangeRequestModification> findHistoryByRequestId(String requestId) {
+        ExchangeRequest request = findRequestById(requestId);
+
+        return request == null ? new ArrayList<>() : request.getHistory();
+    }
+
     /** Aggiorna una richiesta esistente, incluso il suo stato. */
     public void updateRequest(ExchangeRequest request) {
         validateRequestId(request);
@@ -50,9 +61,9 @@ public class ExchangeRequestRepository {
      */
     public List<ExchangeRequest> findRequestsByAdvertId(String advertId) {
         return advertId == null ? new ArrayList<>() : requests().values()
-                .stream()
-                .filter(request -> advertId.equals(request.getAdvertId()))
-                .collect(Collectors.toCollection(ArrayList::new));
+                                                      .stream()
+                                                      .filter(request -> advertId.equals(request.getAdvertId()))
+                                                      .collect(Collectors.toCollection(ArrayList::new));
     }
 
     /**
@@ -70,9 +81,9 @@ public class ExchangeRequestRepository {
      */
     public List<ExchangeRequest> findRequestByStatusPerAdvertId(String advertId, ExchangeRequestStatus status) {
         return (advertId == null || status == null) ? new ArrayList<>() : requests().values()
-                .stream()
-                .filter(request -> advertId.equals(request.getAdvertId()) && request.getStatus() == status)
-                .collect(Collectors.toCollection(ArrayList::new));
+                                                                          .stream()
+                                                                          .filter(request -> advertId.equals(request.getAdvertId()) && request.getStatus() == status)
+                                                                          .collect(Collectors.toCollection(ArrayList::new));
     }
 
     /**
@@ -81,10 +92,10 @@ public class ExchangeRequestRepository {
      */
     public List<ExchangeRequest> findAcceptedRequestsByUser(String username) {
         return username == null ? new ArrayList<>() : requests().values()
-                .stream()
-                .filter(request -> request.getStatus() == ExchangeRequestStatus.ACCEPTED)
-                .filter(request -> username.equals(request.getStudentUsername()) || username.equals(request.getTeacherUsername()))
-                .collect(Collectors.toCollection(ArrayList::new));
+                                                      .stream()
+                                                      .filter(request -> request.getStatus() == ExchangeRequestStatus.ACCEPTED)
+                                                      .filter(request -> username.equals(request.getStudentUsername()) || username.equals(request.getTeacherUsername()))
+                                                      .collect(Collectors.toCollection(ArrayList::new));
     }
 
     /** Verifica la presenza dell'identificativo. */

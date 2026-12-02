@@ -674,7 +674,7 @@ class ExchangeRequestManagerTest {
 
         ExchangeRequest updated = manager.updateRequest(original.getId(), SLOT, LATER_DATE, List.of(new Tag("Fisica")), STUDENT_MAIL);
 
-        // Verifica che la modifica sia stata effettivamente confermata
+        /** Verifica che la modifica sia stata effettivamente confermata */
         DatabaseCore.getDB().rollback();
 
         ExchangeRequest stored = requests.findRequestById(original.getId());
@@ -683,7 +683,7 @@ class ExchangeRequestManagerTest {
         assertSameRequestData(updated, stored);
         assertEquals(before, storedIds());
 
-        // Campi che devono rimanere invariati
+        /** Campi che devono rimanere invariati */
         assertEquals(original.getId(), stored.getId());
         assertEquals(original.getAdvertId(), stored.getAdvertId());
         assertEquals(original.getStudentUsername(), stored.getStudentUsername());
@@ -691,13 +691,35 @@ class ExchangeRequestManagerTest {
         assertEquals(names(original.getOfferedSkills()), names(stored.getOfferedSkills()));
         assertEquals(original.getInitialMessage(), stored.getInitialMessage());
 
-        // Campi modificati
+        /** Campi modificati */
         assertEquals(SLOT, stored.getTimeSlot());
         assertEquals(LATER_DATE, stored.getLessonDate());
         assertEquals(List.of("Fisica"), names(stored.getInterestedSkills()));
 
-        // Stato finale
+        /** Stato finale */
         assertEquals(WAITING, stored.getStatus());
+
+        List<ExchangeRequestModification> history = requests.findHistoryByRequestId(original.getId());
+
+        assertEquals(1, history.size());
+
+        ExchangeRequestModification modification = history.get(0);
+
+        assertEquals(NOW.toInstant(ZoneOffset.UTC).toEpochMilli(), modification.getModificationDate());
+
+        ExchangeRequestSnapshot previous = modification.getPreviousValues();
+
+        assertEquals(original.getTimeSlot(), previous.getTimeSlot());
+        assertEquals(LESSON_DATE, previous.getLessonDate());
+        assertEquals(List.of("Matematica"), previous.getInterestedSkills());
+        assertEquals(status, previous.getStatus());
+
+        ExchangeRequestSnapshot current = modification.getUpdatedValues();
+
+        assertEquals(SLOT, current.getTimeSlot());
+        assertEquals(LATER_DATE, current.getLessonDate());
+        assertEquals(List.of("Fisica"), current.getInterestedSkills());
+        assertEquals(WAITING, current.getStatus());
     }
 
     @ParameterizedTest
@@ -877,5 +899,60 @@ class ExchangeRequestManagerTest {
         DatabaseCore.commit();
 
         assertUpdateRejected(original, SLOT, LATER_DATE, List.of(new Tag("Fisica")), ExchangeRequestError.INTEREST_SKILL_NOT_AVAILABLE);
+    }
+
+    @Test
+    void updateRequest_multipleModifications_preservesHistory() throws Exception {
+        ExchangeRequest original = editableRequest(WAITING);
+
+        manager.updateRequest(original.getId(), SLOT, LATER_DATE, List.of(new Tag("Fisica")), STUDENT_MAIL);
+
+        manager = managerAt(NOW.plusHours(1));
+
+        manager.updateRequest(original.getId(), SLOT, LESSON_DATE, List.of(new Tag("Matematica")), STUDENT_MAIL);
+
+        List<ExchangeRequestModification> history = requests.findHistoryByRequestId(original.getId());
+
+        assertEquals(2, history.size());
+
+        ExchangeRequestModification first = history.get(0);
+        ExchangeRequestModification second = history.get(1);
+
+        assertEquals(NOW.toInstant(ZoneOffset.UTC).toEpochMilli(), first.getModificationDate());
+
+        assertEquals(NOW.plusHours(1).toInstant(ZoneOffset.UTC).toEpochMilli(), second.getModificationDate());
+
+        assertEquals(LESSON_DATE, first.getPreviousValues().getLessonDate());
+        assertEquals(LATER_DATE, first.getUpdatedValues().getLessonDate());
+
+        assertEquals(List.of("Matematica"), first.getPreviousValues().getInterestedSkills());
+
+        assertEquals(List.of("Fisica"), first.getUpdatedValues().getInterestedSkills());
+
+        assertEquals(LATER_DATE, second.getPreviousValues().getLessonDate());
+        assertEquals(LESSON_DATE, second.getUpdatedValues().getLessonDate());
+
+        assertEquals(List.of("Fisica"), second.getPreviousValues().getInterestedSkills());
+
+        assertEquals(List.of("Matematica"), second.getUpdatedValues().getInterestedSkills());
+    }
+
+    @Test
+    void updateRequest_rejectedModification_preservesHistory() throws Exception {
+        ExchangeRequest original = editableRequest(WAITING);
+
+        manager.updateRequest(original.getId(), SLOT, LATER_DATE, List.of(new Tag("Fisica")), STUDENT_MAIL);
+
+        ExchangeRequest stored = requests.findRequestById(original.getId());
+
+        assertUpdateRejected(stored, SLOT, LESSON_DATE, List.of(new Tag("Chimica")), ExchangeRequestError.INTEREST_SKILL_NOT_AVAILABLE);
+
+        List<ExchangeRequestModification> history = requests.findHistoryByRequestId(original.getId());
+
+        assertEquals(1, history.size());
+
+        assertEquals(LATER_DATE, history.get(0).getUpdatedValues().getLessonDate());
+
+        assertEquals(List.of("Fisica"), history.get(0).getUpdatedValues().getInterestedSkills());
     }
 }

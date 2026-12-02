@@ -3,6 +3,9 @@ package it.unibo.exchange;
 import it.unibo.adv.TimeSlot;
 import it.unibo.skill.Tag;
 
+import com.google.gwt.user.client.rpc.GwtTransient;
+
+import java.util.Collections;
 import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.List;
@@ -11,6 +14,8 @@ import java.util.List;
  * Rappresenta una richiesta di scambio relativa a un annuncio.
  */
 public class ExchangeRequest implements Serializable {
+
+    private static final long serialVersionUID = 6485845900297971090L;
     private String id;
     private String advertId;
     /** Studente: l'utente che ha inviato la richiesta e impara. */
@@ -27,6 +32,10 @@ public class ExchangeRequest implements Serializable {
     private List<Tag> offeredSkills = new ArrayList<>();
     private String initialMessage;
     private ExchangeRequestStatus status;
+
+    /** Storico delle modifiche confermate dallo studente. */
+    @GwtTransient
+    private List<ExchangeRequestModification> history = new ArrayList<>();
 
     /** Costruttore necessario per la serializzazione GWT-RPC. */
     public ExchangeRequest() {
@@ -120,5 +129,18 @@ public class ExchangeRequest implements Serializable {
 
     public void setStatus(ExchangeRequestStatus status) {
         this.status = status;
+    }
+
+    /**
+     * Restituisce lo storico delle modifiche in ordine cronologico. Le richieste persistite prima dell'introduzione
+     * dello storico restituiscono una lista vuota.
+     */
+    public List<ExchangeRequestModification> getHistory() {
+        return history == null ? Collections.emptyList() : Collections.unmodifiableList(history);
+    }
+
+    /** Imposta una copia dello storico delle modifiche. */
+    void setHistory(List<ExchangeRequestModification> history) {
+        this.history = new ArrayList<>(history);
     }
 }
