@@ -12,6 +12,7 @@ import it.unibo.profile.LogInGUI;
 import it.unibo.profile.RegistrationGui;
 import it.unibo.profile.User;
 import it.unibo.profile.edit.ModifyProfileGUI;
+import it.unibo.exchange.ModifyExchangeRequestGUI;
 
 import java.util.function.BiFunction;
 import java.util.function.Function;
@@ -33,6 +34,7 @@ public enum Route {
     MY_ADVS(MyAdvsGUI::new),
     ADVERTS(AdvertsGUI::new),
     EXCHANGE_REQUEST(ExchangeRequestGUI::new),
+    MODIFY_EXCHANGE_REQUEST((user, requestId) -> new ModifyExchangeRequestGUI(requestId)),
     VIEW_AUTHOR(AuthorGUI::new),
     CHAT(ChatGUI::new);
 

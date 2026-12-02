@@ -96,16 +96,18 @@ public class ExchangeRequestAction extends Composite {
     }
 
     /**
-     * Crea il riquadro che spiega perché l'utente non può inviare la richiesta.
+     * Crea il riquadro che spiega perché l'utente non può inviare la richiesta. Se la richiesta esistente è
+     * modificabile, propone di modificarla.
      * @param error           il motivo
-     * @param blockingRequest la richiesta che lo causa, di cui mostrare stato e lezione; {@code null} se il motivo non
-     *                        è una richiesta
+     * @param blockingRequest la richiesta che lo causa, oppure null
      */
     private static WarningBox createNotice(ExchangeRequestError error, ExchangeRequest blockingRequest) {
         FlowPanel text = new FlowPanel();
         text.add(new Label(error.getMessage()));
+
         if (blockingRequest != null) {
             text.add(new Label("Stato della richiesta: " + blockingRequest.getStatus().getLabel()));
+
             Lesson lesson = blockingRequest.getLesson();
             if (lesson != null) {
                 text.add(new Label("Lezione richiesta: " + LessonDates.toText(lesson)));
@@ -119,6 +121,13 @@ public class ExchangeRequestAction extends Composite {
         if (error == ExchangeRequestError.NO_COMPATIBLE_SKILLS) {
             warning.addAction("Modifica il profilo", () -> App.navigate(Route.MODIFY_PROFILE, ModifyProfileGUI.FOCUS_TAGS));
         }
+
+        if (blockingRequest != null && blockingRequest.getStatus()
+                .isEditable() && blockingRequest.getId() != null && !blockingRequest.getId().trim().isEmpty()) {
+
+            warning.addAction("Modifica richiesta", () -> App.navigate(Route.MODIFY_EXCHANGE_REQUEST, blockingRequest.getId()));
+        }
+
         return warning;
     }
 

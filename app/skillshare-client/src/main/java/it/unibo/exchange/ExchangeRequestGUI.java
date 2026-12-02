@@ -17,7 +17,10 @@ import it.unibo.notice.ErrorBox;
 import it.unibo.notice.SuccessBox;
 import it.unibo.notice.WarningBox;
 import it.unibo.profile.User;
+import it.unibo.skill.Tag;
+import it.unibo.skill.TagChips;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -44,6 +47,7 @@ public class ExchangeRequestGUI implements Page, HasChanges {
 
     private final ExchangeRequestServiceAsync service = GWT.create(ExchangeRequestService.class);
     private final AdvServiceAsync advService = GWT.create(AdvService.class);
+    private List<Tag> offeredSkills;
     private final User user;
     private final String advertId;
     private final Label loading = new Label("Caricamento dell'annuncio...");
@@ -110,27 +114,74 @@ public class ExchangeRequestGUI implements Page, HasChanges {
         page.remove(loading);
         page.add(createAdvertSummary());
 
-        form = new ExchangeRequestForm(user, advert);
+        offeredSkills = ExchangeRequestValidator.compatibleSkills(user.getTag(), advert.getRequestedSkills());
+
+        form = new ExchangeRequestForm(advert, advert.getTaughtSkills());
+
+        TagChips offeredChips = new TagChips(offeredSkills);
+
+        FieldSection offeredField = new FieldSection("Competenze offerte", offeredChips, "Sono le tue competenze comprese nella controprestazione di questo annuncio");
+
+        form.addField(offeredField, ExchangeRequestError.NO_COMPATIBLE_SKILLS);
+
+        if (!canSend()) {
+            form.showErrors(List.of(ExchangeRequestError.NO_COMPATIBLE_SKILLS));
+        }
+
         messageBox.setVisibleLines(5);
+
         FieldSection messageField = new FieldSection("Messaggio per l'insegnante", messageBox, TO_TEACHER_MESSAGE_HINT);
+
         messageBox.addKeyUpHandler(event -> messageField.clearErrors());
         form.addField(messageField, ExchangeRequestError.MESSAGE_MISSING);
 
         sendButton.setStyleName("btn");
-        sendButton.setEnabled(form.canSend());
+        sendButton.setEnabled(canSend());
         sendButton.addClickHandler(event -> send());
+
         cancelButton.setStyleName("btn");
         cancelButton.addStyleName("btn-danger");
-        cancelButton.addStyleName("form-actions-start"); // A sinistra della riga; l'invio, senza variante, è solo testo
-        cancelButton.addClickHandler(event -> App.navigateBack(Route.ADVERTS)); // Torna alla pagina di provenienza, altrimenti agli annunci
+        cancelButton.addStyleName("form-actions-start");
+        cancelButton.addClickHandler(event -> App.navigateBack(Route.ADVERTS));
+
         FlowPanel actions = new FlowPanel();
         actions.setStyleName("form-actions");
         actions.add(cancelButton);
         actions.add(sendButton);
+
         form.addActions(actions);
 
         page.add(form);
         App.registerForm(this);
+    }
+
+    /** Verifica la compatibilità con la controprestazione. */
+    private boolean canSend() {
+        return !offeredSkills.isEmpty();
+    }
+
+    /** Costruisce la richiesta da inviare al server. */
+    private ExchangeRequest buildRequest() {
+        ExchangeRequest request = new ExchangeRequest();
+
+        request.setAdvertId(advert.getId());
+        request.setTimeSlot(form.getTimeSlot());
+        request.setLessonDate(form.getLessonDate());
+        request.setInterestedSkills(form.getInterestedSkills());
+        request.setInitialMessage(messageBox.getText());
+
+        return request;
+    }
+
+    /** Valida una nuova richiesta di scambio. */
+    private List<ExchangeRequestError> validate(ExchangeRequest request) {
+        List<ExchangeRequestError> errors = new ArrayList<>(ExchangeRequestValidator.validate(request));
+
+        if (!canSend()) {
+            errors.add(ExchangeRequestError.NO_COMPATIBLE_SKILLS);
+        }
+
+        return errors;
     }
 
     /** Mostra perché l'utente non può inviare la richiesta, al posto del modulo. */
@@ -179,11 +230,13 @@ public class ExchangeRequestGUI implements Page, HasChanges {
         if (sending || form == null || navigationId != App.getNavigationRequest()) {
             return;
         }
-        ExchangeRequest request = form.buildRequest();
-        request.setInitialMessage(messageBox.getText());
-        List<ExchangeRequestError> errors = form.validate(request);
+        ExchangeRequest request = buildRequest();
+        List<ExchangeRequestError> errors = validate(request);
         form.showErrors(errors);
         if (!errors.isEmpty()) {
+            return;
+        }
+        if (!form.isAvailabilityVerified()) {
             return;
         }
 
@@ -215,7 +268,7 @@ public class ExchangeRequestGUI implements Page, HasChanges {
     private void setSending(boolean sending) {
         this.sending = sending;
         sendButton.setText(sending ? SENDING_TEXT : SEND_TEXT);
-        sendButton.setEnabled(!sending && form.canSend());
+        sendButton.setEnabled(!sending && canSend());
         cancelButton.setEnabled(!sending);
         form.setBusy(sending);
     }
