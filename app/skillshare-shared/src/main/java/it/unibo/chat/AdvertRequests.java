@@ -49,4 +49,14 @@ public class AdvertRequests implements Serializable {
     public List<ExchangeRequest> getOtherRequests() {
         return otherRequests;
     }
+
+    /** @return tutte le richieste dell'annuncio: la <i>Richiesta aperta</i>, se presente, seguita dalle altre in ordine di {@code sentAt} */
+    public List<ExchangeRequest> getAllRequests() {
+        List<ExchangeRequest> all = new ArrayList<>();
+        if (openRequest != null) {
+            all.add(openRequest);
+        }
+        all.addAll(otherRequests);
+        return all;
+    }
 }

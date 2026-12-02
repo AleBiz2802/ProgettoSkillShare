@@ -13,8 +13,7 @@ public interface ChatService extends RemoteService {
     /**
      * Restituisce le chat dell'utente autenticato: una per ogni utente con cui ha almeno una richiesta, in qualunque
      * ruolo.
-     * @return le chat, dalla più recente rispetto all'ultimo cambio di stato delle richieste di ciascuna; <br> lista
-     * vuota se l'utente non ha richieste
+     * @return le chat, in ordine di username; <br> lista vuota se l'utente non ha richieste
      * @throws AuthException se l'utente non è autenticato
      */
     List<ChatSummary> getChats() throws AuthException;
