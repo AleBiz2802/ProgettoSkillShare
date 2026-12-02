@@ -37,6 +37,7 @@ class LessonDatePicker extends Composite {
     /** Date ISO segnalate come non disponibili, ad esempio perché occupate dall'insegnante */
     private final Set<String> unavailable = new HashSet<>();
     private TimeSlot slot;
+    private boolean availabilityVerified;
 
     /** Costruisce un selettore senza fascia. */
     LessonDatePicker() {
@@ -53,15 +54,64 @@ class LessonDatePicker extends Composite {
     }
 
     /**
-     * Cambia la fascia: toglie la data scelta e le date non disponibili, e mostra il mese della prossima lezione.
-     * @param newSlot la nuova fascia; {@code null} per nessuna fascia
-     * @implNote Non lancia {@link com.google.gwt.event.logical.shared.ValueChangeEvent}
+     * Indica se è stata verificata la disponibilità dell'insegnante per il periodo mostrato.
+     */
+    void setAvailabilityVerified(boolean verified) {
+        availabilityVerified = verified;
+        refresh();
+    }
+
+    /**
+     * Cambia la fascia e mostra il mese della prossima lezione.
      */
     void setSlot(TimeSlot newSlot) {
+        setSlot(newSlot, null);
+    }
+
+    /**
+     * Cambia la fascia e mostra il mese della data indicata, se ancora localmente valida. Non seleziona automaticamente
+     * la data.
+     */
+    void setSlot(TimeSlot newSlot, String preferredDate) {
         slot = newSlot;
+        availabilityVerified = false;
         unavailable.clear();
         picker.setValue(null, false);
-        picker.setCurrentMonth(nextLessonDay()); // a pagina aperta lancia ShowRangeEvent, che aggiorna i giorni
+
+        Date preferred = LessonDates.fromIso(preferredDate);
+
+        if (preferred != null && isSelectable(preferred)) {
+            picker.setCurrentMonth(preferred);
+        } else {
+            picker.setCurrentMonth(nextLessonDay());
+        }
+
+        refresh();
+    }
+
+    /**
+     * Seleziona una data ISO se disponibile.
+     * @return true se la data è stata selezionata
+     */
+    boolean selectDate(String isoDate) {
+        Date date = LessonDates.fromIso(isoDate);
+
+        if (!availabilityVerified || date == null || !isSelectable(date)) {
+            return false;
+        }
+
+        picker.setValue(date, true);
+
+        return true;
+    }
+
+    /**
+     * Verifica se una data ISO rispetta le condizioni di selezionabilità attualmente conosciute dal calendario.
+     */
+    boolean isDateSelectable(String isoDate) {
+        Date date = LessonDates.fromIso(isoDate);
+
+        return date != null && isSelectable(date);
     }
 
     /**
@@ -121,11 +171,11 @@ class LessonDatePicker extends Composite {
             for (int i = CalendarUtil.getDaysBetween(first, last); i >= 0; i--) {
                 Date copy = CalendarUtil.copyDate(day);
                 all.add(copy);
-                if (isSelectable(copy)) {
+                if (availabilityVerified && isSelectable(copy)) {
                     enabled.add(copy);
                 } else {
                     disabled.add(copy);
-                    if (isSlotDay(copy)) {
+                    if (isSlotDay(copy) && !isSelectable(copy)) {
                         unavailableDays.add(copy);
                     }
                 }

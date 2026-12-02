@@ -13,7 +13,6 @@ import it.unibo.HasChanges;
  * @see App
  */
 public final class FormGuard {
-    private static final String MESSAGE = "Ci sono modifiche non salvate. Vuoi uscire senza salvarle?";
     private static HasChanges guardedForm;
 
     public FormGuard() {
@@ -35,7 +34,7 @@ public final class FormGuard {
      * <br> {@code false} se l'utente ha annullato
      */
     public static boolean confirmLeave() {
-        return guardedForm == null || !guardedForm.hasPendingChanges() || Window.confirm(MESSAGE);
+        return guardedForm == null || !guardedForm.hasPendingChanges() || Window.confirm(guardedForm.getLeaveMessage());
     }
 
     /** Lascia il modulo: lo avvisa dell'abbandono e lo rimuove. */
@@ -66,7 +65,7 @@ public final class FormGuard {
     public static void installClosingHandler() {
         Window.addWindowClosingHandler(event -> {
             if (guardedForm != null && guardedForm.hasPendingChanges()) {
-                event.setMessage(MESSAGE);
+                event.setMessage(guardedForm.getLeaveMessage());
             }
         });
     }
