@@ -1,5 +1,7 @@
 package it.unibo.review;
 
+import java.util.List;
+
 import com.google.gwt.user.server.rpc.jakarta.RemoteServiceServlet;
 
 import it.unibo.adv.AdvRepository;
@@ -37,12 +39,19 @@ public class ReviewServiceImpl extends RemoteServiceServlet
      * la logica di inserimento a ReviewManager.
      */
     @Override
-    public Review saveReview(Review review)
-            throws AuthException, ReviewException {
+    public Review saveReview(Review review) throws AuthException, ReviewException {
 
-        return manager.saveReview(
-            review,
-            UserSession.getEmail(getThreadLocalRequest())
-        );
+        return manager.saveReview(review,UserSession.getEmail(getThreadLocalRequest()));
+    }
+
+    @Override
+    public ReviewStatistics getReviewStatistics(String advertId) throws ReviewException, AuthException {
+
+        return manager.getReviewStatistics(advertId,UserSession.getEmail(getThreadLocalRequest()));
+    }
+
+    @Override
+    public List<Review> getReviewsByAdvert(String advertId) throws ReviewException, AuthException {
+        return manager.getReviewsByAdvert(advertId,UserSession.getEmail(getThreadLocalRequest()));
     }
 }

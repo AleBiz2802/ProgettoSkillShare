@@ -62,5 +62,46 @@ public class ReviewManager {
         });
 
     }
+
+    public List<Review> getReviewsByAdvert(String advertId, String email) throws AuthException,ReviewException{
+        users.requireProfile(email);
+
+        if (advertId == null || advertId.isBlank()) {
+             throw new ReviewException(List.of(ReviewError.INVALID_ADVERT));
+        }
+
+        if(adverts.searchAdvertById(advertId) == null){
+            throw new ReviewException(List.of(ReviewError.ADVERT_NOT_AVAILABLE));
+        }
+
+        return reviews.getReviewsByAdvert(advertId);
+    }
+
+    public ReviewStatistics getReviewStatistics(String advertId, String email)throws AuthException, ReviewException {
+
+        List<Review> advertReviews = getReviewsByAdvert(advertId, email);
+
+        int positiveCount = 0;
+        int negativeCount = 0;
+        double totalRating = 0;
+
+        for (Review review : advertReviews) {
+
+            int rating = review.getRating();
+
+            totalRating += rating;
+
+            if (rating <= 5) {
+                negativeCount++;
+            }
+            else {
+                positiveCount++;
+            }
+        }
+
+        double averageRating = advertReviews.isEmpty() ? 0.0: totalRating / advertReviews.size();
+
+        return new ReviewStatistics(averageRating, positiveCount, negativeCount);
+    }
     
 }

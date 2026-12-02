@@ -153,3 +153,58 @@
         height: 36px;
     }
 }
+
+/* ---------- STATISTICHE E RECENSIONI ---------- */
+
+.review-panel {
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid var(--color-grid);
+}
+
+.review-title {
+    font-size: 18px;
+    font-weight: 600;
+    margin-bottom: 16px;
+}
+
+.review-average {
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--color-dark-green);
+    margin-bottom: 12px;
+}
+
+.review-positive {
+    color: #2e7d32;
+    font-weight: 600;
+}
+
+.review-negative {
+    color: #c62828;
+    font-weight: 600;
+}
+
+/* ---------- SINGOLA RECENSIONE ---------- */
+
+.review-card {
+    padding: 14px;
+    margin-top: 12px;
+    border: 1px solid var(--color-grid);
+    border-radius: 8px;
+    background: var(--color-surface);
+}
+
+.review-author {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--color-text-muted);
+    margin-bottom: 6px;
+}
+
+.review-card-comment {
+    margin-top: 8px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+}

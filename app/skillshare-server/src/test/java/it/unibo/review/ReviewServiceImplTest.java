@@ -135,4 +135,119 @@ class ReviewServiceImplTest {
             thrown.getError()
         );
     }
+    /* ---------- GET REVIEWS BY ADVERT ---------- */
+
+    @Test
+    void getReviewsByAdvert_authenticatedUser_delegatesToManager()
+            throws Exception {
+
+        loginUser();
+
+        String advertId = "advert-1";
+
+        List<Review> expected = List.of(new Review());
+
+        when(manager.getReviewsByAdvert(advertId, MAIL))
+            .thenReturn(expected);
+
+        assertSame(
+            expected,
+            service.getReviewsByAdvert(advertId)
+        );
+
+        verify(manager).getReviewsByAdvert(advertId, MAIL);
+    }
+
+    @Test
+    void getReviewsByAdvert_reviewException_propagatesException()
+            throws Exception {
+
+        loginUser();
+
+        String advertId = "unknown-advert";
+
+        when(manager.getReviewsByAdvert(advertId, MAIL))
+            .thenThrow(new ReviewException(
+                List.of(ReviewError.ADVERT_NOT_AVAILABLE)
+            ));
+
+        ReviewException thrown = assertThrows(
+            ReviewException.class,
+            () -> service.getReviewsByAdvert(advertId)
+        );
+
+        assertEquals(
+            List.of(ReviewError.ADVERT_NOT_AVAILABLE),
+            thrown.getErrors()
+        );
+    }
+
+    @Test
+    void getReviewsByAdvert_noSession_delegatesWithNullEmail()
+            throws Exception {
+
+        when(request.getSession(false)).thenReturn(null);
+
+        service.getReviewsByAdvert("advert-1");
+
+        verify(manager).getReviewsByAdvert("advert-1", null);
+    }
+    /* ---------- GET REVIEW STATISTICS ---------- */
+
+    @Test
+    void getReviewStatistics_authenticatedUser_delegatesToManager()
+            throws Exception {
+
+        loginUser();
+
+        String advertId = "advert-1";
+
+        ReviewStatistics expected =
+            new ReviewStatistics(7.5, 3, 1);
+
+        when(manager.getReviewStatistics(advertId, MAIL))
+            .thenReturn(expected);
+
+        assertSame(
+            expected,
+            service.getReviewStatistics(advertId)
+        );
+
+        verify(manager).getReviewStatistics(advertId, MAIL);
+    }
+
+    @Test
+    void getReviewStatistics_reviewException_propagatesException()
+            throws Exception {
+
+        loginUser();
+
+        String advertId = "unknown-advert";
+
+        when(manager.getReviewStatistics(advertId, MAIL))
+            .thenThrow(new ReviewException(
+                List.of(ReviewError.ADVERT_NOT_AVAILABLE)
+            ));
+
+        ReviewException thrown = assertThrows(
+            ReviewException.class,
+            () -> service.getReviewStatistics(advertId)
+        );
+
+        assertEquals(
+            List.of(ReviewError.ADVERT_NOT_AVAILABLE),
+            thrown.getErrors()
+        );
+    }
+
+    @Test
+    void getReviewStatistics_noSession_delegatesWithNullEmail()
+            throws Exception {
+
+        when(request.getSession(false)).thenReturn(null);
+
+        service.getReviewStatistics("advert-1");
+
+        verify(manager).getReviewStatistics("advert-1", null);
+    }
 }
