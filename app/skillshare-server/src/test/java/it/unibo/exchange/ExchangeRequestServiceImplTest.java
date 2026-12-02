@@ -36,6 +36,14 @@ class ExchangeRequestServiceImplTest {
         field.set(service, perThreadRequest);
     }
 
+    private static ExchangeRequest form() {
+        ExchangeRequest form = new ExchangeRequest();
+        form.setTimeSlot(SLOT);
+        form.setLessonDate(LESSON_DATE);
+        form.setInterestedSkills(List.of(new Tag("Matematica")));
+        return form;
+    }
+
     private void loginUser() {
         when(request.getSession(false)).thenReturn(session);
         when(session.getAttribute(anyString())).thenReturn(MAIL);
@@ -197,28 +205,28 @@ class ExchangeRequestServiceImplTest {
     void updateRequest_authenticatedUser_returnsRequestUpdatedByManager() throws Exception {
         loginUser();
 
-        List<Tag> interests = List.of(new Tag("Matematica"));
+        ExchangeRequest form = form();
         ExchangeRequest updated = new ExchangeRequest();
         updated.setId("req-1");
 
-        when(manager.updateRequest("req-1", SLOT, LESSON_DATE, interests, MAIL)).thenReturn(updated);
+        when(manager.updateRequest("req-1", form, MAIL)).thenReturn(updated);
 
-        assertSame(updated, service.updateRequest("req-1", SLOT, LESSON_DATE, interests));
+        assertSame(updated, service.updateRequest("req-1", form));
 
-        verify(manager).updateRequest("req-1", SLOT, LESSON_DATE, interests, MAIL);
+        verify(manager).updateRequest("req-1", form, MAIL);
     }
 
     @Test
     void updateRequest_managerRejectsRequest_propagatesSameException() throws Exception {
         loginUser();
 
-        List<Tag> interests = List.of(new Tag("Matematica"));
+        ExchangeRequest form = form();
 
         ExchangeRequestException expected = new ExchangeRequestException(ExchangeRequestError.DATE_OCCUPIED);
 
-        when(manager.updateRequest("req-1", SLOT, LESSON_DATE, interests, MAIL)).thenThrow(expected);
+        when(manager.updateRequest("req-1", form, MAIL)).thenThrow(expected);
 
-        ExchangeRequestException thrown = assertThrows(ExchangeRequestException.class, () -> service.updateRequest("req-1", SLOT, LESSON_DATE, interests));
+        ExchangeRequestException thrown = assertThrows(ExchangeRequestException.class, () -> service.updateRequest("req-1", form));
 
         assertSame(expected, thrown);
     }
@@ -227,13 +235,13 @@ class ExchangeRequestServiceImplTest {
     void updateRequest_unauthenticatedUser_propagatesAuthException() throws Exception {
         when(request.getSession(false)).thenReturn(null);
 
-        List<Tag> interests = List.of(new Tag("Matematica"));
+        ExchangeRequest form = form();
         AuthException expected = new AuthException(AuthError.NOT_AUTHENTICATED);
 
-        when(manager.updateRequest("req-1", SLOT, LESSON_DATE, interests, null)).thenThrow(expected);
+        when(manager.updateRequest("req-1", form, null)).thenThrow(expected);
 
-        assertSame(expected, assertThrows(AuthException.class, () -> service.updateRequest("req-1", SLOT, LESSON_DATE, interests)));
+        assertSame(expected, assertThrows(AuthException.class, () -> service.updateRequest("req-1", form)));
 
-        verify(manager).updateRequest("req-1", SLOT, LESSON_DATE, interests, null);
+        verify(manager).updateRequest("req-1", form, null);
     }
 }

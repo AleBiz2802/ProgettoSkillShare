@@ -40,6 +40,9 @@ class ExchangeRequestRepositoryTest {
 
         return request;
     }
+    private static Set<String> idsOf(List<ExchangeRequest> requests) {
+        return Set.copyOf(requests.stream().map(ExchangeRequest::getId).toList());
+    }
 
     @Test
     void saveRequest_validRequest_canBeRetrieved() {
@@ -141,12 +144,42 @@ class ExchangeRequestRepositoryTest {
                 .map(ExchangeRequest::getId)
                 .toList()));
     }
-
     @Test
     void findAcceptedRequestsByUser_nullUsername_returnsEmptyList() {
         repository.saveRequest(between("request-1", "anna", "luca", ExchangeRequestStatus.ACCEPTED));
 
         assertTrue(repository.findAcceptedRequestsByUser(null).isEmpty());
+    }
+    @Test
+    void findRequestsBetween_teacherOrStudentAndStatus_returnsOnlyRequestsOfThePair() {
+        repository.saveRequest(between("request-1", "anna", "luca", ExchangeRequestStatus.WAITING));
+        repository.saveRequest(between("request-2", "luca", "anna", ExchangeRequestStatus.REJECTED));
+        repository.saveRequest(between("request-3", "anna", "marco", ExchangeRequestStatus.WAITING));
+        repository.saveRequest(between("request-4", "marco", "luca", ExchangeRequestStatus.WAITING));
+
+        assertEquals(Set.of("request-1", "request-2"), idsOf(repository.findRequestsBetween("anna", "luca")));
+        assertEquals(Set.of("request-1", "request-2"), idsOf(repository.findRequestsBetween("luca", "anna")));
+    }
+    @Test
+    void findRequestsBetween_nullUsername_returnsEmptyList() {
+        repository.saveRequest(between("request-1", "anna", "luca", ExchangeRequestStatus.WAITING));
+
+        assertTrue(repository.findRequestsBetween(null, "luca").isEmpty());
+        assertTrue(repository.findRequestsBetween("anna", null).isEmpty());
+    }
+    @Test
+    void findRequestsByUser_userInAnyRoleAndStatus_returnsAllRequestsOfThatUser() {
+        repository.saveRequest(between("request-1", "anna", "luca", ExchangeRequestStatus.WAITING));
+        repository.saveRequest(between("request-2", "marco", "anna", ExchangeRequestStatus.REJECTED));
+        repository.saveRequest(between("request-3", "marco", "luca", ExchangeRequestStatus.ACCEPTED));
+
+        assertEquals(Set.of("request-1", "request-2"), idsOf(repository.findRequestsByUser("anna")));
+    }
+    @Test
+    void findRequestsByUser_nullUsername_returnsEmptyList() {
+        repository.saveRequest(between("request-1", "anna", "luca", ExchangeRequestStatus.WAITING));
+
+        assertTrue(repository.findRequestsByUser(null).isEmpty());
     }
 
     @Test

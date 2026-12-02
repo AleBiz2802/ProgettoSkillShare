@@ -26,8 +26,11 @@ public enum ExchangeRequestStatus {
     }
 
     /**
-     * @return true se lo stato consente la modifica della richiesta
+     * Gli stati modificabili sono {@link #WAITING} e {@link #INVALIDATED}.
+     * @return {@code true} se lo stato consente la modifica della richiesta
      */
-    public boolean isEditable() { return this == WAITING || this == INVALIDATED; }
+    public boolean isEditable() {
+        return this == WAITING || this == INVALIDATED;
+    }
 }
 // Una richiesta è APERTA se è in attesa, invalidata o accettata con lo scambio non ancora concluso.

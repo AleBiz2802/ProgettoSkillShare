@@ -61,9 +61,9 @@ public class ExchangeRequestRepository {
      */
     public List<ExchangeRequest> findRequestsByAdvertId(String advertId) {
         return advertId == null ? new ArrayList<>() : requests().values()
-                                                      .stream()
-                                                      .filter(request -> advertId.equals(request.getAdvertId()))
-                                                      .collect(Collectors.toCollection(ArrayList::new));
+                .stream()
+                .filter(request -> advertId.equals(request.getAdvertId()))
+                .collect(Collectors.toCollection(ArrayList::new));
     }
 
     /**
@@ -81,9 +81,9 @@ public class ExchangeRequestRepository {
      */
     public List<ExchangeRequest> findRequestByStatusPerAdvertId(String advertId, ExchangeRequestStatus status) {
         return (advertId == null || status == null) ? new ArrayList<>() : requests().values()
-                                                                          .stream()
-                                                                          .filter(request -> advertId.equals(request.getAdvertId()) && request.getStatus() == status)
-                                                                          .collect(Collectors.toCollection(ArrayList::new));
+                .stream()
+                .filter(request -> advertId.equals(request.getAdvertId()) && request.getStatus() == status)
+                .collect(Collectors.toCollection(ArrayList::new));
     }
 
     /**
@@ -92,10 +92,32 @@ public class ExchangeRequestRepository {
      */
     public List<ExchangeRequest> findAcceptedRequestsByUser(String username) {
         return username == null ? new ArrayList<>() : requests().values()
-                                                      .stream()
-                                                      .filter(request -> request.getStatus() == ExchangeRequestStatus.ACCEPTED)
-                                                      .filter(request -> username.equals(request.getStudentUsername()) || username.equals(request.getTeacherUsername()))
-                                                      .collect(Collectors.toCollection(ArrayList::new));
+                .stream()
+                .filter(request -> request.getStatus() == ExchangeRequestStatus.ACCEPTED)
+                .filter(request -> username.equals(request.getStudentUsername()) || username.equals(request.getTeacherUsername()))
+                .collect(Collectors.toCollection(ArrayList::new));
+    }
+
+    /**
+     * @return tutte le richieste in cui l'utente è <i>studente</i> o <i>insegnante</i> (in qualunque ruolo e stato);
+     * lista vuota se lo username è {@code null}
+     */
+    public List<ExchangeRequest> findRequestsByUser(String username) {
+        return username == null ? new ArrayList<>() : requests().values()
+                .stream()
+                .filter(request -> username.equals(request.getStudentUsername()) || username.equals(request.getTeacherUsername()))
+                .collect(Collectors.toCollection(ArrayList::new));
+    }
+
+    /**
+     * @return tutte le richieste tra i due utenti, in qualunque stato e in qualunque ruolo: l'uno <i>studente</i> e
+     * l'altro <i>insegnante</i>, o viceversa; lista vuota se uno dei due username è {@code null}
+     */
+    public List<ExchangeRequest> findRequestsBetween(String userA, String userB) {
+        return (userA == null || userB == null) ? new ArrayList<>() : requests().values()
+                .stream()
+                .filter(request -> (userA.equals(request.getStudentUsername()) && userB.equals(request.getTeacherUsername())) || (userB.equals(request.getStudentUsername()) && userA.equals(request.getTeacherUsername())))
+                .collect(Collectors.toCollection(ArrayList::new));
     }
 
     /** Verifica la presenza dell'identificativo. */

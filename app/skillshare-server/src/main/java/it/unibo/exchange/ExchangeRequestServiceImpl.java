@@ -7,7 +7,6 @@ import it.unibo.database.DatabaseTransactionRunner;
 import it.unibo.profile.AuthException;
 import it.unibo.profile.UserRepository;
 import it.unibo.profile.UserSession;
-import it.unibo.skill.Tag;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -51,7 +50,6 @@ public class ExchangeRequestServiceImpl extends RemoteServiceServlet implements 
      */
     @Override
     public ExchangeRequest getRequestForEdit(String requestId) throws AuthException, ExchangeRequestException {
-
         return manager.getRequestForEdit(requestId, UserSession.getEmail(getThreadLocalRequest()));
     }
 
@@ -60,9 +58,8 @@ public class ExchangeRequestServiceImpl extends RemoteServiceServlet implements 
      * @implNote legge l'email dell'utente dalla sessione e delega la modifica della richiesta al manager.
      */
     @Override
-    public ExchangeRequest updateRequest(String requestId, TimeSlot slot, String lessonDate, List<Tag> interestedSkills) throws AuthException, ExchangeRequestException {
-
-        return manager.updateRequest(requestId, slot, lessonDate, interestedSkills, UserSession.getEmail(getThreadLocalRequest()));
+    public ExchangeRequest updateRequest(String requestId, ExchangeRequest request) throws AuthException, ExchangeRequestException {
+        return manager.updateRequest(requestId, request, UserSession.getEmail(getThreadLocalRequest()));
     }
 
     /**
