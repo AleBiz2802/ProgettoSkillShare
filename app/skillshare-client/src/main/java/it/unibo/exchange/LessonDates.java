@@ -7,7 +7,7 @@ import it.unibo.adv.calendar.TimeSlotCalendar;
 import java.util.Date;
 
 /** Conversione e descrizione per l'utente delle date delle lezioni */
-final class LessonDates {
+public final class LessonDates {
     private static final DateTimeFormat ISO = DateTimeFormat.getFormat("yyyy-MM-dd");
     /** Formato del tipo: lunedì 7 dicembre 2026 */
     private static final DateTimeFormat LONG = DateTimeFormat.getFormat("EEEE d MMMM yyyy");
@@ -26,7 +26,7 @@ final class LessonDates {
      * @return data e orario della lezione
      * @implNote se la data non è leggibile resta nel formato ISO
      */
-    static String toText(Lesson lesson) {
+    public static String toText(Lesson lesson) {
         String date = lesson.getDate();
         try {
             date = LONG.format(ISO.parseStrict(date));

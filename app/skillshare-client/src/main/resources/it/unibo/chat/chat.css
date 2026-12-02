@@ -1,0 +1,291 @@
+.chat-page {
+	--notice-max-width: 32rem; /* larghezza massima degli avvisi nella pagina (vedi notice.css) */
+	display: grid;
+	grid-template-columns: minmax(12rem, 18rem) minmax(0, 1fr);
+	grid-template-rows: minmax(0, 1fr);
+	box-sizing: border-box;
+	height: calc(100vh - var(--app-shell-header-height, 4.5rem));
+	height: calc(100dvh - var(--app-shell-header-height, 4.5rem));
+}
+/*----------------------------------- ELENCO DELLE CHAT (ChatList) -------------------------------*/
+.chat-list {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+	box-sizing: border-box;
+	min-height: 0;
+	padding: 1rem;
+	overflow-y: auto;
+	border-right: 1px solid var(--color-grid);
+}
+.chat-list-title {
+	margin-bottom: 0.5rem;
+	color: var(--color-title-shoe-wax);
+	font-size: 1.2em;
+	font-weight: bold;
+}
+.chat-list .warning-box,
+.chat-list .error-box {
+	margin-bottom: 0;
+}
+.chat-list-item {
+	padding: 0.5rem 0.75rem;
+	border-radius: 0.5rem;
+}
+.chat-list-item:hover {
+	background: var(--color-grid-light);
+}
+/* Chat aperta */
+.chat-list-item.chat-list-item-open,
+.chat-list-item.chat-list-item-open:hover {
+	background: var(--color-light-green);
+}
+/*----------------------------------- CHAT APERTA (ChatGUI) -------------------------------*/
+.chat-open {
+	display: flex;
+	flex-direction: column;
+	box-sizing: border-box;
+	min-width: 0;
+	min-height: 0;
+	padding: 1rem;
+}
+
+.chat-open-body {
+	display: grid;
+	flex: 1 1 auto;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+	grid-template-rows: minmax(0, 1fr);
+	gap: 1rem;
+	min-height: 0;
+}
+.chat-messages {
+	box-sizing: border-box;
+	min-width: 0;
+	min-height: 0;
+	overflow-y: auto;
+	border: 1px solid var(--color-grid);
+	border-radius: 0.5rem;
+	background: var(--color-surface);
+}
+
+.chat-side {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	min-height: 0;
+	overflow-y: auto;
+}
+.chat-side > * {
+	flex: none;
+}
+.chat-side > .chat-detail {
+	display: flex;
+	flex: 1 1 auto;
+	flex-direction: column;
+	min-height: 0;
+}
+/*----------------------------------- Schede Impato e Insegno -------------------------------*/
+.chat-tabs {
+	display: flex;
+	margin-bottom: 1rem;
+	border-bottom: 2px solid var(--color-grid);
+}
+.chat-tab {
+	flex: 1 1 0;
+	margin-bottom: -2px;
+	padding: 0.6em 1em;
+	border: 0;
+	border-bottom: 3px solid transparent;
+	background: none;
+	color: var(--color-text-muted);
+	font: inherit;
+	font-weight: 600;
+	cursor: pointer;
+}
+.chat-tab:hover {
+	color: var(--color-dark-green);
+}
+.chat-tab:focus-visible {
+	outline: var(--outline-px) solid var(--color-primary-green);
+	outline-offset: calc(-1 * var(--outline-px));
+}
+.chat-tab.chat-tab-selected {
+	border-bottom-color: var(--color-primary-green);
+	color: var(--color-dark-green);
+}
+
+.chat-adverts {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+	margin-bottom: 1rem;
+}
+.chat-advert {
+	padding: 0.6em 0.9em;
+	border: 1px solid var(--color-grid);
+	border-radius: 0.5rem;
+	background: var(--color-surface);
+	color: var(--color-text);
+	font: inherit;
+	overflow-wrap: anywhere;
+	text-align: left;
+	cursor: pointer;
+}
+.chat-advert:hover {
+	background: var(--color-grid-light);
+}
+.chat-advert:focus-visible {
+	outline: var(--outline-px) solid var(--color-primary-green);
+	outline-offset: var(--outline-px);
+}
+.chat-advert.chat-advert-selected {
+	border-color: var(--color-primary-green);
+	background: var(--color-light-green);
+	font-weight: 600;
+}
+/*----------------------------------- Riquadri  ---------------------------------------------*/
+.chat-panel {
+	margin-bottom: 1rem;
+}
+.chat-panel-title {
+	margin-bottom: 0.5rem;
+	color: var(--color-dark-green);
+	font-size: 1.1em;
+	font-weight: bold;
+}
+
+.chat-panel-header {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem 1rem;
+	margin-bottom: 0.5rem;
+}
+.chat-panel-header .chat-panel-title {
+	margin-bottom: 0;
+}
+.chat-panel-header .warning-box {
+	margin: 0 0 0 auto;
+}
+
+.chat-requests {
+	display: flex;
+	flex: 1 1 auto;
+	flex-direction: column;
+	min-height: 0;
+}
+.chat-panel.chat-history {
+	display: flex;
+	flex: 1 1 auto;
+	flex-direction: column;
+	min-height: 14rem;
+}
+.chat-history-list {
+	flex: 1 1 auto;
+	min-height: 0;
+	overflow-y: auto;
+}
+/*----------------------------------- RICHIESTA (RequestCard) -------------------------------*/
+.chat-request {
+	--request-accent: var(--color-field-line);
+	--request-tint: var(--color-grid-light);
+	--request-ink: var(--color-text);
+	margin-bottom: 0.75rem;
+	padding: 0.75rem 1rem;
+	border: 1px solid var(--color-grid);
+	border-radius: 0.5rem;
+	background: var(--color-surface);
+}
+.request-status-waiting {
+	--request-accent: var(--color-warning);
+	--request-tint: var(--color-warning-light);
+	--request-ink: var(--color-warning);
+}
+.request-status-invalidated {
+	--request-accent: var(--color-attention);
+	--request-tint: var(--color-attention-light);
+	--request-ink: var(--color-attention);
+}
+.request-status-accepted {
+	--request-accent: var(--color-primary-green);
+	--request-tint: var(--color-light-green);
+	--request-ink: var(--color-dark-green);
+}
+.request-status-rejected {
+	--request-accent: var(--color-alert);
+	--request-tint: var(--color-alert-light);
+	--request-ink: var(--color-alert);
+}
+.request-status-retreated,
+.request-status-cancelled {
+	--request-accent: var(--color-field-line);
+	--request-tint: var(--color-grid-light);
+	--request-ink: var(--color-on-disabled);
+}
+
+.chat-request.chat-request-open {
+	padding: calc(0.75rem - 1px) calc(1rem - 1px);
+	border: 2px solid var(--request-accent);
+}
+
+.chat-request-header {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 0.5rem 1rem;
+}
+.chat-request-badge {
+	display: inline-block;
+	flex: none;
+	margin-left: auto;
+	padding: 0.15em 0.75em;
+	border: 1px solid var(--request-accent);
+	border-radius: 999px;
+	background: var(--request-tint);
+	color: var(--request-ink);
+	font-size: 0.9em;
+	font-weight: 600;
+	white-space: nowrap;
+}
+.chat-request-badge::first-letter {
+	text-transform: uppercase;
+}
+.chat-request-header + .chat-request-row,
+.chat-request-row + .chat-request-row {
+	margin-top: 0.5rem;
+}
+.chat-request-caption {
+	margin-bottom: 0.25rem;
+	color: var(--color-dark-green);
+	font-weight: bold;
+}
+/* Azioni a destra, in fondo alla richiesta */
+.chat-request-actions {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: flex-end;
+	gap: 0.5rem 1rem;
+	margin-top: 0.75rem;
+	font-weight: bold;
+}
+
+
+@media (max-width: 64rem) {
+	.chat-page {
+		grid-template-columns: minmax(0, 1fr);
+		grid-template-rows: none;
+		height: auto;
+	}
+	.chat-list {
+		border-right: 0;
+		border-bottom: 1px solid var(--color-grid);
+	}
+	.chat-open-body {
+		grid-template-columns: minmax(0, 1fr);
+		grid-template-rows: none;
+	}
+	.chat-messages {
+		min-height: 16rem;
+	}
+}

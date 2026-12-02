@@ -17,6 +17,12 @@
 	background: var(--color-light-green);
 	color: var(--color-dark-green);
 }
+/* Larghezza massima facoltativa dei riquadri nel layout: nessun limite finché non si imposta --notice-max-width, anche solo su un contenitore */
+.error-box,
+.warning-box,
+.success-box {
+	max-width: var(--notice-max-width, none);
+}
 /* Riquadro (avviso o errore) con un collegamento per rimediare: sta a destra del testo e va a capo, sempre a destra, se non c'è posto */
 .notice-action {
 	display: flex;
