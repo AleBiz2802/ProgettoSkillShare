@@ -10,13 +10,11 @@ import it.unibo.HasChanges;
 import it.unibo.adv.AdvService;
 import it.unibo.adv.AdvServiceAsync;
 import it.unibo.adv.Advert;
-import it.unibo.adv.TimeSlot;
 import it.unibo.layout.Overlay;
 import it.unibo.notice.ErrorBox;
 import it.unibo.notice.SuccessBox;
 import it.unibo.routing.Page;
 import it.unibo.routing.Route;
-import it.unibo.skill.Tag;
 
 import java.util.List;
 
@@ -50,6 +48,8 @@ public class ModifyExchangeRequestGUI implements Page, HasChanges {
     private final Overlay savingDialog = new Overlay(new Label("Attendi il completamento del salvataggio..."));
 
     private Advert advert;
+    /** La richiesta come caricata dal server */
+    private ExchangeRequest original;
     private ExchangeRequestForm form;
     private boolean saving;
     private int navigationId;
@@ -136,6 +136,7 @@ public class ModifyExchangeRequestGUI implements Page, HasChanges {
 
     /** Mostra il modulo con le selezioni originali ancora valide. */
     private void showForm(ExchangeRequest original) {
+        this.original = original;
         page.remove(loading);
         page.add(createAdvertSummary());
 
@@ -191,11 +192,14 @@ public class ModifyExchangeRequestGUI implements Page, HasChanges {
             return;
         }
 
-        TimeSlot slot = form.getTimeSlot();
-        String lessonDate = form.getLessonDate();
-        List<Tag> interestedSkills = form.getInterestedSkills();
+        ExchangeRequest edited = new ExchangeRequest();
+        edited.setAdvertId(original.getAdvertId());
+        edited.setInitialMessage(original.getInitialMessage());
+        edited.setTimeSlot(form.getTimeSlot());
+        edited.setLessonDate(form.getLessonDate());
+        edited.setInterestedSkills(form.getInterestedSkills());
 
-        List<ExchangeRequestError> errors = ExchangeRequestValidator.validateEditableFields(slot, lessonDate, interestedSkills);
+        List<ExchangeRequestError> errors = ExchangeRequestValidator.validate(edited);
 
         form.showErrors(errors);
 
@@ -210,7 +214,7 @@ public class ModifyExchangeRequestGUI implements Page, HasChanges {
         form.showFailure(false);
         setSaving(true);
 
-        service.updateRequest(requestId, slot, lessonDate, interestedSkills, new AppCallback<>() {
+        service.updateRequest(requestId, edited, new AppCallback<>() {
 
             @Override
             public void onSuccess(ExchangeRequest updated) {
