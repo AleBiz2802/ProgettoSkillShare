@@ -14,8 +14,9 @@ import java.util.stream.Collectors;
  * @implNote Le scritture non aprono transazioni né fanno commit: se ne occupa il manager con
  * {@link it.unibo.database.TransactionRunner}.
  * @see AdvInterface
+ * @see AdvArchiveInterface
  */
-public class AdvRepository implements AdvInterface {
+public class AdvRepository implements AdvInterface, AdvArchiveInterface {
     /**
      * Restituisce la collezione degli annunci, indicizzata per identificativo.
      * @return la collezione degli annunci
@@ -50,6 +51,12 @@ public class AdvRepository implements AdvInterface {
         }
 
         return adv;
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public Advert searchAnyAdvertById(String id) {
+        return id == null ? null : advs().get(id);
     }
 
     /** {@inheritDoc} */

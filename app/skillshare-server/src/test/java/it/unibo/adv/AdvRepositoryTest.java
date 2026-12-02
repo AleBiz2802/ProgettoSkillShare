@@ -151,6 +151,29 @@ class AdvRepositoryTest {
     }
 
     @Test
+    void searchAnyAdvertById_removedAdvert_returnsRemovedAdvert() {
+        repository.saveAdvert(advert("id-1", AUTHOR, 1000));
+        repository.removeAdvert(advert("id-1", AUTHOR, 1000));
+        Advert found = repository.searchAnyAdvertById("id-1");
+
+        assertNotNull(found);
+        assertEquals(AdvertStatus.REMOVED, found.getStatus());
+    }
+
+    @Test
+    void searchAnyAdvertById_publishedAdvert_returnsAdvert() {
+        repository.saveAdvert(advert("id-1", AUTHOR, 1000));
+
+        assertEquals("id-1", repository.searchAnyAdvertById("id-1").getId());
+    }
+
+    @Test
+    void searchAnyAdvertById_unknownOrNullId_returnsNull() {
+        assertNull(repository.searchAnyAdvertById("unknown"));
+        assertNull(repository.searchAnyAdvertById(null));
+    }
+
+    @Test
     void removeAdvert_alreadyRemoved_throwsIAE() {
         Advert adv = advert("id-1", AUTHOR, 1000);
         repository.saveAdvert(adv);

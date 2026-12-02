@@ -213,9 +213,10 @@ public class AdvManager {
 
             // Invalida le richieste in attesa associate alle fasce rimosse
             if (!removedSlots.isEmpty()) {
+                Date invalidatedAt = new Date();
                 for (ExchangeRequest request : exchangeRequests.findPendingRequestsByAdvertId(original.getId())) {
                     if (removedSlots.contains(request.getTimeSlot())) {
-                        request.setStatus(ExchangeRequestStatus.INVALIDATED);
+                        request.changeStatus(ExchangeRequestStatus.INVALIDATED, invalidatedAt);
                         exchangeRequests.updateRequest(request);
                     }
                 }
