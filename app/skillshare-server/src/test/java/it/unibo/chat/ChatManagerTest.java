@@ -6,6 +6,7 @@ import it.unibo.adv.AdvertStatus;
 import it.unibo.adv.TimeSlot;
 import it.unibo.adv.Weekday;
 import it.unibo.database.DatabaseCore;
+import it.unibo.database.DatabaseTransactionRunner;
 import it.unibo.exchange.ExchangeRequest;
 import it.unibo.exchange.ExchangeRequestRepository;
 import it.unibo.exchange.ExchangeRequestStatus;
@@ -17,8 +18,12 @@ import it.unibo.profile.UserRepository;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.Date;
@@ -31,6 +36,9 @@ import static it.unibo.exchange.ExchangeRequestStatus.REJECTED;
 import static it.unibo.exchange.ExchangeRequestStatus.RETREATED;
 import static it.unibo.exchange.ExchangeRequestStatus.WAITING;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 
 class ChatManagerTest {
     private static final String ANNA = "anna";
@@ -45,41 +53,50 @@ class ChatManagerTest {
     private static final String CONCLUDED_DATE = "2026-11-23";
     private static final LocalDateTime NOW = LocalDateTime.of(2026, 12, 1, 10, 0);
     private static final TimeSlot SLOT = new TimeSlot(Weekday.MONDAY, 15 * 60, 18 * 60);
+    private static final Date NOW_DATE = Date.from(NOW.toInstant(ZoneOffset.UTC));
+    /** Attesa breve: nei test senza messaggi nuovi la chiamata termina alla scadenza */
+    private static final Duration SHORT_WAIT = Duration.ofMillis(50);
+    private static final Duration LONG_WAIT = Duration.ofSeconds(10);
 
     private ExchangeRequestRepository requests;
+    private ChatMessageRepository messages;
     private AdvRepository adverts;
     private UserRepository users;
+    private ChatEvents events;
     private ChatManager manager;
 
     @BeforeEach
     void setUp() {
         DatabaseCore.enableTestMode();
         requests = new ExchangeRequestRepository();
+        messages = new ChatMessageRepository();
         adverts = new AdvRepository();
         users = new UserRepository();
-        manager = new ChatManager(requests, adverts, users, Clock.fixed(NOW.toInstant(ZoneOffset.UTC), ZoneOffset.UTC));
+        events = spy(new ChatEvents());
+        manager = managerWaiting(SHORT_WAIT);
         registerUser(ANNA_MAIL, ANNA);
         registerUser(LUCA_MAIL, LUCA);
         registerUser(MARCO_MAIL, MARCO);
+        DatabaseCore.commit();  // I repository non fanno commit: la base di partenza va confermata qui
     }
-
     @AfterEach
     void tearDown() {
         DatabaseCore.close();
         DatabaseCore.disableTestMode();
     }
 
+    private ChatManager managerWaiting(Duration waitTimeout) {
+        return new ChatManager(requests, messages, adverts, users, new DatabaseTransactionRunner(), events, waitTimeout, Clock.fixed(NOW.toInstant(ZoneOffset.UTC), ZoneOffset.UTC));
+    }
     private void registerUser(String mail, String username) {
         User profile = new User(mail);
         profile.setUsername(username);
         users.save(new StoredUser(profile, "pwdHash"));
         users.updateProfile(mail, "", List.of());
     }
-
     private static Date at(long millis) {
         return new Date(millis);
     }
-
     private static Advert advert(String id, String author) {
         Advert advert = new Advert();
         advert.setId(id);
@@ -88,11 +105,9 @@ class ChatManagerTest {
         advert.setAvailability(List.of(SLOT));
         return advert;
     }
-
     private void saveAdvert(String id, String author) {
         adverts.saveAdvert(advert(id, author));
     }
-
     private static ExchangeRequest request(String id, String advertId, String student, String teacher, ExchangeRequestStatus status, Date sentAt, Date updatedAt) {
         ExchangeRequest request = new ExchangeRequest();
         request.setId(id);
@@ -105,23 +120,36 @@ class ChatManagerTest {
         request.setSentAt(sentAt);
         return request;
     }
-
     private void save(ExchangeRequest... toSave) {
         for (ExchangeRequest request : toSave) {
             requests.saveRequest(request);
         }
+        DatabaseCore.commit();
     }
-
+    private static ChatMessage message(String id, String sender, String recipient, long sentAt) {
+        return new ChatMessage(id, sender, recipient, "testo " + id, at(sentAt));
+    }
+    private void save(ChatMessage... toSave) {
+        for (ChatMessage message : toSave) {
+            messages.saveMessage(message);
+        }
+        DatabaseCore.commit();
+    }
+    private static List<String> messageIds(List<ChatMessage> chatMessages) {
+        return chatMessages.stream().map(ChatMessage::getId).toList();
+    }
     private static List<String> advertIds(List<AdvertRequests> entries) {
         return entries.stream().map(entry -> entry.getAdvert().getId()).toList();
     }
-
     private static List<String> ids(List<ExchangeRequest> exchangeRequests) {
         return exchangeRequests.stream().map(ExchangeRequest::getId).toList();
     }
-
     private static List<String> usernames(List<ChatSummary> chats) {
         return chats.stream().map(ChatSummary::getUsername).toList();
+    }
+    private void saveChatWithLuca() {
+        saveAdvert("adv-luca", LUCA);
+        save(request("r-1", "adv-luca", ANNA, LUCA, WAITING, at(1), at(1)));
     }
 
     @Test
@@ -264,12 +292,141 @@ class ChatManagerTest {
         assertEquals(Set.of(LUCA, MARCO), Set.copyOf(usernames(chats)));
     }
     @Test
-    void getChats_severalChats_sortedByUsername() throws Exception {
+    void getChats_severalChats_sortedByMostRecentLastMessage() throws Exception {
         saveAdvert("adv-marco", MARCO);
         saveAdvert("adv-luca", LUCA);
-        save(request("r-1", "adv-marco", ANNA, MARCO, WAITING, at(1), at(600)),
-                request("r-2", "adv-luca", ANNA, LUCA, WAITING, at(2), at(100)));
+        save(request("r-1", "adv-marco", ANNA, MARCO, WAITING, at(1), at(1)),
+                request("r-2", "adv-luca", ANNA, LUCA, WAITING, at(2), at(2)));
+        save(message("m-marco", ANNA, MARCO, 300), message("m-luca", LUCA, ANNA, 700));
 
         assertEquals(List.of(LUCA, MARCO), usernames(manager.getChats(ANNA_MAIL)));
+    }
+    @Test
+    void getChats_sameLastMessageInstant_sortedByUsername() throws Exception {
+        saveAdvert("adv-marco", MARCO);
+        saveAdvert("adv-luca", LUCA);
+        save(request("r-1", "adv-marco", ANNA, MARCO, WAITING, at(1), at(1)),
+                request("r-2", "adv-luca", ANNA, LUCA, WAITING, at(2), at(2)));
+        save(message("m-marco", ANNA, MARCO, 100), message("m-luca", LUCA, ANNA, 100));
+
+        assertEquals(List.of(LUCA, MARCO), usernames(manager.getChats(ANNA_MAIL)));
+    }
+    @Test
+    void getChats_chatWithoutMessages_isSortedLast() throws Exception {
+        saveAdvert("adv-luca", LUCA);
+        saveAdvert("adv-marco", MARCO);
+        save(request("r-1", "adv-luca", ANNA, LUCA, WAITING, at(1), at(1)),
+                request("r-2", "adv-marco", ANNA, MARCO, WAITING, at(2), at(2)));
+        save(message("m-marco", ANNA, MARCO, 100));
+
+        assertEquals(List.of(MARCO, LUCA), usernames(manager.getChats(ANNA_MAIL)));
+    }
+    @Test
+    void sendMessage_validText_returnsTrimmedMessageFromSender() throws Exception {
+        saveChatWithLuca();
+        ChatMessage sent = manager.sendMessage(ANNA_MAIL, LUCA, "  Ciao Luca \n");
+
+        assertFalse(sent.getId().isBlank());
+        assertEquals(ANNA, sent.getSenderUsername());
+        assertEquals(LUCA, sent.getRecipientUsername());
+        assertEquals("Ciao Luca", sent.getText());
+        assertEquals(NOW_DATE, sent.getSentAt());
+    }
+    @Test
+    void sendMessage_validText_savesMessageInChatAndCommits() throws Exception {
+        saveChatWithLuca();
+        ChatMessage sent = manager.sendMessage(ANNA_MAIL, LUCA, "Ciao");
+        DatabaseCore.getDB().rollback();
+
+        assertEquals(List.of(sent.getId()), messageIds(messages.findMessagesBetween(LUCA, ANNA)));
+    }
+    @Test
+    void sendMessage_validText_notifiesSenderAndRecipient() throws Exception {
+        saveChatWithLuca();
+        manager.sendMessage(ANNA_MAIL, LUCA, "Ciao");
+
+        verify(events).notifyUsers(ANNA, LUCA);
+    }
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(strings = {"", "   ", "\t\n "})
+    void sendMessage_emptyText_throwsMessageEmptyAndSavesNothing(String text) {
+        saveChatWithLuca();
+
+        ChatException thrown = assertThrows(ChatException.class, () -> manager.sendMessage(ANNA_MAIL, LUCA, text));
+
+        assertEquals(ChatError.MESSAGE_EMPTY, thrown.getError());
+        assertTrue(messages.findMessagesBetween(ANNA, LUCA).isEmpty());
+        verifyNoInteractions(events);
+    }
+    @Test
+    void sendMessage_noRequestsBetweenUsers_throwsChatNotAvailableAndSavesNothing() {
+        saveAdvert("adv-marco", MARCO);
+        save(request("r-1", "adv-marco", ANNA, MARCO, WAITING, at(1), at(1))); // Anna ha una richiesta con qualcuno
+
+        ChatException thrown = assertThrows(ChatException.class, () -> manager.sendMessage(ANNA_MAIL, LUCA, "Ciao"));
+
+        assertEquals(ChatError.CHAT_NOT_AVAILABLE, thrown.getError());
+        assertTrue(messages.findMessagesBetween(ANNA, LUCA).isEmpty());
+        verifyNoInteractions(events);
+    }
+    @Test
+    void sendMessage_nullUser_throwsNotAuthenticated() {
+        AuthException thrown = assertThrows(AuthException.class, () -> manager.sendMessage(null, LUCA, "Ciao"));
+
+        assertEquals(AuthError.NOT_AUTHENTICATED, thrown.getError());
+    }
+    @Test
+    void waitForUpdates_nullSince_returnsAllMessagesOfThePairAtOnceWithReadInstant() throws Exception {
+        saveChatWithLuca();
+        save(message("m-2", LUCA, ANNA, 20), message("m-1", ANNA, LUCA, 10), message("m-other", ANNA, MARCO, 15));
+
+        ChatUpdate update = manager.waitForUpdates(ANNA_MAIL, LUCA, null);
+
+        assertEquals(List.of("m-1", "m-2"), messageIds(update.getMessages()));
+        assertEquals(NOW_DATE, update.getSince());
+    }
+    @Test
+    void waitForUpdates_nullSinceWithoutMessages_returnsEmptyUpdateAtOnce() throws Exception {
+        saveChatWithLuca();
+        ChatUpdate update = manager.waitForUpdates(ANNA_MAIL, LUCA, null);
+
+        assertTrue(update.getMessages().isEmpty());
+        assertEquals(NOW_DATE, update.getSince());
+    }
+    @Test
+    void waitForUpdates_sinceWithNewerMessages_returnsMessagesNotBeforeSince() throws Exception {
+        saveChatWithLuca();
+        save(
+                message("m-10", ANNA, LUCA, 10),
+                message("m-20", LUCA, ANNA, 20),
+                message("m-30", ANNA, LUCA, 30)
+        );
+        ChatUpdate update = manager.waitForUpdates(ANNA_MAIL, LUCA, at(20));
+
+        assertEquals(List.of("m-20", "m-30"), messageIds(update.getMessages()));
+        assertEquals(NOW_DATE, update.getSince());
+    }
+    @Test
+    void waitForUpdates_noNewMessagesUntilTimeout_returnsNull() throws Exception {
+        saveChatWithLuca();
+        save(message("m-10", ANNA, LUCA, 10));
+
+        assertNull(manager.waitForUpdates(ANNA_MAIL, LUCA, at(20)));
+    }
+    @Test
+    void waitForUpdates_otherUserHasNoRequestsWithUser_throwsChatNotAvailable() {
+        saveAdvert("adv-marco", MARCO);
+        save(request("r-1", "adv-marco", ANNA, MARCO, WAITING, at(1), at(1)));
+
+        ChatException thrown = assertThrows(ChatException.class, () -> manager.waitForUpdates(ANNA_MAIL, LUCA, null));
+
+        assertEquals(ChatError.CHAT_NOT_AVAILABLE, thrown.getError());
+    }
+    @Test
+    void waitForUpdates_unauthenticatedUser_throwsNotAuthenticated() {
+        AuthException thrown = assertThrows(AuthException.class, () -> manager.waitForUpdates(null, LUCA, null));
+
+        assertEquals(AuthError.NOT_AUTHENTICATED, thrown.getError());
     }
 }

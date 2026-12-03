@@ -3,6 +3,8 @@ package it.unibo.exchange;
 import com.google.gwt.user.server.rpc.jakarta.RemoteServiceServlet;
 import it.unibo.adv.AdvRepository;
 import it.unibo.adv.TimeSlot;
+import it.unibo.chat.ChatEvents;
+import it.unibo.chat.ChatMessageRepository;
 import it.unibo.database.DatabaseTransactionRunner;
 import it.unibo.profile.AuthException;
 import it.unibo.profile.UserRepository;
@@ -20,11 +22,12 @@ public class ExchangeRequestServiceImpl extends RemoteServiceServlet implements 
     private final ExchangeRequestManager manager;
 
     /**
-     * Crea l'{@link ExchangeRequestManager} con i repository di richieste, annunci e utenti e con un
-     * {@link DatabaseTransactionRunner}
+     * Crea l'{@link ExchangeRequestManager} con i repository di richieste, annunci, utenti e messaggi, con un
+     * {@link DatabaseTransactionRunner} e con {@link ChatEvents#INSTANCE}
      */
     public ExchangeRequestServiceImpl() {
-        this.manager = new ExchangeRequestManager(new ExchangeRequestRepository(), new AdvRepository(), new UserRepository(), new DatabaseTransactionRunner());
+        this.manager = new ExchangeRequestManager(new ExchangeRequestRepository(), new AdvRepository(), new UserRepository(),
+                new ChatMessageRepository(), new DatabaseTransactionRunner(), ChatEvents.INSTANCE);
     }
 
     /** Costruttore usato nei test. */

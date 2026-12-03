@@ -2,6 +2,7 @@ package it.unibo.chat;
 
 import it.unibo.adv.AdvArchiveInterface;
 import it.unibo.adv.Advert;
+import it.unibo.database.TransactionRunner;
 import it.unibo.exchange.ExchangeRequest;
 import it.unibo.exchange.ExchangeRequestManager;
 import it.unibo.exchange.ExchangeRequestRepository;
@@ -10,37 +11,61 @@ import it.unibo.profile.AuthException;
 import it.unibo.profile.AuthenticationInterface;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.*;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
-/** Legge le chat dell'utente */
+/**
+ * Legge le chat dell'utente e ne gestisce i messaggi.
+ * <p>
+ * Le richieste di un utente che attende i messaggi nuovi ({@link #waitForUpdates}) sono tenute aperte finché
+ * {@link ChatEvents} non segnala una novità o finché l'attesa non scade.
+ * </p>
+ */
 public class ChatManager {
     private static final Comparator<Date> OLDEST_FIRST = Comparator.nullsFirst(Comparator.naturalOrder());
     private final ExchangeRequestRepository requests;
+    private final ChatMessageRepository messages;
     private final AdvArchiveInterface adverts;
     private final AuthenticationInterface users;
+    private final TransactionRunner transactions;
+    private final ChatEvents events;
+    /** Durata massima dell'attesa dei messaggi nuovi */
+    private final Duration waitTimeout;
     private final Clock clock;
 
     /**
      * Costruisce un {@code ChatManager} che usa l'orologio di sistema.
-     * @param requests repository delle <i>richieste</i>: non {@code null}
-     * @param adverts  archivio degli <i>annunci</i>: non {@code null}
-     * @param users    repository degli <i>utenti</i>: non {@code null}
+     * @param requests     repository delle <i>richieste</i>: non {@code null}
+     * @param messages     repository dei <i>messaggi</i>: non {@code null}
+     * @param adverts      archivio degli <i>annunci</i>: non {@code null}
+     * @param users        repository degli <i>utenti</i>: non {@code null}
+     * @param transactions esecutore delle <i>transazioni</i>: non {@code null}
+     * @param events       soggetto che avvisa gli utenti in attesa: non {@code null}
+     * @param waitTimeout  durata massima dell'attesa dei messaggi nuovi: non {@code null}
      */
-    ChatManager(ExchangeRequestRepository requests, AdvArchiveInterface adverts, AuthenticationInterface users) {
-        this(requests, adverts, users, Clock.systemDefaultZone());
+    ChatManager(ExchangeRequestRepository requests, ChatMessageRepository messages, AdvArchiveInterface adverts, AuthenticationInterface users, TransactionRunner transactions, ChatEvents events, Duration waitTimeout) {
+        this(requests, messages, adverts, users, transactions, events, waitTimeout, Clock.systemDefaultZone());
     }
 
     /**
      * Costruisce un {@code ChatManager} con l'orologio indicato.
-     * @param clock orologio con cui stabilire se lo scambio di una richiesta è concluso: non {@code null}
+     * @param clock orologio con cui stabilire se lo scambio di una richiesta è concluso e assegnare l'istante dei
+     *              messaggi e delle letture: non {@code null}
      * @implSpec Per i test
-     * @see #ChatManager(ExchangeRequestRepository, AdvArchiveInterface, AuthenticationInterface)
+     * @see #ChatManager(ExchangeRequestRepository, ChatMessageRepository, AdvArchiveInterface, AuthenticationInterface,
+     * TransactionRunner, ChatEvents, Duration)
      */
-    ChatManager(ExchangeRequestRepository requests, AdvArchiveInterface adverts, AuthenticationInterface users, Clock clock) {
+    ChatManager(ExchangeRequestRepository requests, ChatMessageRepository messages, AdvArchiveInterface adverts, AuthenticationInterface users, TransactionRunner transactions, ChatEvents events, Duration waitTimeout, Clock clock) {
         this.requests = requests;
+        this.messages = messages;
         this.adverts = adverts;
         this.users = users;
+        this.transactions = transactions;
+        this.events = events;
+        this.waitTimeout = waitTimeout;
         this.clock = clock;
     }
 
@@ -55,25 +80,120 @@ public class ChatManager {
     /**
      * Restituisce le chat dell'utente.
      * @param email email dell'utente
-     * @return una chat per ogni utente con cui c'è almeno una richiesta, in ordine di username; <br> lista vuota se
+     * @return una chat per ogni utente con cui c'è almeno una richiesta, dalla più recente rispetto all'ultimo
+     * messaggio; a pari istante, e per ultime quelle senza messaggi, in ordine di username; <br> lista vuota se
      * l'utente non ha richieste
      * @throws AuthException con {@link AuthError#NOT_AUTHENTICATED} se l'email è {@code null} o l'utente non esiste
      */
     public List<ChatSummary> getChats(String email) throws AuthException {
         String username = users.requireProfile(email).getUsername();
+        Map<String,Date> lastMessageAt = new HashMap<>(); // altro utente -> istante dell'ultimo messaggio; null senza messaggi
 
-        Set<String> others = new TreeSet<>();
-        for (ExchangeRequest request : requests.findRequestsByUser(username)) {
+        for (ExchangeRequest request : requests.findRequestsByUser(username)) { // Le chat sono basate sulla persistenza delle richieste.
             String other = Objects.equals(username, request.getStudentUsername()) ? request.getTeacherUsername() : request.getStudentUsername();
-            if (other != null) {
-                others.add(other);
+            if (other != null && !lastMessageAt.containsKey(other)) {
+                ChatMessage last = messages.findLastMessageBetween(username, other);
+                lastMessageAt.put(other, last == null ? null : last.getSentAt());
             }
         }
-        List<ChatSummary> summaries = new ArrayList<>();
-        for (String other : others) {
-            summaries.add(new ChatSummary(other));
+        return lastMessageAt.entrySet()
+                .stream()
+                .sorted(Map.Entry.<String,Date>comparingByValue(OLDEST_FIRST.reversed()) // ordina i valori (Date) in ordine decrescente
+                        .thenComparing(Map.Entry.comparingByKey()))    // con valori identici, ordina le chiavi (String) in ordine crescente
+                .map(chat -> new ChatSummary(chat.getKey()))    // crea un ChatSummary con l'altro utente
+                .toList();
+    }
+
+    /**
+     * Verifica che tra i due utenti ci sia almeno una richiesta, in qualunque stato e ruolo.
+     * @throws ChatException con {@link ChatError#CHAT_NOT_AVAILABLE} se non ce ne sono
+     */
+    private void requireChatAvailable(String userA, String userB) throws ChatException {
+        if (requests.findRequestsBetween(userA, userB).isEmpty()) {
+            throw new ChatException(ChatError.CHAT_NOT_AVAILABLE);
         }
-        return summaries;
+    }
+
+    /**
+     * Invia un messaggio all'altro utente della chat.
+     * @param email    email del mittente
+     * @param receiver username del destinatario
+     * @param text     testo del messaggio
+     * @return il messaggio salvato, con ID e istante di invio assegnati dal server e il testo formattao
+     * @throws AuthException con {@link AuthError#NOT_AUTHENTICATED} se l'email è {@code null} o l'utente non esiste
+     * @throws ChatException con {@link ChatError#MESSAGE_EMPTY} se il testo è {@code null}, vuoto o di soli spazi, <br>
+     *                       altrimenti con {@link ChatError#CHAT_NOT_AVAILABLE} se tra i due utenti non c'è nessuna
+     *                       richiesta
+     * @implNote mittente e destinatario sono avvisati con {@link ChatEvents#notifyUsers(String...)} dopo il commit.
+     */
+    public ChatMessage sendMessage(String email, String receiver, String text) throws AuthException, ChatException {
+        String sender = users.requireProfile(email).getUsername();
+        String trimmedText = text == null ? "" : text.trim();
+        if (trimmedText.isEmpty()) {
+            throw new ChatException(ChatError.MESSAGE_EMPTY);
+        }
+        ChatMessage sentMessage = transactions.<ChatMessage,ChatException,RuntimeException>call(() -> {
+            requireChatAvailable(sender, receiver);
+
+            ChatMessage message = new ChatMessage(UUID.randomUUID()
+                    .toString(), sender, receiver, trimmedText, new Date(clock.millis()));
+            messages.saveMessage(message);
+            return message;
+        });
+        events.notifyUsers(sender, receiver);
+        return sentMessage;
+    }
+
+    /**
+     * Attende i messaggi nuovi della chat con un altro utente.
+     * @param email    email dell'utente che attende
+     * @param username username dell'altro utente
+     * @param since    istante dell'ultima lettura, il {@link ChatUpdate#getSince()} dell'ultima risposta; {@code null}
+     *                 alla prima chiamata
+     * @return i messaggi non precedenti a {@code since}, appena ce ne sono; {@code null} se alla scadenza dell'attesa
+     * non ce ne sono.
+     * @throws AuthException con {@link AuthError#NOT_AUTHENTICATED} se l'email è {@code null} o l'utente non esiste
+     * @throws ChatException con {@link ChatError#CHAT_NOT_AVAILABLE} se tra i due utenti non c'è nessuna richiesta
+     */
+    public ChatUpdate waitForUpdates(String email, String username, Date since) throws AuthException, ChatException {
+        String currentUser = users.requireProfile(email).getUsername();
+        requireChatAvailable(currentUser, username);
+
+        CountDownLatch changed = new CountDownLatch(1);
+        Runnable listener = changed::countDown;     // al primo aggiornamento scatta
+        events.attach(currentUser, listener);
+        try {
+            ChatUpdate update = readUpdate(currentUser, username, since);
+            if (since == null || !update.getMessages().isEmpty()) {
+                return update; // se è la prima chiamata o ci sono già messaggi
+            }
+            changed.await(waitTimeout.toMillis(), TimeUnit.MILLISECONDS);
+            update = readUpdate(currentUser, username, since);
+            return update.getMessages().isEmpty() ? null : update;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return null;
+        } finally {
+            events.detach(currentUser, listener);
+        }
+    }
+
+    /**
+     * Legge i messaggi della coppia non precedenti a {@code since}
+     * @param since istante dell'ultima lettura; {@code null} per tutti i messaggi della coppia
+     * @return i messaggi, in ordine di invio
+     * @implNote un messaggio salvato dopo questa lettura ha un istante di invio non precedente a quello della lettura,
+     * quindi la chiamata successiva lo include.
+     */
+    private ChatUpdate readUpdate(String currentUser, String otherUser, Date since) {
+        return transactions.<ChatUpdate,RuntimeException,RuntimeException>call(() -> {
+            Date readAt = new Date(clock.millis());
+            List<ChatMessage> updates = messages.findMessagesBetween(currentUser, otherUser)
+                    .stream()
+                    .filter(message -> since == null || !message.getSentAt().before(since))
+                    .toList();
+            return new ChatUpdate(updates, readAt);
+        });
     }
 
     /**
