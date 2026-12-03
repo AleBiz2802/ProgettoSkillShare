@@ -7,6 +7,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.Date;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -182,5 +183,46 @@ class ReviewRepositoryTest {
         assertNotNull(
             newRepository.reviews().get("review-1")
         );
+    }
+    /* ---------- GET REVIEWS BY ADVERT ---------- */
+
+    @Test
+    void getReviewsByAdvert_existingReviews_returnsMatchingReviews() {
+        repository.saveReview(review("review-1", "advert-1"));
+        repository.saveReview(review("review-2", "advert-1"));
+        repository.saveReview(review("review-3", "advert-2"));
+
+        List<Review> result = repository.getReviewsByAdvert("advert-1");
+
+        assertEquals(2, result.size());
+
+        assertTrue(result.stream().allMatch(
+            r -> "advert-1".equals(r.getAdvertId())
+        ));
+    }
+
+    @Test
+    void getReviewsByAdvert_noMatchingReviews_returnsEmptyList() {
+        repository.saveReview(review("review-1", "advert-2"));
+
+        assertTrue(
+            repository.getReviewsByAdvert("advert-1").isEmpty()
+        );
+    }
+
+    @Test
+    void getReviewsByAdvert_emptyCollection_returnsEmptyList() {
+        assertTrue(
+            repository.getReviewsByAdvert("advert-1").isEmpty()
+        );
+    }
+
+    @Test
+    void getReviewsByAdvert_invalidAdvertId_returnsEmptyList() {
+        repository.saveReview(review("review-1", "advert-1"));
+
+        assertTrue(repository.getReviewsByAdvert(null).isEmpty());
+        assertTrue(repository.getReviewsByAdvert("").isEmpty());
+        assertTrue(repository.getReviewsByAdvert("   ").isEmpty());
     }
 }

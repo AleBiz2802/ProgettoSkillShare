@@ -1,6 +1,8 @@
 package it.unibo.review;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
 import java.util.concurrent.ConcurrentMap;
-
 
 import it.unibo.database.CollectionName;
 import it.unibo.database.DatabaseCore;
@@ -26,6 +28,21 @@ public class ReviewRepository implements ReviewInterface{
         if (reviews().putIfAbsent(review.getId(), review) != null) {
             throw new IllegalStateException("La recensione esiste già");
         }
+    }
+
+    @Override
+    public List<Review> getReviewsByAdvert(String advertId) {
+        List<Review> advertReviews = new ArrayList<Review>();
+        if(advertId == null || advertId.isBlank()){
+            return advertReviews;
+        }
+        
+        for(Review review : reviews().values()){
+            if(Objects.equals(review.getAdvertId(), advertId)){
+                advertReviews.add(review);
+            }
+        }
+        return advertReviews;
     }
     
 }

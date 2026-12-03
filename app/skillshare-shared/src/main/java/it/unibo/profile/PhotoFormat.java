@@ -1,5 +1,7 @@
 package it.unibo.profile;
 
+import java.util.Locale;
+
 /**
  * Formati accettati per l'immagine del profilo.
  * <p>
@@ -12,12 +14,12 @@ public enum PhotoFormat {
 
     /** @return l'estensione dei file salvati: il nome della costante in minuscolo */
     public String extension() {
-        return this == JPEG ? "jpg" : name().toLowerCase();
+        return this == JPEG ? "jpg" : name().toLowerCase(Locale.ROOT);
     }
 
     /** @return il tipo di contenuto: {@code image/} seguito dal nome della costante in minuscolo */
     public String contentType() {
-        return "image/" + name().toLowerCase();
+        return "image/" + name().toLowerCase(Locale.ROOT);
     }
 
     /**

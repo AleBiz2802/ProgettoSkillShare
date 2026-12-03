@@ -6,6 +6,7 @@ import com.google.gwt.user.client.ui.Label;
 import it.unibo.adv.calendar.TimeSlotCalendar;
 import it.unibo.exchange.ExchangeRequestAction;
 import it.unibo.profile.User;
+import it.unibo.review.ReviewPanel;
 
 import java.util.function.Consumer;
 
@@ -83,5 +84,9 @@ public class ExpandableAdvertCard extends AdvertCard {
         details.add(createRow("Descrizione", description));
         details.add(createRow("Disponibilità", new TimeSlotCalendar(advert.getAvailability())));
         details.add(action);
+         // Statistiche e recensioni dell'annuncio
+        ReviewPanel reviewPanel = new ReviewPanel(advert.getId());
+        details.add(reviewPanel);
+       
     }
 }

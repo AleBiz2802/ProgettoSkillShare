@@ -30,6 +30,14 @@ class ReviewManagerTest {
     private ReviewRepository reviews;
     private ReviewManager manager;
 
+    /** Salva una recensione con la valutazione specificata. */
+    private Review saveReviewWithRating(int rating) throws Exception {
+        Review review = compliantReview();
+        review.setRating(rating);
+
+        return manager.saveReview(review, MAIL);
+    }
+
     @BeforeEach
     void setUp() {
         DatabaseCore.enableTestMode();
@@ -275,5 +283,173 @@ class ReviewManagerTest {
 
         assertEquals(1, reviews.reviews().size());
         assertNotNull(reviews.reviews().get(saved.getId()));
+    }
+
+    /* ---------- GET REVIEWS BY ADVERT ---------- */
+
+    @Test
+    void getReviewsByAdvert_existingReviews_returnsReviews()
+            throws Exception {
+
+        saveReviewWithRating(8);
+        saveReviewWithRating(4);
+
+        List<Review> result =
+            manager.getReviewsByAdvert(ADVERT_ID, MAIL);
+
+        assertEquals(2, result.size());
+
+        assertTrue(result.stream().allMatch(
+            r -> ADVERT_ID.equals(r.getAdvertId())
+        ));
+    }
+
+    @Test
+    void getReviewsByAdvert_noReviews_returnsEmptyList()
+            throws Exception {
+
+        assertTrue(
+            manager.getReviewsByAdvert(ADVERT_ID, MAIL).isEmpty()
+        );
+    }
+
+    @Test
+    void getReviewsByAdvert_invalidAdvertId_throwsReviewException() {
+        ReviewException thrown = assertThrows(
+            ReviewException.class,
+            () -> manager.getReviewsByAdvert(null, MAIL)
+        );
+
+        assertEquals(
+            List.of(ReviewError.INVALID_ADVERT),
+            thrown.getErrors()
+        );
+    }
+
+    @Test
+    void getReviewsByAdvert_unknownAdvert_throwsReviewException() {
+        ReviewException thrown = assertThrows(
+            ReviewException.class,
+            () -> manager.getReviewsByAdvert("unknown-advert", MAIL)
+        );
+
+        assertEquals(
+            List.of(ReviewError.ADVERT_NOT_AVAILABLE),
+            thrown.getErrors()
+        );
+    }
+
+    @Test
+    void getReviewsByAdvert_unauthenticatedUser_throwsAuthException() {
+        assertThrows(
+            AuthException.class,
+            () -> manager.getReviewsByAdvert(ADVERT_ID, null)
+        );
+    }
+    /* ---------- GET REVIEW STATISTICS ---------- */
+
+    @Test
+    void getReviewStatistics_noReviews_returnsZeroValues()
+            throws Exception {
+
+        ReviewStatistics statistics =
+            manager.getReviewStatistics(ADVERT_ID, MAIL);
+
+        assertEquals(0.0, statistics.getAvgRating(), 0.001);
+        assertEquals(0, statistics.getPositiveCount());
+        assertEquals(0, statistics.getNegativeCount());
+    }
+
+    @Test
+    void getReviewStatistics_singleReview_returnsCorrectStatistics()
+            throws Exception {
+
+        saveReviewWithRating(8);
+
+        ReviewStatistics statistics =
+            manager.getReviewStatistics(ADVERT_ID, MAIL);
+
+        assertEquals(8.0, statistics.getAvgRating(), 0.001);
+        assertEquals(1, statistics.getPositiveCount());
+        assertEquals(0, statistics.getNegativeCount());
+    }
+
+    @Test
+    void getReviewStatistics_multipleReviews_returnsCorrectStatistics()
+            throws Exception {
+
+        saveReviewWithRating(8);
+        saveReviewWithRating(10);
+        saveReviewWithRating(4);
+        saveReviewWithRating(5);
+        saveReviewWithRating(9);
+
+        ReviewStatistics statistics =
+            manager.getReviewStatistics(ADVERT_ID, MAIL);
+
+        assertEquals(7.2, statistics.getAvgRating(), 0.001);
+        assertEquals(3, statistics.getPositiveCount());
+        assertEquals(2, statistics.getNegativeCount());
+    }
+
+    @Test
+    void getReviewStatistics_boundaryRatings_classifiesCorrectly()
+            throws Exception {
+
+        saveReviewWithRating(0);
+        saveReviewWithRating(5);
+        saveReviewWithRating(6);
+        saveReviewWithRating(10);
+
+        ReviewStatistics statistics =
+            manager.getReviewStatistics(ADVERT_ID, MAIL);
+
+        assertEquals(5.25, statistics.getAvgRating(), 0.001);
+        assertEquals(2, statistics.getPositiveCount());
+        assertEquals(2, statistics.getNegativeCount());
+    }
+
+    @Test
+    void getReviewStatistics_newReview_updatesStatistics()
+            throws Exception {
+
+        saveReviewWithRating(10);
+
+        ReviewStatistics before =
+            manager.getReviewStatistics(ADVERT_ID, MAIL);
+
+        assertEquals(10.0, before.getAvgRating(), 0.001);
+        assertEquals(1, before.getPositiveCount());
+        assertEquals(0, before.getNegativeCount());
+
+        saveReviewWithRating(4);
+
+        ReviewStatistics after =
+            manager.getReviewStatistics(ADVERT_ID, MAIL);
+
+        assertEquals(7.0, after.getAvgRating(), 0.001);
+        assertEquals(1, after.getPositiveCount());
+        assertEquals(1, after.getNegativeCount());
+    }
+
+    @Test
+    void getReviewStatistics_unknownAdvert_throwsReviewException() {
+        ReviewException thrown = assertThrows(
+            ReviewException.class,
+            () -> manager.getReviewStatistics("unknown-advert", MAIL)
+        );
+
+        assertEquals(
+            List.of(ReviewError.ADVERT_NOT_AVAILABLE),
+            thrown.getErrors()
+        );
+    }
+
+    @Test
+    void getReviewStatistics_unauthenticatedUser_throwsAuthException() {
+        assertThrows(
+            AuthException.class,
+            () -> manager.getReviewStatistics(ADVERT_ID, null)
+        );
     }
 }
