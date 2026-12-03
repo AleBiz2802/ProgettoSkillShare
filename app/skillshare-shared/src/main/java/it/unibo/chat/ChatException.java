@@ -1,8 +1,8 @@
 package it.unibo.chat;
 
 /**
- * Eccezione lanciata quando una chat non può essere caricata.
- * <p>Il motivo è un valore di {@link ChatError}.</p>
+ * Eccezione lanciata quando un'operazione sulla chat non riesce.
+ * <p> Il motivo è un valore di {@link ChatError} .</p>
  */
 public class ChatException extends Exception {
     private ChatError error;
