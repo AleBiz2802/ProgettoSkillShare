@@ -10,6 +10,7 @@ public class AuthorProfile implements Serializable {
     private String biography;
     private Boolean hasPhoto;
     private List<Tag> tags;
+    private Double score;
 
     public AuthorProfile(){}
 
@@ -38,10 +39,18 @@ public class AuthorProfile implements Serializable {
     public List<Tag> getTag(){
         return tags;
     }
+    
+    public Double getScore(){
+        return score;
+    }
 
     /** Setter */
     public void setHasPhoto(Boolean hasPhoto){
         this.hasPhoto = hasPhoto;
+    }
+
+    public void setScore(Double score){
+        this.score = score;
     }
     
 }
