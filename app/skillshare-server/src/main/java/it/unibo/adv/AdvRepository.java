@@ -114,4 +114,17 @@ public class AdvRepository implements AdvInterface, AdvArchiveInterface {
                 .filter(adv -> adv.getStatus() == AdvertStatus.PUBLISHED)
                 .collect(Collectors.toCollection(ArrayList::new));
     }
+
+    /** {@inheritDoc} */
+    @Override
+    public List<Advert> getAllAdvertsByAuthor(String username) {
+        if (username == null) {
+            return new ArrayList<>();
+        }
+
+        return advs().values()
+                .stream()
+                .filter(adv -> username.equals(adv.getAuthor()))
+                .collect(Collectors.toCollection(ArrayList::new));
+    }
 }

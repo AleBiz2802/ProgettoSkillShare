@@ -312,4 +312,61 @@ class AdvRepositoryTest {
         assertEquals(List.of("id-3", "id-1"), getAllId(result));
         assertTrue(result.stream().allMatch(adv -> AUTHOR.equals(adv.getAuthor())));
     }
+    @Test
+    void getAllAdvertsByAuthor_includesRemovedAdverts() {
+
+        Advert published = advert("id-1", AUTHOR, 1000);
+        Advert removed = advert("id-2", AUTHOR, 2000);
+
+        repository.saveAdvert(published);
+        repository.saveAdvert(removed);
+
+        repository.removeAdvert(removed);
+
+        List<Advert> result =
+                repository.getAllAdvertsByAuthor(AUTHOR);
+
+        assertEquals(2, result.size());
+
+        assertTrue(getAllId(result).contains("id-1"));
+        assertTrue(getAllId(result).contains("id-2"));
+    }
+    @Test
+    void getAllAdvertsByAuthor_excludesOtherAuthors() {
+
+        repository.saveAdvert(
+                advert("id-1", AUTHOR, 1000)
+        );
+
+        repository.saveAdvert(
+                advert("id-2", "altroAutore", 2000)
+        );
+
+        assertEquals(
+                List.of("id-1"),
+                getAllId(repository.getAllAdvertsByAuthor(AUTHOR))
+        );
+    }
+    @Test
+    void getAllAdvertsByAuthor_noAdverts_returnsEmptyList() {
+
+        repository.saveAdvert(
+                advert("id-1", "altroAutore", 1000)
+        );
+
+        assertTrue(
+                repository.getAllAdvertsByAuthor(AUTHOR).isEmpty()
+        );
+    }
+    @Test
+    void getAllAdvertsByAuthor_nullUsername_returnsEmptyList() {
+
+        repository.saveAdvert(
+                advert("id-1", AUTHOR, 1000)
+        );
+
+        assertTrue(
+                repository.getAllAdvertsByAuthor(null).isEmpty()
+        );
+    }
 }
