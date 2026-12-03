@@ -11,6 +11,9 @@ import java.util.stream.Collectors;
 
 /** Repository dei messaggi delle chat su MapDB. */
 public class ChatMessageRepository {
+    /** Ordine di invio: per istante e, a pari istante, per id */
+    private static final Comparator<ChatMessage> SENDING_ORDER = Comparator.comparing(ChatMessage::getSentAt).thenComparing(ChatMessage::getId);
+
     private static boolean isBetween(ChatMessage message, String userA, String userB) {
         return (userA.equals(message.getSenderUsername()) && userB.equals(message.getRecipientUsername()))
                 || (userB.equals(message.getSenderUsername()) && userA.equals(message.getRecipientUsername()));
@@ -45,7 +48,22 @@ public class ChatMessageRepository {
         return messages().values()
                 .stream()
                 .filter(message -> isBetween(message, userA, userB))
-                .sorted(Comparator.comparing(ChatMessage::getSentAt).thenComparing(ChatMessage::getId))
+                .sorted(SENDING_ORDER)
                 .collect(Collectors.toCollection(ArrayList::new));
+    }
+
+    /**
+     * @return l'ultimo messaggio scambiato tra i due utenti, in qualunque verso; {@code null} se non ce ne sono o se uno
+     * dei due username è {@code null}
+     */
+    public ChatMessage findLastMessageBetween(String userA, String userB) {
+        if (userA == null || userB == null) {
+            return null;
+        }
+        return messages().values()
+                .stream()
+                .filter(message -> isBetween(message, userA, userB))
+                .max(SENDING_ORDER)
+                .orElse(null);
     }
 }

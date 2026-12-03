@@ -74,6 +74,42 @@ class ChatMessageRepositoryTest {
         assertTrue(repository.findMessagesBetween(ANNA, null).isEmpty());
     }
     @Test
+    void findLastMessageBetween_messagesInBothDirections_returnsTheLatest() {
+        repository.saveMessage(message("m-2", LUCA, ANNA, 20));
+        repository.saveMessage(message("m-3", ANNA, LUCA, 30));
+        repository.saveMessage(message("m-1", ANNA, LUCA, 10));
+
+        assertEquals("m-3", repository.findLastMessageBetween(ANNA, LUCA).getId());
+        assertEquals("m-3", repository.findLastMessageBetween(LUCA, ANNA).getId());
+    }
+    @Test
+    void findLastMessageBetween_messagesOfOtherPairs_areExcluded() {
+        repository.saveMessage(message("m-1", ANNA, LUCA, 10));
+
+        repository.saveMessage(message("m-2", ANNA, MARCO, 20));
+        repository.saveMessage(message("m-3", MARCO, LUCA, 30));
+
+        assertEquals("m-1", repository.findLastMessageBetween(ANNA, LUCA).getId());
+    }
+    @Test
+    void findLastMessageBetween_sameInstant_returnsTheGreatestId() {
+        repository.saveMessage(message("m-a", ANNA, LUCA, 10));
+        repository.saveMessage(message("m-b", LUCA, ANNA, 10));
+
+        assertEquals("m-b", repository.findLastMessageBetween(ANNA, LUCA).getId());
+    }
+    @Test
+    void findLastMessageBetween_noMessages_returnsNull() {
+        assertNull(repository.findLastMessageBetween(ANNA, LUCA));
+    }
+    @Test
+    void findLastMessageBetween_nullUsername_returnsNull() {
+        repository.saveMessage(message("m-1", ANNA, LUCA, 10));
+
+        assertNull(repository.findLastMessageBetween(null, LUCA));
+        assertNull(repository.findLastMessageBetween(ANNA, null));
+    }
+    @Test
     void saveMessage_savedMessage_keepsAllItsFields() {
         repository.saveMessage(message("m-1", ANNA, LUCA, 10));
 
