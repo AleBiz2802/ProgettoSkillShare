@@ -1,6 +1,8 @@
 package it.unibo.author;
 
 import com.google.gwt.core.client.GWT;
+import com.google.gwt.dom.client.StyleInjector;
+import com.google.gwt.i18n.client.NumberFormat;
 import com.google.gwt.user.client.ui.AcceptsOneWidget;
 import com.google.gwt.user.client.ui.Button;
 import com.google.gwt.user.client.ui.FlowPanel;
@@ -9,7 +11,9 @@ import it.unibo.App;
 import it.unibo.AppCallback;
 import it.unibo.routing.Page;
 import it.unibo.routing.Route;
+import it.unibo.skill.TagChips;
 import it.unibo.adv.*;
+import it.unibo.exchange.ExchangeHistoryEvent;
 import it.unibo.form.FieldSection;
 import it.unibo.notice.ErrorBox;
 import it.unibo.profile.ProfileView;
@@ -19,10 +23,17 @@ import java.util.List;
 
 /** Pagina che mostra il profilo pubblico di un autore e gli annunci da lui pubblicati. */
 public class AuthorGUI implements Page {
+
+    /** Css injection */
+    static {
+        StyleInjector.inject(AuthorResources.INSTANCE.css().getText());
+    }
+
     private final AuthorServiceAsync authorService = GWT.create(AuthorService.class);
     private final AdvServiceAsync advService = GWT.create(AdvService.class);
     private final FlowPanel profilePanel = new FlowPanel();
     private final FlowPanel advList = new FlowPanel();
+    private final FlowPanel historyList = new FlowPanel();
     private final User user;
     private final String username;
     private int navigationId;
@@ -86,6 +97,73 @@ public class AuthorGUI implements Page {
         });
     }
 
+    /** Fa vedere il punteggio dell'autore
+     * @param author Profilo dell'autore
+     */
+    private void renderScore(AuthorProfile author) {
+        Label scoreLabel = new Label();
+        Double score = author.getScore();
+        if (score == null){
+            scoreLabel.setText("L'utente non ha nessun punteggio");
+        }
+        else{
+            scoreLabel.setText("Punteggio dell'utente: " +  NumberFormat.getPercentFormat().format(score));
+        }
+        scoreLabel.setStyleName("author-score");
+        profilePanel.add(scoreLabel);
+    }
+
+    /** Carica lo storico degli scambi conclusi dall'autore. */
+    private void loadExchangeHistory() {
+
+        historyList.clear();
+        historyList.add(new Label("Caricamento storico degli scambi..."));
+
+        authorService.getExchangeHistory(username, new AppCallback<List<ExchangeHistoryEvent>>() {
+            @Override
+            public void onSuccess(List<ExchangeHistoryEvent> history) {
+                if (isOutdated()) {
+                    return;
+                }
+                renderExchangeHistory(history);
+            }
+
+            @Override
+            protected void onError(Throwable caught) {
+                historyList.clear();
+                historyList.add(new ErrorBox("Errore durante il caricamento dello storico degli scambi."));
+            }
+        });
+    }
+
+    /** Visualizza lo storico degli scambi dell'autore. */
+    private void renderExchangeHistory(List<ExchangeHistoryEvent> history) {
+
+        historyList.clear();
+
+        if (history == null || history.isEmpty()) {
+            historyList.add(new Label(
+                "L'utente non ha effettuato alcuno scambio"
+            ));
+            return;
+        }
+
+        for (ExchangeHistoryEvent event : history) {
+
+            FlowPanel eventPanel = new FlowPanel();
+            eventPanel.setStyleName("exchange-history-event");
+
+            Label eventTitle = new Label(event.getAdvTitle());
+            eventTitle.setStyleName("exchange-history-title");
+
+            eventPanel.add(eventTitle);
+            eventPanel.add(new Label("Controprestazione:"));
+            eventPanel.add(new TagChips(event.getSkills()));
+
+            historyList.add(eventPanel);
+        }
+    }
+
     /** Carica il profilo con dettagli pubblici dell'autore */
     private void loadAuthor() {
         profilePanel.clear();
@@ -100,6 +178,11 @@ public class AuthorGUI implements Page {
                 }
                 profilePanel.clear();
                 profilePanel.add(new ProfileView(author));
+                renderScore(author);
+
+                profilePanel.add(new FieldSection("Storico degli scambi", historyList));
+                loadExchangeHistory();
+
                 profilePanel.add(new FieldSection("Annunci pubblicati", advList));
                 loadAdvs();
             }
@@ -137,9 +220,7 @@ public class AuthorGUI implements Page {
         homeButton.setStyleName("btn");
         homeButton.addStyleName("profile-view-back");
 
-        homeButton.addClickHandler(
-                event -> App.navigate(Route.ADVERTS)
-        );
+        homeButton.addClickHandler(event -> App.navigate(Route.ADVERTS));
         panel.add(profilePanel);
         panel.add(homeButton);
         container.setWidget(panel);

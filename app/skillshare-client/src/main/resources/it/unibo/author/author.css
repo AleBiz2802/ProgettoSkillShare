@@ -1,0 +1,18 @@
+/* Per AuthorGUI */
+.author-score {
+    font-size: 18px;
+    font-weight: 600;
+    margin: 12px 0;
+}
+
+.exchange-history-event {
+    padding: 14px;
+    margin-bottom: 12px;
+    border: 1px solid var(--color-grid);
+    border-radius: 8px;
+}
+
+.exchange-history-title {
+    font-weight: 600;
+    margin-bottom: 8px;
+}
