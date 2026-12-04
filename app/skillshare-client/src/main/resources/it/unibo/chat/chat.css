@@ -58,14 +58,87 @@
 	gap: 1rem;
 	min-height: 0;
 }
+/*----------------------------------- MESSAGGI (MessagesPanel) ------------------------------*/
 .chat-messages {
+	display: flex;
+	flex-direction: column;
 	box-sizing: border-box;
 	min-width: 0;
 	min-height: 0;
-	overflow-y: auto;
+	overflow: hidden;
 	border: 1px solid var(--color-grid);
 	border-radius: 0.5rem;
 	background: var(--color-surface);
+}
+/* Messaggi: scorrono, quelli propri a destra e quelli dell'altro a sinistra */
+.chat-messages-list {
+	display: flex;
+	flex: 1 1 auto;
+	flex-direction: column;
+	gap: 0.5rem;
+	box-sizing: border-box;
+	min-height: 0;
+	padding: 1rem;
+	overflow-y: auto;
+}
+.chat-message {
+	box-sizing: border-box;
+	max-width: 80%;
+	padding: 0.5rem 0.75rem;
+	border-radius: 0.75rem;
+	background: var(--color-grid-light);
+	color: var(--color-text);
+}
+.chat-message.chat-message-own {
+	align-self: flex-end;
+	border-bottom-right-radius: 0.2rem;
+	background: var(--color-light-green);
+}
+.chat-message.chat-message-other {
+	align-self: flex-start;
+	border-bottom-left-radius: 0.2rem;
+}
+.chat-message-text {
+	overflow-wrap: anywhere;
+	white-space: pre-wrap;
+}
+.chat-message-text a {
+	color: var(--color-dark-green);
+	text-decoration: underline;
+}
+.chat-message-time {
+	margin-top: 0.25rem;
+	color: var(--color-text-muted);
+	font-size: 0.8em;
+	text-align: right;
+}
+/* Campo di testo e pulsante "Invia" */
+.chat-messages-form {
+	display: flex;
+	flex: none;
+	gap: 0.5rem;
+	padding: 0.75rem;
+	border-top: 1px solid var(--color-grid);
+}
+.chat-messages-field {
+	box-sizing: border-box;
+	flex: 1 1 auto;
+	min-width: 0;
+	padding: 0.5em 0.75em;
+	border: 1px solid var(--color-field-line);
+	border-radius: 0.5rem;
+	font: inherit;
+	outline: none;
+}
+.chat-messages-field:focus {
+	border-color: var(--color-dark-green);
+	box-shadow: 0 0 0 1px var(--color-dark-green);
+}
+.chat-messages-field:disabled {
+	background: var(--color-grid-light);
+}
+.chat-messages-form .btn {
+	flex: none;
 }
 
 .chat-side {
@@ -287,5 +360,6 @@
 	}
 	.chat-messages {
 		min-height: 16rem;
+		max-height: 32rem;
 	}
 }
