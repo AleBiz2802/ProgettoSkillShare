@@ -9,7 +9,7 @@ import java.util.Date;
 import java.util.List;
 
 /**
- * Sorgente dell'<i>Observer</i> degli aggiornamenti della chat aperta, con istanza unica nel client.
+ * Subject dell'<i>Observer</i> degli aggiornamenti della chat aperta, con istanza unica nel client.
  * <p>
  * Finché ha almeno un osservatore tiene aperta una chiamata {@link ChatService#waitForUpdates(String, Date)}: alla
  * risposta avvisa gli osservatori e richiama con l'istante ricevuto. Se la chiamata fallisce richiama dopo
