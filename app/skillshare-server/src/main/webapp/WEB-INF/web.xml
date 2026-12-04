@@ -103,14 +103,4 @@
     <servlet-name>chatServlet</servlet-name>
     <url-pattern>/app/chat</url-pattern>
   </servlet-mapping>
-
-  <!-- Servlet per le prenotazioni-->
-  <servlet>
-    <servlet-name>bookServlet</servlet-name>
-    <servlet-class>it.unibo.booking.BookingServiceImpl</servlet-class>
-  </servlet>
-  <servlet-mapping>
-    <servlet-name>bookServlet</servlet-name>
-    <url-pattern>/app/booking</url-pattern>
-  </servlet-mapping>
 </web-app>
