@@ -4,6 +4,9 @@ import it.unibo.adv.AdvRepository;
 import it.unibo.adv.Advert;
 import it.unibo.adv.TimeSlot;
 import it.unibo.adv.Weekday;
+import it.unibo.chat.ChatEvents;
+import it.unibo.chat.ChatMessage;
+import it.unibo.chat.ChatMessageRepository;
 import it.unibo.database.CollectionName;
 import it.unibo.database.DatabaseCore;
 import it.unibo.database.DatabaseTransactionRunner;
@@ -41,6 +44,8 @@ import static it.unibo.exchange.ExchangeRequestStatus.WAITING;
 import static it.unibo.exchange.ExchangeRequestStatus.INVALIDATED;
 import static it.unibo.exchange.ExchangeRequestStatus.REJECTED;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 
 class ExchangeRequestManagerTest {
     private static final String STUDENT_MAIL = "studente@b.it";
@@ -64,6 +69,8 @@ class ExchangeRequestManagerTest {
     private ExchangeRequestRepository requests;
     private AdvRepository adverts;
     private UserRepository users;
+    private ChatMessageRepository messages;
+    private ChatEvents events;
     private ExchangeRequestManager manager;
 
     @BeforeEach
@@ -72,6 +79,8 @@ class ExchangeRequestManagerTest {
         requests = new ExchangeRequestRepository();
         adverts = new AdvRepository();
         users = new UserRepository();
+        messages = new ChatMessageRepository();
+        events = mock(ChatEvents.class);
         manager = managerAt(NOW);
         registerUser(TEACHER_MAIL, TEACHER, "Matematica", "Fisica");
         registerUser(STUDENT_MAIL, STUDENT, "Cucina", "Chitarra");
@@ -91,7 +100,7 @@ class ExchangeRequestManagerTest {
 
     private ExchangeRequestManager managerAt(LocalDateTime now) {
         Clock clock = Clock.fixed(now.toInstant(ZoneOffset.UTC), ZoneOffset.UTC);
-        return new ExchangeRequestManager(requests, adverts, users, new DatabaseTransactionRunner(), clock);
+        return new ExchangeRequestManager(requests, adverts, users, messages, new DatabaseTransactionRunner(), events, clock);
     }
 
     private void registerUser(String mail, String username, String... tagNames) {
@@ -252,6 +261,25 @@ class ExchangeRequestManagerTest {
         ExchangeRequest created = manager.createRequest(validRequest(), STUDENT_MAIL);
         DatabaseCore.getDB().rollback();
         assertNotNull(requests.findRequestById(created.getId()));
+    }
+
+    @Test
+    void createRequest_validRequest_savesInitialMessageAsStudentChatMessage() throws Exception {
+        ExchangeRequest created = manager.createRequest(validRequest(), STUDENT_MAIL);
+        List<ChatMessage> saved = messages.findMessagesBetween(STUDENT, TEACHER);
+
+        assertEquals(1, saved.size());
+
+        assertEquals(STUDENT, saved.get(0).getSenderUsername());
+        assertEquals(TEACHER, saved.get(0).getRecipientUsername());
+
+        assertEquals("Ciao, vorrei imparare", saved.get(0).getText());
+        assertEquals(created.getSentAt(), saved.get(0).getSentAt());
+    }
+    @Test
+    void createRequest_validRequest_notifiesStudentAndTeacher() throws Exception {
+        manager.createRequest(validRequest(), STUDENT_MAIL);
+        verify(events).notifyUsers(STUDENT, TEACHER);
     }
 
     @Test

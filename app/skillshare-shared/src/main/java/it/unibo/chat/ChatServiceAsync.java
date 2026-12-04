@@ -2,9 +2,10 @@ package it.unibo.chat;
 
 import com.google.gwt.user.client.rpc.AsyncCallback;
 
+import java.util.Date;
 import java.util.List;
 
-/** Interfaccia asincrona del servizio RPC per la lettura delle chat. */
+/** Interfaccia asincrona del servizio RPC per la lettura delle chat e lo scambio dei messaggi. */
 public interface ChatServiceAsync {
 
     /**
@@ -18,4 +19,16 @@ public interface ChatServiceAsync {
      * @see ChatService#getChat(String)
      */
     void getChat(String username, AsyncCallback<ChatContent> callback);
+
+    /**
+     * Invia un messaggio all'altro utente della chat.
+     * @see ChatService#sendMessage(String, String)
+     */
+    void sendMessage(String username, String text, AsyncCallback<ChatMessage> callback);
+
+    /**
+     * Attende i messaggi nuovi della chat con un altro utente.
+     * @see ChatService#waitForUpdates(String, Date)
+     */
+    void waitForUpdates(String sender, Date since, AsyncCallback<ChatUpdate> callback);
 }

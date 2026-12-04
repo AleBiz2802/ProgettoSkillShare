@@ -3,6 +3,9 @@ package it.unibo.exchange;
 import it.unibo.adv.AdvInterface;
 import it.unibo.adv.Advert;
 import it.unibo.adv.TimeSlot;
+import it.unibo.chat.ChatEvents;
+import it.unibo.chat.ChatMessage;
+import it.unibo.chat.ChatMessageRepository;
 import it.unibo.database.TransactionRunner;
 import it.unibo.profile.AuthError;
 import it.unibo.profile.AuthException;
@@ -40,7 +43,11 @@ public class ExchangeRequestManager {
     private final AdvInterface adverts;
     /** Repository degli utenti */
     private final AuthenticationInterface users;
+    /** Repository dei messaggi delle chat: salva il messaggio iniziale di ogni richiesta */
+    private final ChatMessageRepository messages;
     private final TransactionRunner transactions;
+    /** Avvisa gli utenti in attesa nelle chat */
+    private final ChatEvents events;
     private final Clock clock; // Orologio per stabilire se una lezione è iniziata o conclusa
 
     /**
@@ -48,22 +55,26 @@ public class ExchangeRequestManager {
      * @param requests     repository delle <i>richieste</i>: non {@code null}
      * @param adverts      repository degli <i>annunci</i>: non {@code null}
      * @param users        repository degli <i>utenti</i>: non {@code null}
+     * @param messages     repository dei <i>messaggi</i> delle chat: non {@code null}
      * @param transactions esecutore delle <i>transazioni</i>: non {@code null}
+     * @param events       soggetto che avvisa gli utenti in attesa nelle chat: non {@code null}
      */
-    ExchangeRequestManager(ExchangeRequestRepository requests, AdvInterface adverts, AuthenticationInterface users, TransactionRunner transactions) {
-        this(requests, adverts, users, transactions, Clock.systemDefaultZone());
+    ExchangeRequestManager(ExchangeRequestRepository requests, AdvInterface adverts, AuthenticationInterface users, ChatMessageRepository messages, TransactionRunner transactions, ChatEvents events) {
+        this(requests, adverts, users, messages, transactions, events, Clock.systemDefaultZone());
     }
 
     /**
      * Costruisce un {@code ExchangeRequestManager} con l'orologio indicato.
      * @param clock orologio con cui confrontare gli orari delle lezioni: non {@code null}
-     * @see #ExchangeRequestManager(ExchangeRequestRepository, AdvInterface, AuthenticationInterface, TransactionRunner)
+     * @see #ExchangeRequestManager(ExchangeRequestRepository, AdvInterface, AuthenticationInterface, ChatMessageRepository, TransactionRunner, ChatEvents)
      */
-    ExchangeRequestManager(ExchangeRequestRepository requests, AdvInterface adverts, AuthenticationInterface users, TransactionRunner transactions, Clock clock) {
+    ExchangeRequestManager(ExchangeRequestRepository requests, AdvInterface adverts, AuthenticationInterface users, ChatMessageRepository messages, TransactionRunner transactions, ChatEvents events, Clock clock) {
         this.requests = requests;
         this.adverts = adverts;
         this.users = users;
+        this.messages = messages;
         this.transactions = transactions;
+        this.events = events;
         this.clock = clock;
     }
 
@@ -132,11 +143,13 @@ public class ExchangeRequestManager {
      *                                  {@link ExchangeRequestError#OPEN_REQUEST_EXISTS} (richieste già presenti
      *                                  dell'utente per l'annuncio)
      * @implNote Lettura dei dati, validazione e salvataggio avvengono nella stessa <b>transazione</b>: con la richiesta
-     * rifiutata non viene modificato nulla. <br> Le sovrapposizioni con gli impegni dello studente non impediscono
-     * l'invio: si rilevano con {@link #findOverlaps(String, TimeSlot, String)}.
+     * rifiutata non viene modificato nulla. <br> Nella stessa transazione il messaggio iniziale si salva anche come
+     * {@link ChatMessage} dello studente all'insegnante, inviato nell'istante della richiesta; dopo il commit studente e
+     * insegnante sono avvisati con {@link ChatEvents#notifyUsers(String...)}. <br> Le sovrapposizioni con gli impegni dello
+     * studente non impediscono l'invio: si rilevano con {@link #findOverlaps(String, TimeSlot, String)}.
      */
     public ExchangeRequest createRequest(ExchangeRequest request, String email) throws AuthException, ExchangeRequestException {
-        return transactions.<ExchangeRequest,AuthException,ExchangeRequestException>call(() -> {
+        ExchangeRequest saved = transactions.<ExchangeRequest,AuthException,ExchangeRequestException>call(() -> {
             User student = users.requireProfile(email);
             ExchangeRequest form = validateAndNormalize(request);
             Lesson lesson = Objects.requireNonNull(form.getLesson(), "Data già validata da ExchangeRequestValidator");
@@ -160,8 +173,11 @@ public class ExchangeRequestManager {
             created.setSentAt(new Date(sentAt));
             created.changeStatus(ExchangeRequestStatus.WAITING, new Date(sentAt));
             requests.saveRequest(created);
+            messages.saveMessage(new ChatMessage(UUID.randomUUID().toString(), created.getStudentUsername(), created.getTeacherUsername(), created.getInitialMessage(), created.getSentAt()));
             return created;
         });
+        events.notifyUsers(saved.getStudentUsername(), saved.getTeacherUsername());
+        return saved;
     }
 
     /**
