@@ -21,7 +21,7 @@ import java.util.List;
  * La chat aperta è evidenziata; selezionare lo {@code UserBadge} di una chat apre {@link Route#CHAT} con il suo
  * username, mentre selezionare quello della chat già aperta porta al profilo dell'utente ({@link Route#VIEW_AUTHOR}).
  * Le chat non lette sono evidenziate, tranne quella aperta. Senza chat mostra un {@link WarningBox}; se il caricamento
- * fallisce, un {@link ErrorBox} con {@link ErrorMessages#GENERIC_ERROR}.
+ * fallisce, un {@link ErrorBox} con {@link ErrorMessages#GENERIC_ERROR} e l'azione "Riprova", che rilegge le chat.
  * </p>
  * <p>
  * Finché è agganciata al documento è osservatrice di {@link ChatUpdates}: a ogni aggiornamento rilegge le chat.
@@ -32,6 +32,7 @@ import java.util.List;
 class ChatList extends Composite {
     private static final int AVATAR_SIZE = 40;
     private static final String EMPTY_TEXT = "Non hai ancora inviato o ricevuto alcuna Richiesta";
+    private static final String RETRY_TEXT = "Riprova";
 
     private final ChatServiceAsync service = GWT.create(ChatService.class);
     private final FlowPanel list = new FlowPanel();
@@ -92,11 +93,21 @@ class ChatList extends Composite {
 
             @Override
             protected void onError(Throwable caught) {
-                if (!chatsShown && list.getWidgetCount() == 1) {
-                    list.add(new ErrorBox(ErrorMessages.GENERIC_ERROR));
+                if (list.getWidgetCount() == 1) {
+                    showLoadError();
                 }
             }
         });
+    }
+
+    /** Mostra l'errore di caricamento, con l'azione che toglie il riquadro e rilegge le chat. */
+    private void showLoadError() {
+        ErrorBox error = new ErrorBox(ErrorMessages.GENERIC_ERROR);
+        error.addAction(RETRY_TEXT, () -> {
+            error.removeFromParent();
+            loadChats();
+        });
+        list.add(error);
     }
 
     /** Mostra una voce per ogni chat, o l'avviso se non ce ne sono. */
@@ -129,7 +140,9 @@ class ChatList extends Composite {
             badge.setAction("Apri il profilo di " + username, () -> App.navigate(Route.VIEW_AUTHOR, username));
         } else {
             badge.setStyleName("chat-list-item-unread", chat.isUnread());
-            badge.setAction("Apri la chat con " + username + (chat.isUnread() ? " (non letta)" : ""), () -> App.navigate(Route.CHAT, ChatGUI.parameter(username, null)));
+            badge.setAction("Apri la chat con " + username + (chat.isUnread() ? " (non letta)" : ""),
+                    () -> App.navigate(Route.CHAT, ChatGUI.parameter(username, null))
+            );
         }
         return badge;
     }

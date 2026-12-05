@@ -41,6 +41,10 @@ public class AppShell extends Composite implements AcceptsOneWidget {
     private static final String MENU_ITEMS_PROPERTY = "--menu-items";
     private static final String UNREAD_STYLE = "app-shell-link-unread";
     private static final String UNREAD_TITLE = "Ci sono chat non lette";
+    /** Username dell'utente per cui è arrivato l'ultimo {@code unread}; {@code null} se non ne è arrivato nessuno */
+    private static String lastUnreadUsername;
+    /** Ultimo {@code unread} arrivato, valido per {@link #lastUnreadUsername} */
+    private static boolean lastUnread;
 
     static {
         StyleInjector.inject(LayoutResources.INSTANCE.css().getText());
@@ -67,6 +71,7 @@ public class AppShell extends Composite implements AcceptsOneWidget {
      */
     public AppShell(User user) {
         this.user = user;
+        chatUnread = user.getUsername().equals(lastUnreadUsername) && lastUnread;
         logo.addStyleName("app-shell-logo");
         menuButton.setStyleName("app-shell-hamburger");
         menuButton.setHTML(SafeHtmlUtils.fromSafeConstant(LayoutResources.INSTANCE.hamburgerIcon().getText()));
@@ -123,9 +128,13 @@ public class AppShell extends Composite implements AcceptsOneWidget {
         }
     }
 
-    /** Segnala la voce {@link MenuItem#CHAT} se c'è una chat non letta, altrimenti la riporta normale. */
+    /**
+     * Segnala la voce {@link MenuItem#CHAT} se c'è una chat non letta, altrimenti la riporta normale
+     */
     private void showChatUnread(boolean unread) {
         chatUnread = unread;
+        lastUnreadUsername = user.getUsername();
+        lastUnread = unread;
         for (ActionLink link : chatLinks) {
             markChatLink(link, unread);
         }
