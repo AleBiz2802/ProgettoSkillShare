@@ -270,6 +270,51 @@ public class ExchangeRequestManager {
         });
     }
 
+    private record AcceptanceResult(ExchangeRequest request, ExchangeRequestError conflict) {}
+
+    /**
+     * Accetta una richiesta in attesa destinata all'insegnante autenticato.
+     * L'eventuale invalidazione per sovrapposizione viene confermata prima di notificare l'errore.
+     */
+    public ExchangeRequest accept(String requestId, String email) throws AuthException, ExchangeRequestException {
+        AcceptanceResult result = transactions.<AcceptanceResult,AuthException,ExchangeRequestException>call(() -> {
+            User teacher = users.requireProfile(email);
+            ExchangeRequest request = requests.findRequestById(requestId);
+            if (request == null || !Objects.equals(teacher.getUsername(), request.getTeacherUsername())) {
+                throw new ExchangeRequestException(ExchangeRequestError.REQUEST_NOT_AVAILABLE);
+            }
+            if (request.getStatus() == ExchangeRequestStatus.INVALIDATED) {
+                throw new ExchangeRequestException(ExchangeRequestError.REQUEST_INVALIDATED);
+            }
+            if (request.getStatus() != ExchangeRequestStatus.WAITING) {
+                throw new ExchangeRequestException(ExchangeRequestError.REQUEST_NOT_AVAILABLE);
+            }
+
+            Lesson lesson = request.getLesson();
+            if (lesson == null) {
+                throw new ExchangeRequestException(ExchangeRequestError.INVALID_LESSON_DATE);
+            }
+            requireNotStarted(lesson);
+
+            ExchangeRequestError conflict = null;
+            if (!acceptedOverlapping(request.getTeacherUsername(), lesson).isEmpty()) {
+                conflict = ExchangeRequestError.TEACHER_BUSY;
+            } else if (!acceptedOverlapping(request.getStudentUsername(), lesson).isEmpty()) {
+                conflict = ExchangeRequestError.STUDENT_BUSY;
+            }
+
+            ExchangeRequestStatus status = conflict == null ? ExchangeRequestStatus.ACCEPTED : ExchangeRequestStatus.INVALIDATED;
+            request.changeStatus(status, new Date(clock.millis()));
+            requests.updateRequest(request);
+            return new AcceptanceResult(request, conflict);
+        });
+
+        if (result.conflict() != null) {
+            throw new ExchangeRequestException(result.conflict());
+        }
+        return result.request();
+    }
+
     /** Verifica che l'annuncio esista e che il suo autore sia un altro utente. */
     private Advert requireAdvertOfAnotherUser(String advertId, User student) throws ExchangeRequestException {
         Advert advert = adverts.searchAdvertById(advertId);
