@@ -7,7 +7,9 @@ import com.google.gwt.i18n.client.DateTimeFormat;
 
 import java.util.Date;
 import java.util.List;
+import java.util.function.Consumer;
 
+import it.unibo.exchange.ExchangeRequestStatus;
 import it.unibo.exchange.ExchangeRequestModification;
 import it.unibo.exchange.ExchangeRequestSnapshot;
 import it.unibo.exchange.ExchangeRequest;
@@ -36,7 +38,7 @@ class RequestsPanel extends Composite {
      * @param user          utente autenticato
      * @param chatParameter contesto della chat di origine
      */
-    RequestsPanel(AdvertRequests entry, boolean learning, User user, String chatParameter) {
+    RequestsPanel(AdvertRequests entry, boolean learning, User user, String chatParameter, boolean operationPending, Consumer<ExchangeRequest> onAccept, Consumer<ExchangeRequest> onReject, Consumer<ExchangeRequest> onRetreat) {
         FlowPanel panel = new FlowPanel();
         panel.setStyleName("chat-requests");
 
@@ -46,10 +48,22 @@ class RequestsPanel extends Composite {
             ExchangeRequest request = entry.getOpenRequest();
             RequestCard card = new RequestCard(request, true);
 
-            if (learning && user.getUsername().equals(request.getStudentUsername()) && request.getStatus()
-                    .isEditable() && request.getId() != null && !request.getId().isBlank()) {
+            if (!operationPending && request.getId() != null && !request.getId().isBlank() && request.getStatus()
+                    .isEditable()) {
 
-                card.addAction("Modifica richiesta", () -> App.navigate(Route.MODIFY_EXCHANGE_REQUEST, ModifyExchangeRequestGUI.parameter(request.getId(), chatParameter)));
+                if (learning && user.getUsername().equals(request.getStudentUsername())) {
+
+                    card.addAction("Modifica richiesta", () -> App.navigate(Route.MODIFY_EXCHANGE_REQUEST, ModifyExchangeRequestGUI.parameter(request.getId(), chatParameter)));
+
+                    card.addAction("Ritira richiesta", () -> onRetreat.accept(request));
+                } else if (!learning && user.getUsername().equals(request.getTeacherUsername())) {
+
+                    if (request.getStatus() == ExchangeRequestStatus.WAITING) {
+                        card.addAction("Accetta", () -> onAccept.accept(request));
+                    }
+
+                    card.addAction("Rifiuta", () -> onReject.accept(request));
+                }
             }
 
             open.add(card);
