@@ -45,6 +45,7 @@ public class ChatGUI implements Page {
     }
 
     private final ChatServiceAsync service = GWT.create(ChatService.class);
+    private final User user;
     /** Username dell'altro utente della chat da aprire; {@code null} se nessuna chat è aperta */
     private final String username;
     /** ID dell'annuncio da selezionare all'apertura; {@code null} per nessuno */
@@ -62,14 +63,16 @@ public class ChatGUI implements Page {
     private boolean chatShown;
     private boolean learningSelected = true;
     private String selectedAdvertId;
+    private int navigationId;
 
     /**
      * Costruisce la pagina.
-     * @param user      utente autenticato; per ora non serve
+     * @param user      utente autenticato;
      * @param parameter parametro della rotta composto da {@link #parameter(String, String)}, {@code null} per nessuna
      *                  chat
      */
     public ChatGUI(User user, String parameter) {
+        this.user = user;
         String otherUsername = null;
         String selectedId = null;
         if (parameter != null) {
@@ -99,9 +102,8 @@ public class ChatGUI implements Page {
 
     /** Mostra in un riquadro floating perché la chat non si è caricata. */
     private static void showFailure(Throwable caught) {
-        String message = caught instanceof ChatException exception && exception.getError() != null
-                ? exception.getError().getMessage()
-                : ErrorMessages.GENERIC_ERROR;
+        String message = caught instanceof ChatException exception && exception.getError() != null ? exception.getError()
+                                                                                                     .getMessage() : ErrorMessages.GENERIC_ERROR;
         showError(message);
     }
 
@@ -128,6 +130,8 @@ public class ChatGUI implements Page {
 
     @Override
     public void show(AcceptsOneWidget container) {
+        navigationId = App.getNavigationRequest();
+
         FlowPanel page = new FlowPanel();
         page.setStyleName("chat-page");
         page.add(new ChatList(username, this::showChooseChat));
@@ -293,16 +297,19 @@ public class ChatGUI implements Page {
     /** Avviso della scheda senza annunci, con l'azione verso il profilo dell'altro utente. */
     private WarningBox createEmptyTab() {
         String otherUsername = content.getUsername();
-        WarningBox empty = new WarningBox(learningSelected
-                ? "Non hai richieste per gli annunci di " + otherUsername
-                : otherUsername + " non ha richieste per i tuoi annunci");
+        WarningBox empty = new WarningBox(learningSelected ? "Non hai richieste per gli annunci di " + otherUsername : otherUsername + " non ha richieste per i tuoi annunci");
         empty.addAction("Vai al profilo", () -> App.navigate(Route.VIEW_AUTHOR, otherUsername));
         return empty;
     }
 
     /** Seleziona un annuncio della scheda e ne mostra i riquadri. */
     private void selectAdvert(String id) {
+        if (navigationId != App.getNavigationRequest()) {
+            return;
+        }
+
         selectedAdvertId = id;
+        App.replaceCurrentParameter(Route.CHAT, parameter(username, selectedAdvertId));
         markSelectedAdvert();
         renderDetail();
     }
@@ -323,6 +330,6 @@ public class ChatGUI implements Page {
             return;
         }
         detail.add(new AdvertPanel(selected.getAdvert(), !learningSelected));
-        detail.add(new RequestsPanel(selected));
+        detail.add(new RequestsPanel(selected, learningSelected, user, parameter(username, selectedAdvertId)));
     }
 }
