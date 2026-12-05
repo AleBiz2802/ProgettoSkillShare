@@ -9,23 +9,25 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * Fotografia dei campi modificabili di una richiesta di scambio
- * in un determinato momento.
+ * Fotografia dei campi modificabili di una richiesta di scambio in un determinato momento.
  */
 public final class ExchangeRequestSnapshot implements Serializable {
 
     private static final long serialVersionUID = 1L;
 
-    private final TimeSlot timeSlot;
-    private final String lessonDate;
-    private final List<String> interestedSkills;
-    private final ExchangeRequestStatus status;
+    private TimeSlot timeSlot;
+    private String lessonDate;
+    private List<String> interestedSkills;
+    private ExchangeRequestStatus status;
+
+    /** Costruttore necessario per la serializzazione GWT-RPC. */
+    private ExchangeRequestSnapshot() {
+    }
 
     public ExchangeRequestSnapshot(ExchangeRequest request) {
         TimeSlot slot = request.getTimeSlot();
 
-        this.timeSlot = slot == null ? null :
-                new TimeSlot(slot.getDay(), slot.getStartTime(), slot.getEndTime());
+        this.timeSlot = slot == null ? null : new TimeSlot(slot.getDay(), slot.getStartTime(), slot.getEndTime());
 
         this.lessonDate = request.getLessonDate();
 

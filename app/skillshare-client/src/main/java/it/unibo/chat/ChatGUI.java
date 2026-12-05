@@ -21,7 +21,7 @@ import java.util.Map;
  * Pagina <i>Chat</i>: a sinistra l'elenco delle chat ({@link ChatList}) e, accanto, la chat aperta.
  * <p>
  * Il parametro di {@link Route#CHAT} è facoltativo e si compone con {@link #parameter(String, String)}: lo username
- * dell'altro utente e, facoltativo, l'ID dell'annuncio da selezionare.
+ * dell'altro utente e, facoltativamente, l'ID dell'annuncio da selezionare.
  * </p>
  * <ul>
  *     <li>Senza parametro, un {@link SuccessBox} indica che si può scegliere una chat, e entra animato.</li>
@@ -46,6 +46,7 @@ public class ChatGUI implements Page {
     }
 
     private final ChatServiceAsync service = GWT.create(ChatService.class);
+    private final User user;
     private final String counterpart;
     private final String advertId;
     private final String currentUsername;
@@ -64,6 +65,7 @@ public class ChatGUI implements Page {
     private boolean chatShown;
     private boolean learningSelected = true;
     private String selectedAdvertId;
+    private int navigationId;
 
     /**
      * Costruisce la pagina.
@@ -72,6 +74,7 @@ public class ChatGUI implements Page {
      *                  chat
      */
     public ChatGUI(User user, String parameter) {
+        this.user = user;
         currentUsername = user.getUsername();
         String otherUsername = null;
         String selectedId = null;
@@ -132,6 +135,8 @@ public class ChatGUI implements Page {
      */
     @Override
     public void show(AcceptsOneWidget container) {
+        navigationId = App.getNavigationRequest();
+
         FlowPanel page = new FlowPanel();
         page.setStyleName("chat-page");
         page.addAttachHandler(event -> {
@@ -158,6 +163,7 @@ public class ChatGUI implements Page {
         if (counterpart != null) {
             return;
         }
+
         InlineNotice chooseChat = new InlineNotice(new SuccessBox(CHOOSE_CHAT_TEXT));
         chatArea.add(chooseChat);
         chooseChat.setShown(true); // a riquadro agganciato alla pagina: entra animato
@@ -276,7 +282,7 @@ public class ChatGUI implements Page {
     /** Evidenzia la scheda selezionata. */
     private void renderTabs() {
         learningTab.setStyleName("chat-tab-selected", learningSelected);
-        learningTab.setStyleName("chat-tab-selected", !learningSelected);
+        teachingTab.setStyleName("chat-tab-selected", !learningSelected);
     }
 
     /** @return gli annunci della scheda selezionata */
@@ -316,7 +322,12 @@ public class ChatGUI implements Page {
 
     /** Seleziona un annuncio della scheda e ne mostra i riquadri. */
     private void selectAdvert(String id) {
+        if (navigationId != App.getNavigationRequest()) {
+            return;
+        }
+
         selectedAdvertId = id;
+        App.replaceCurrentParameter(Route.CHAT, parameter(counterpart, selectedAdvertId));
         markSelectedAdvert();
         renderDetail();
     }
@@ -337,6 +348,6 @@ public class ChatGUI implements Page {
             return;
         }
         detail.add(new AdvertPanel(selected.getAdvert(), !learningSelected));
-        detail.add(new RequestsPanel(selected));
+        detail.add(new RequestsPanel(selected, learningSelected, user, parameter(counterpart, selectedAdvertId)));
     }
 }
