@@ -63,6 +63,13 @@ public class App implements EntryPoint {
     }
 
     /**
+     * Aggiorna il parametro della pagina corrente senza ricaricarla.
+     */
+    public static void replaceCurrentParameter(Route page, String parameter) {
+        Router.replaceCurrentToken(page.token(parameter));
+    }
+
+    /**
      * Mostra di nuovo la pagina corrente, con i dati e l'utente aggiornati dal server.
      * @see #navigate(Route, Consumer)
      */

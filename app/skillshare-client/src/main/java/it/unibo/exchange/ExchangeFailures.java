@@ -3,9 +3,9 @@ package it.unibo.exchange;
 import it.unibo.adv.AdvException;
 import it.unibo.notice.ErrorMessages;
 
-/** Traduzione in messaggi per l'utente delle chiamate al server fallite, comune alle pagine della richiesta di scambio */
-final class ExchangeFailures {
-    private ExchangeFailures() {
+    /** Traduzione in messaggi per l'utente delle chiamate al server fallite, comune alle pagine della richiesta di scambio */
+    public final class ExchangeFailures {
+        private ExchangeFailures() {
     }
 
     /**
@@ -14,7 +14,7 @@ final class ExchangeFailures {
      * @return il primo errore indicato dal server, se è una {@link ExchangeRequestException} o una
      * {@link AdvException}; altrimenti {@link ErrorMessages#GENERIC_ERROR}
      */
-    static String message(Throwable caught) {
+    public static String message(Throwable caught) {
         if (caught instanceof ExchangeRequestException exception && !exception.getErrors().isEmpty()) {
             return exception.getErrors().get(0).getMessage();
         }

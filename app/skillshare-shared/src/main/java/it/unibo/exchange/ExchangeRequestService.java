@@ -32,8 +32,8 @@ public interface ExchangeRequestService extends RemoteService {
     /**
      * Modifica una richiesta dello studente autenticato. Dopo una modifica valida, lo stato della richiesta è WAITING.
      * <p>
-     * Della richiesta indicata si usano soltanto la fascia oraria, la data della lezione (nel formato ISO YYYY-MM-DD)
-     * e le competenze di interesse: gli altri campi sono ignorati.
+     * Della richiesta indicata si usano soltanto la fascia oraria, la data della lezione (nel formato ISO YYYY-MM-DD) e
+     * le competenze di interesse: gli altri campi sono ignorati.
      * </p>
      * @param requestId identificativo della richiesta da modificare
      * @param request   la richiesta con i nuovi valori
@@ -42,6 +42,30 @@ public interface ExchangeRequestService extends RemoteService {
      * @throws ExchangeRequestException se la richiesta non è modificabile o i nuovi dati non sono validi
      */
     ExchangeRequest updateRequest(String requestId, ExchangeRequest request) throws AuthException, ExchangeRequestException;
+
+    /**
+     * Accetta una richiesta in attesa destinata all'insegnante autenticato.
+     * @param requestId identificativo della richiesta
+     * @return la richiesta accettata
+     * @throws AuthException            se l'utente non è autenticato
+     * @throws ExchangeRequestException se la richiesta non può essere accettata. Una sovrapposizione invalida la
+     *                                  richiesta prima di restituire l'errore.
+     */
+    ExchangeRequest accept(String requestId) throws AuthException, ExchangeRequestException;
+
+    /**
+     * Rifiuta una richiesta di scambio da parte dell'insegnante.
+     * @param requestId ID della richiesta
+     * @return la richiesta aggiornata
+     */
+    ExchangeRequest reject(String requestId) throws AuthException, ExchangeRequestException;
+
+    /**
+     * Ritira una richiesta di scambio da parte dello studente.
+     * @param requestId ID della richiesta
+     * @return la richiesta aggiornata
+     */
+    ExchangeRequest retreat(String requestId) throws AuthException, ExchangeRequestException;
 
     /**
      * Restituisce gli scambi accettati dell'utente autenticato che si sovrappongono a una lezione.

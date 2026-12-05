@@ -6,6 +6,7 @@ import it.unibo.adv.ModifyAdvGUI;
 import it.unibo.adv.MyAdvsGUI;
 import it.unibo.adv.NewAdvGUI;
 import it.unibo.author.AuthorGUI;
+import it.unibo.booking.BookingGUI;
 import it.unibo.chat.ChatGUI;
 import it.unibo.exchange.ExchangeRequestGUI;
 import it.unibo.profile.LogInGUI;
@@ -36,7 +37,8 @@ public enum Route {
     EXCHANGE_REQUEST(ExchangeRequestGUI::new),
     MODIFY_EXCHANGE_REQUEST((user, requestId) -> new ModifyExchangeRequestGUI(requestId)),
     VIEW_AUTHOR(AuthorGUI::new),
-    CHAT(ChatGUI::new);
+    CHAT(ChatGUI::new),
+    BOOKINGS(user -> new BookingGUI());
 
     public static final Route DEFAULT_ROUTE = ADVERTS;
     private static final String SEPARATOR = "/";

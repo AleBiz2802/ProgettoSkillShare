@@ -48,6 +48,19 @@ public final class Router {
     }
 
     /**
+     * Aggiorna il parametro della pagina corrente senza ricaricarla e senza aggiungere una voce alla cronologia del
+     * browser.
+     */
+    public static void replaceCurrentToken(String token) {
+        if (Route.fromToken(token) != Route.fromToken(currentToken)) {
+            return;
+        }
+
+        currentToken = token;
+        History.replaceItem(token, false);
+    }
+
+    /**
      * Torna alla pagina da cui si è arrivati, se è riservata agli utenti autenticati
      * @param fallback  pagina da aprire quando non c'è una pagina precedente riservata
      * @param afterShow azione da eseguire sulla shell dopo aver mostrato la pagina, o {@code null}

@@ -20,6 +20,7 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeParseException;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
@@ -66,7 +67,8 @@ public class ExchangeRequestManager {
     /**
      * Costruisce un {@code ExchangeRequestManager} con l'orologio indicato.
      * @param clock orologio con cui confrontare gli orari delle lezioni: non {@code null}
-     * @see #ExchangeRequestManager(ExchangeRequestRepository, AdvInterface, AuthenticationInterface, ChatMessageRepository, TransactionRunner, ChatEvents)
+     * @see #ExchangeRequestManager(ExchangeRequestRepository, AdvInterface, AuthenticationInterface,
+     * ChatMessageRepository, TransactionRunner, ChatEvents)
      */
     ExchangeRequestManager(ExchangeRequestRepository requests, AdvInterface adverts, AuthenticationInterface users, ChatMessageRepository messages, TransactionRunner transactions, ChatEvents events, Clock clock) {
         this.requests = requests;
@@ -144,9 +146,9 @@ public class ExchangeRequestManager {
      *                                  dell'utente per l'annuncio)
      * @implNote Lettura dei dati, validazione e salvataggio avvengono nella stessa <b>transazione</b>: con la richiesta
      * rifiutata non viene modificato nulla. <br> Nella stessa transazione il messaggio iniziale si salva anche come
-     * {@link ChatMessage} dello studente all'insegnante, inviato nell'istante della richiesta; dopo il commit studente e
-     * insegnante sono avvisati con {@link ChatEvents#notifyUsers(String...)}. <br> Le sovrapposizioni con gli impegni dello
-     * studente non impediscono l'invio: si rilevano con {@link #findOverlaps(String, TimeSlot, String)}.
+     * {@link ChatMessage} dello studente all'insegnante, inviato nell'istante della richiesta; dopo il commit studente
+     * e insegnante sono avvisati con {@link ChatEvents#notifyUsers(String...)}. <br> Le sovrapposizioni con gli impegni
+     * dello studente non impediscono l'invio: si rilevano con {@link #findOverlaps(String, TimeSlot, String)}.
      */
     public ExchangeRequest createRequest(ExchangeRequest request, String email) throws AuthException, ExchangeRequestException {
         ExchangeRequest saved = transactions.<ExchangeRequest,AuthException,ExchangeRequestException>call(() -> {
@@ -173,7 +175,8 @@ public class ExchangeRequestManager {
             created.setSentAt(new Date(sentAt));
             created.changeStatus(ExchangeRequestStatus.WAITING, new Date(sentAt));
             requests.saveRequest(created);
-            messages.saveMessage(new ChatMessage(UUID.randomUUID().toString(), created.getStudentUsername(), created.getTeacherUsername(), created.getInitialMessage(), created.getSentAt()));
+            messages.saveMessage(new ChatMessage(UUID.randomUUID()
+                    .toString(), created.getStudentUsername(), created.getTeacherUsername(), created.getInitialMessage(), created.getSentAt()));
             return created;
         });
         events.notifyUsers(saved.getStudentUsername(), saved.getTeacherUsername());
@@ -234,8 +237,9 @@ public class ExchangeRequestManager {
      *                                  riscontrato, nell'ordine di {@link #createRequest(ExchangeRequest, String)} per
      *                                  la lezione
      * @implNote Aggiorna la richiesta letta, senza crearne una nuova: i campi non modificabili, compresi {@code sentAt}
-     * e lo storico, restano quelli salvati. <br> Riporta lo stato a WAITING con {@link ExchangeRequest#changeStatus}, che aggiorna
-     * {@code updatedAt} solo se lo stato cambia, e aggiunge la modifica allo storico. Lettura, validazione e salvataggio avvengono nella stessa <b>transazione</b>.
+     * e lo storico, restano quelli salvati. <br> Riporta lo stato a WAITING con {@link ExchangeRequest#changeStatus},
+     * che aggiorna {@code updatedAt} solo se lo stato cambia, e aggiunge la modifica allo storico. Lettura, validazione
+     * e salvataggio avvengono nella stessa <b>transazione</b>.
      */
     public ExchangeRequest updateRequest(String requestId, ExchangeRequest request, String email) throws AuthException, ExchangeRequestException {
         return transactions.<ExchangeRequest,AuthException,ExchangeRequestException>call(() -> {
@@ -270,6 +274,97 @@ public class ExchangeRequestManager {
         });
     }
 
+    private record AcceptanceResult(ExchangeRequest request, ExchangeRequestError conflict) {
+    }
+
+    /**
+     * Accetta una richiesta in attesa destinata all'insegnante autenticato. L'eventuale invalidazione per
+     * sovrapposizione viene confermata prima di notificare l'errore.
+     */
+    public ExchangeRequest accept(String requestId, String email) throws AuthException, ExchangeRequestException {
+        AcceptanceResult result = transactions.<AcceptanceResult,AuthException,ExchangeRequestException>call(() -> {
+            User teacher = users.requireProfile(email);
+            ExchangeRequest request = requests.findRequestById(requestId);
+            if (request == null || !Objects.equals(teacher.getUsername(), request.getTeacherUsername())) {
+                throw new ExchangeRequestException(ExchangeRequestError.REQUEST_NOT_AVAILABLE);
+            }
+            if (request.getStatus() == ExchangeRequestStatus.INVALIDATED) {
+                throw new ExchangeRequestException(ExchangeRequestError.REQUEST_INVALIDATED);
+            }
+            if (request.getStatus() != ExchangeRequestStatus.WAITING) {
+                throw new ExchangeRequestException(ExchangeRequestError.REQUEST_NOT_AVAILABLE);
+            }
+
+            Lesson lesson = request.getLesson();
+            if (lesson == null) {
+                throw new ExchangeRequestException(ExchangeRequestError.INVALID_LESSON_DATE);
+            }
+            requireNotStarted(lesson);
+
+            ExchangeRequestError conflict = null;
+            if (!acceptedOverlapping(request.getTeacherUsername(), lesson).isEmpty()) {
+                conflict = ExchangeRequestError.TEACHER_BUSY;
+            } else if (!acceptedOverlapping(request.getStudentUsername(), lesson).isEmpty()) {
+                conflict = ExchangeRequestError.STUDENT_BUSY;
+            }
+
+            ExchangeRequestStatus status = conflict == null ? ExchangeRequestStatus.ACCEPTED : ExchangeRequestStatus.INVALIDATED;
+            request.changeStatus(status, new Date(clock.millis()));
+            requests.updateRequest(request);
+            return new AcceptanceResult(request, conflict);
+        });
+
+        if (result.conflict() != null) {
+            throw new ExchangeRequestException(result.conflict());
+        }
+        return result.request();
+    }
+
+    /**
+     * Rifiuta una richiesta aperta destinata all'insegnante autenticato.
+     */
+    public ExchangeRequest reject(String requestId, String email) throws AuthException, ExchangeRequestException {
+
+        return closePendingRequest(requestId, email, ExchangeRequest::getTeacherUsername, ExchangeRequestStatus.REJECTED);
+    }
+
+    /**
+     * Ritira una richiesta aperta dello studente autenticato.
+     */
+    public ExchangeRequest retreat(String requestId, String email) throws AuthException, ExchangeRequestException {
+
+        return closePendingRequest(requestId, email, ExchangeRequest::getStudentUsername, ExchangeRequestStatus.RETREATED);
+    }
+
+    /**
+     * Chiude una richiesta in attesa o invalidata, verificando l'autorizzazione dell'utente nella stessa transazione.
+     */
+    private ExchangeRequest closePendingRequest(String requestId, String email, Function<ExchangeRequest,String> ownerUsername, ExchangeRequestStatus targetStatus) throws AuthException, ExchangeRequestException {
+
+        return transactions.<ExchangeRequest,AuthException,ExchangeRequestException>call(() -> {
+
+            User user = users.requireProfile(email);
+
+            if (requestId == null || requestId.isBlank()) {
+                throw new ExchangeRequestException(ExchangeRequestError.REQUEST_NOT_AVAILABLE);
+            }
+
+            ExchangeRequest request = requests.findRequestById(requestId);
+
+            if (request == null || !Objects.equals(user.getUsername(), ownerUsername.apply(request)) || request.getStatus() == null || !request.getStatus()
+                    .isEditable()) {
+
+                throw new ExchangeRequestException(ExchangeRequestError.REQUEST_NOT_AVAILABLE);
+            }
+
+            request.changeStatus(targetStatus, new Date(clock.millis()));
+
+            requests.updateRequest(request);
+
+            return request;
+        });
+    }
+
     /** Verifica che l'annuncio esista e che il suo autore sia un altro utente. */
     private Advert requireAdvertOfAnotherUser(String advertId, User student) throws ExchangeRequestException {
         Advert advert = adverts.searchAdvertById(advertId);
@@ -301,8 +396,10 @@ public class ExchangeRequestManager {
         }
     }
 
-    /** Verifica che l'insegnante non abbia scambi accettati sovrapposti alla lezione.
-     * @throws ExchangeRequestException con {@link ExchangeRequestError#DATE_OCCUPIED} se l'insegnante ha scambi accettati sovrapposti alla lezione
+    /**
+     * Verifica che l'insegnante non abbia scambi accettati sovrapposti alla lezione.
+     * @throws ExchangeRequestException con {@link ExchangeRequestError#DATE_OCCUPIED} se l'insegnante ha scambi
+     *                                  accettati sovrapposti alla lezione
      */
     private void requireTeacherAvailable(String teacherUsername, Lesson lesson) throws ExchangeRequestException {
         if (!acceptedOverlapping(teacherUsername, lesson).isEmpty()) {
