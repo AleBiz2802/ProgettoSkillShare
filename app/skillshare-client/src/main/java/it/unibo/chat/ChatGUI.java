@@ -55,11 +55,11 @@ public class ChatGUI implements Page {
     private final Button teachingTab = createTab("Insegno", false);
     private final FlowPanel advertList = new FlowPanel();
     private final FlowPanel detail = new FlowPanel();
-    private MessagesPanel messagesPanel;
     /** Pulsanti degli annunci della scheda mostrata, per ID dell'annuncio */
     private final Map<String,Button> advertItems = new LinkedHashMap<>();
-    /** Riceve i messaggi nuovi da {@link ChatUpdates} e li passa all'area dei messaggi */
-    private final ChatUpdateObserver updateObserver = update -> messagesPanel.addMessages(update.getMessages());
+    /** Riceve gli aggiornamenti da {@link ChatUpdates}: i messaggi nuovi vanno all'area dei messaggi */
+    private final ChatUpdateObserver updateObserver = this::onUpdate;
+    private MessagesPanel messagesPanel;
     private ChatContent content;
     private boolean chatShown;
     private boolean learningSelected = true;
@@ -128,7 +128,7 @@ public class ChatGUI implements Page {
     /**
      * {@inheritDoc}
      * @implNote Quando la pagina viene staccata dal documento (cambio di pagina in {@code PageHost}) toglie
-     * l'osservatore da {@link ChatUpdates}, che senza osservatori non richiama il server.
+     * l'osservatore da {@link ChatUpdates}, che senza osservatori non richiama il server, e chiude la chat aperta.
      */
     @Override
     public void show(AcceptsOneWidget container) {
@@ -137,6 +137,9 @@ public class ChatGUI implements Page {
         page.addAttachHandler(event -> {
             if (!event.isAttached()) {
                 ChatUpdates.INSTANCE.detach(updateObserver);
+                if (chatShown) {
+                    ChatUpdates.INSTANCE.setOpenChat(null);
+                }
             }
         }); // Prepara il distacco dall'observer al momento della rimozione della pagina dal documento
 
@@ -250,8 +253,46 @@ public class ChatGUI implements Page {
         renderAdverts();
         renderDetail();
 
+        markRead();
         ChatUpdates.INSTANCE.setOpenChat(counterpart);
         ChatUpdates.INSTANCE.attach(updateObserver);
+    }
+
+    /**
+     * Aggiunge i messaggi nuovi; <br> se c'è un messaggio dell'altro utente segna la chat come letta.
+     * @implNote I messaggi scritti dall'utente stesso, che tornano con l'aggiornamento, non cambiano lo stato di
+     * lettura: segnarli sarebbe una chiamata inutile, che avvia un altro giro di aggiornamenti.
+     */
+    private void onUpdate(ChatUpdate update) {
+        messagesPanel.addMessages(update.getMessages());
+        if (hasMessageFromCounterpart(update)) {
+            markRead();
+        }
+    }
+
+    /** @return {@code true} se l'aggiornamento contiene almeno un messaggio scritto dall'altro utente della chat */
+    private boolean hasMessageFromCounterpart(ChatUpdate update) {
+        for (ChatMessage message : update.getMessages()) {
+            if (counterpart.equals(message.getSenderUsername())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Segna la chat aperta come letta. */
+    private void markRead() {
+        service.markRead(counterpart, new AppCallback<>() {
+            @Override
+            public void onSuccess(Void result) {
+                // Nulla da mostrare
+            }
+
+            @Override
+            protected void onError(Throwable caught) {
+                // Nessuna segnalazione per un'operazione in background
+            }
+        });
     }
 
     private Button createTab(String text, boolean learning) {
@@ -276,7 +317,7 @@ public class ChatGUI implements Page {
     /** Evidenzia la scheda selezionata. */
     private void renderTabs() {
         learningTab.setStyleName("chat-tab-selected", learningSelected);
-        learningTab.setStyleName("chat-tab-selected", !learningSelected);
+        teachingTab.setStyleName("chat-tab-selected", !learningSelected);
     }
 
     /** @return gli annunci della scheda selezionata */

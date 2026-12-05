@@ -40,6 +40,19 @@
 .chat-list-item.chat-list-item-open:hover {
 	background: var(--color-light-green);
 }
+/* Chat non letta: nome in grassetto e un pallino a destra */
+.chat-list-item.chat-list-item-unread .user-badge-name {
+	font-weight: 800;
+}
+.chat-list-item.chat-list-item-unread::after {
+	content: "";
+	flex: none;
+	width: 0.6rem;
+	height: 0.6rem;
+	margin-left: auto;
+	border-radius: 50%;
+	background: var(--color-primary-green);
+}
 /*----------------------------------- CHAT APERTA (ChatGUI) -------------------------------*/
 .chat-open {
 	display: flex;
