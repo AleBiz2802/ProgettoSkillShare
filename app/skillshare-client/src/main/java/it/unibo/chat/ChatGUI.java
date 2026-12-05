@@ -2,30 +2,24 @@ package it.unibo.chat;
 
 import com.google.gwt.core.client.GWT;
 import com.google.gwt.dom.client.StyleInjector;
+import com.google.gwt.user.client.rpc.AsyncCallback;
 import com.google.gwt.user.client.ui.AcceptsOneWidget;
 import com.google.gwt.user.client.ui.Button;
 import com.google.gwt.user.client.ui.FlowPanel;
-import com.google.gwt.user.client.rpc.AsyncCallback;
-
 import it.unibo.App;
 import it.unibo.AppCallback;
 import it.unibo.adv.Advert;
+import it.unibo.exchange.*;
 import it.unibo.notice.*;
 import it.unibo.profile.User;
 import it.unibo.routing.Page;
 import it.unibo.routing.Route;
-import it.unibo.exchange.ExchangeRequest;
-import it.unibo.exchange.ExchangeRequestService;
-import it.unibo.exchange.ExchangeRequestServiceAsync;
-import it.unibo.exchange.ExchangeRequestException;
-import it.unibo.exchange.ExchangeRequestError;
-import it.unibo.exchange.ExchangeFailures;
 
-import java.util.Objects;
-import java.util.function.Consumer;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.function.Consumer;
 
 /**
  * Pagina <i>Chat</i>: a sinistra l'elenco delle chat ({@link ChatList}) e, accanto, la chat aperta.
@@ -68,7 +62,6 @@ public class ChatGUI implements Page {
     private final FlowPanel advertList = new FlowPanel();
     private final FlowPanel detail = new FlowPanel();
     private final FlowPanel operationNotice = new FlowPanel();
-    private MessagesPanel messagesPanel;
     /** Pulsanti degli annunci della scheda mostrata, per ID dell'annuncio */
     private final Map<String,Button> advertItems = new LinkedHashMap<>();
     /** Riceve gli aggiornamenti da {@link ChatUpdates}: i messaggi nuovi vanno all'area dei messaggi */
@@ -121,10 +114,8 @@ public class ChatGUI implements Page {
 
     /** Mostra il fallimento di un'operazione in un riquadro flottante */
     static void showFailure(Throwable caught) {
-        showError(caught instanceof ChatException exception && exception.getError() != null
-                ? exception.getError().getMessage()
-                : ErrorMessages.GENERIC_ERROR
-        );
+        showError(caught instanceof ChatException exception && exception.getError() != null ? exception.getError()
+                .getMessage() : ErrorMessages.GENERIC_ERROR);
     }
 
     private static void showError(String message) {
@@ -208,20 +199,15 @@ public class ChatGUI implements Page {
     }
 
     private void load(Runnable afterLoad, Consumer<Throwable> onLoadError) {
-
         int currentLoad = ++loadRequest;
-
-        service.getChat(counterpart, new AppCallback<ChatContent>() {
+        service.getChat(counterpart, new AppCallback<>() {
 
             @Override
             public void onSuccess(ChatContent loaded) {
-
                 if (isOutdated() || currentLoad != loadRequest) {
                     return;
                 }
-
                 content = loaded;
-
                 if (chatShown) {
                     renderAdverts();
                     renderDetail();
@@ -229,7 +215,6 @@ public class ChatGUI implements Page {
                     selectInitialAdvert();
                     showChat();
                 }
-
                 if (afterLoad != null) {
                     afterLoad.run();
                 }
@@ -237,53 +222,38 @@ public class ChatGUI implements Page {
 
             @Override
             protected void onError(Throwable caught) {
-
                 if (currentLoad != loadRequest) {
                     return;
                 }
-
                 if (onLoadError != null) {
                     onLoadError.accept(caught);
                     return;
                 }
-
                 if (!chatShown) {
                     chatArea.clear();
                 }
-
                 showFailure(caught);
             }
         });
     }
 
     private void reloadAfterOperation(String originAdvert, boolean originLearning, String message) {
-
         if (navigationId != App.getNavigationRequest() || !operationPending) {
             return;
         }
-
         operationNotice.clear();
-
         load(() -> {
-
             operationPending = false;
-
             renderDetail();
 
             if (message != null && isCurrentSelection(originAdvert, originLearning)) {
-
                 showOperationNotice(message);
             }
         }, caught -> {
-
             operationNotice.clear();
-
             ErrorBox error = new ErrorBox("Impossibile aggiornare le richieste. Riprova.");
-
             error.addAction("Riprova", () -> reloadAfterOperation(originAdvert, originLearning, message));
-
             InlineNotice notice = new InlineNotice(error);
-
             operationNotice.add(notice);
             notice.setShown(true);
         });
@@ -390,11 +360,9 @@ public class ChatGUI implements Page {
         if (navigationId != App.getNavigationRequest() || learningSelected == learning) {
             return;
         }
-
         if (!operationPending) {
             operationNotice.clear();
         }
-
         learningSelected = learning;
 
         renderTabs();
@@ -443,17 +411,13 @@ public class ChatGUI implements Page {
 
     /** Seleziona un annuncio della scheda e ne mostra i riquadri. */
     private void selectAdvert(String id) {
-
         if (navigationId != App.getNavigationRequest()) {
             return;
         }
-
         if (!operationPending) {
             operationNotice.clear();
         }
-
         selectedAdvertId = id;
-
         App.replaceCurrentParameter(Route.CHAT, parameter(counterpart, selectedAdvertId));
 
         markSelectedAdvert();
@@ -471,14 +435,12 @@ public class ChatGUI implements Page {
     /** Mostra i riquadri <i>Annuncio</i> e <i>Richieste</i> dell'annuncio selezionato, nessuno se non ce n'è. */
     private void renderDetail() {
         closeConfirmDialog();
-
         detail.clear();
         AdvertRequests selected = find(currentEntries(), selectedAdvertId);
         if (selected == null) {
             return;
         }
         detail.add(new AdvertPanel(selected.getAdvert(), !learningSelected));
-
         detail.add(new RequestsPanel(selected, learningSelected, user, parameter(counterpart, selectedAdvertId), operationPending, this::acceptRequest, this::rejectRequest, this::retreatRequest));
     }
 
@@ -495,23 +457,18 @@ public class ChatGUI implements Page {
     }
 
     private void confirmOperation(ExchangeRequest request, String message, Runnable action) {
-
         if (operationPending || !isCurrentRequest(request)) {
             return;
         }
-
         String originAdvert = selectedAdvertId;
         boolean originLearning = learningSelected;
-
         closeConfirmDialog();
 
         confirmDialog = new ConfirmDialog(message, () -> {
             if (!operationPending && isCurrentSelection(originAdvert, originLearning) && isCurrentRequest(request)) {
-
                 action.run();
             }
         });
-
         confirmDialog.show();
     }
 
@@ -527,17 +484,13 @@ public class ChatGUI implements Page {
     }
 
     private boolean isCurrentRequest(ExchangeRequest request) {
-
         if (navigationId != App.getNavigationRequest() || content == null) {
             return false;
         }
-
         AdvertRequests selected = find(currentEntries(), selectedAdvertId);
-
         if (selected == null || selected.getOpenRequest() == null) {
             return false;
         }
-
         ExchangeRequest current = selected.getOpenRequest();
 
         return Objects.equals(current.getId(), request.getId()) && current.getStatus() == request.getStatus() && current.getStatus()
@@ -545,40 +498,33 @@ public class ChatGUI implements Page {
     }
 
     private void performOperation(ExchangeRequest request, boolean accepting, Consumer<AsyncCallback<ExchangeRequest>> operation) {
-
         if (operationPending || !isCurrentRequest(request)) {
             return;
         }
-
         String originAdvert = selectedAdvertId;
         boolean originLearning = learningSelected;
-
         operationPending = true;
 
         operationNotice.clear();
         renderDetail();
-
-        operation.accept(new AppCallback<ExchangeRequest>() {
+        operation.accept(new AppCallback<>() {
 
             @Override
             public void onSuccess(ExchangeRequest updated) {
                 if (isOutdated()) {
                     return;
                 }
-
                 reloadAfterOperation(originAdvert, originLearning, null);
             }
 
             @Override
             protected void onError(Throwable caught) {
-
                 String message = ExchangeFailures.message(caught);
 
                 if (accepting && isAcceptanceConflict(caught)) {
                     reloadAfterOperation(originAdvert, originLearning, message);
                     return;
                 }
-
                 operationPending = false;
                 renderDetail();
 
@@ -594,18 +540,13 @@ public class ChatGUI implements Page {
             return exception.getErrors().contains(ExchangeRequestError.TEACHER_BUSY) || exception.getErrors()
                     .contains(ExchangeRequestError.STUDENT_BUSY);
         }
-
         return false;
     }
 
     private void showOperationNotice(String message) {
-
         operationNotice.clear();
-
         InlineNotice notice = new InlineNotice(new ErrorBox(message));
-
         operationNotice.add(notice);
-
         notice.setShown(true);
     }
 }
