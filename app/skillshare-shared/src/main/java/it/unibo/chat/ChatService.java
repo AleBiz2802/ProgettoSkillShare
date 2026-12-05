@@ -41,14 +41,13 @@ public interface ChatService extends RemoteService {
     ChatMessage sendMessage(String username, String text) throws AuthException, ChatException;
 
     /**
-     * Attende gli aggiornamenti dell'utente (messaggi nuovi, richieste variate della chat aperta e lo stato di lettura
-     * della chat)
+     * Attende gli aggiornamenti dell'utente (messaggi nuovi della chat aperta e lo stato di lettura delle chat)
      * @param username username dell'altro utente della chat aperta; {@code null} se nessuna chat è aperta e serve solo
      *                 {@link ChatUpdate#isUnread()}
      * @param since    istante dell'ultima lettura, dal {@link ChatUpdate#getSince()} dell'ultima risposta; {@code null}
      *                 alla prima chiamata
      * @return {@link ChatUpdate} se {@code since} è {@code null}: tutti i messaggi della coppia; altrimenti appena l'utente ha un
-     * aggiornamento (messaggi, richieste o letture); <br> <b>null</b> se alla scadenza dell'attesa non ce ne sono
+     * aggiornamento (messaggi o letture); <br> <b>null</b> se alla scadenza dell'attesa non ce ne sono
      * @throws AuthException se l'utente non è autenticato
      * @throws ChatException con {@link ChatError#CHAT_NOT_AVAILABLE} se tra i due utenti non c'è nessuna richiesta
      */
