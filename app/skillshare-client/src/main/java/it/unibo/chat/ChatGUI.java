@@ -21,7 +21,7 @@ import java.util.Map;
  * Pagina <i>Chat</i>: a sinistra l'elenco delle chat ({@link ChatList}) e, accanto, la chat aperta.
  * <p>
  * Il parametro di {@link Route#CHAT} è facoltativo e si compone con {@link #parameter(String, String)}: lo username
- * dell'altro utente e, facoltativo, l'ID dell'annuncio da selezionare.
+ * dell'altro utente e, facoltativamente, l'ID dell'annuncio da selezionare.
  * </p>
  * <ul>
  *     <li>Senza parametro, un {@link SuccessBox} indica che si può scegliere una chat, e entra animato.</li>
@@ -31,9 +31,10 @@ import java.util.Map;
  *     <li>Se la chat non si carica (ad esempio {@link ChatError#CHAT_NOT_AVAILABLE}) mostra un {@code ErrorBox}
  *     floating.</li>
  * </ul>
- * @implNote Le classi {@code chat-*} sono definite in {@code chat.css}, iniettato dalla classe per sé e per le parti
- * della pagina ({@link ChatList}, {@link AdvertPanel}, {@link RequestsPanel}, {@link RequestCard}). <br> L'area dei
- * messaggi è un contenitore vuoto, da riempire con #237.
+ * <p>
+ * A sinistra della chat aperta c'è l'area dei messaggi ({@link MessagesPanel}), che riceve i messaggi nuovi da
+ * {@link ChatUpdates} finché la pagina è agganciata al documento.
+ * </p>
  */
 public class ChatGUI implements Page {
     private static final String PARAMETER_SEPARATOR = "/";
@@ -46,19 +47,20 @@ public class ChatGUI implements Page {
 
     private final ChatServiceAsync service = GWT.create(ChatService.class);
     private final User user;
-    /** Username dell'altro utente della chat da aprire; {@code null} se nessuna chat è aperta */
-    private final String username;
-    /** ID dell'annuncio da selezionare all'apertura; {@code null} per nessuno */
+    private final String counterpart;
     private final String advertId;
+    private final String currentUsername;
     private final FlowPanel chatArea = new FlowPanel();
-    private final FlowPanel messagesArea = new FlowPanel();
     private final FlowPanel side = new FlowPanel();
     private final Button learningTab = createTab("Imparo", true);
     private final Button teachingTab = createTab("Insegno", false);
     private final FlowPanel advertList = new FlowPanel();
     private final FlowPanel detail = new FlowPanel();
+    private MessagesPanel messagesPanel;
     /** Pulsanti degli annunci della scheda mostrata, per ID dell'annuncio */
     private final Map<String,Button> advertItems = new LinkedHashMap<>();
+    /** Riceve i messaggi nuovi da {@link ChatUpdates} e li passa all'area dei messaggi */
+    private final ChatUpdateObserver updateObserver = update -> messagesPanel.addMessages(update.getMessages());
     private ChatContent content;
     private boolean chatShown;
     private boolean learningSelected = true;
@@ -67,24 +69,25 @@ public class ChatGUI implements Page {
 
     /**
      * Costruisce la pagina.
-     * @param user      utente autenticato;
+     * @param user      utente autenticato, di cui i messaggi si mostrano a destra
      * @param parameter parametro della rotta composto da {@link #parameter(String, String)}, {@code null} per nessuna
      *                  chat
      */
     public ChatGUI(User user, String parameter) {
         this.user = user;
+        currentUsername = user.getUsername();
         String otherUsername = null;
         String selectedId = null;
+
         if (parameter != null) {
             int separator = parameter.indexOf(PARAMETER_SEPARATOR);
             otherUsername = separator < 0 ? parameter : parameter.substring(0, separator);
             selectedId = separator < 0 ? null : parameter.substring(separator + 1);
         }
-        username = otherUsername == null || otherUsername.isEmpty() ? null : otherUsername;
-        advertId = username == null || selectedId == null || selectedId.isEmpty() ? null : selectedId;
+        counterpart = otherUsername == null || otherUsername.isEmpty() ? null : otherUsername;
+        advertId = counterpart == null || selectedId == null || selectedId.isEmpty() ? null : selectedId;
 
         chatArea.setStyleName("chat-open");
-        messagesArea.setStyleName("chat-messages");
         side.setStyleName("chat-side");
         advertList.setStyleName("chat-adverts");
         detail.setStyleName("chat-detail");
@@ -100,19 +103,16 @@ public class ChatGUI implements Page {
         return advertId == null || advertId.isEmpty() ? username : username + PARAMETER_SEPARATOR + advertId;
     }
 
-    /** Mostra in un riquadro floating perché la chat non si è caricata. */
-    private static void showFailure(Throwable caught) {
-        String message = caught instanceof ChatException exception && exception.getError() != null ? exception.getError()
-                                                                                                     .getMessage() : ErrorMessages.GENERIC_ERROR;
-        showError(message);
+    /** Mostra il fallimento di un'operazione in un riquadro flottante */
+    static void showFailure(Throwable caught) {
+        showError(caught instanceof ChatException exception && exception.getError() != null
+                ? exception.getError().getMessage()
+                : ErrorMessages.GENERIC_ERROR
+        );
     }
 
     private static void showError(String message) {
         new FloatingNotice(new ErrorBox(message)).setShown(true);
-    }
-
-    private static void markTab(Button tab, boolean selected) {
-        tab.setStyleName("chat-tab-selected", selected);
     }
 
     /** @return la voce dell'annuncio con l'ID indicato; {@code null} se non c'è o se l'ID è {@code null} */
@@ -128,18 +128,29 @@ public class ChatGUI implements Page {
         return null;
     }
 
+    /**
+     * {@inheritDoc}
+     * @implNote Quando la pagina viene staccata dal documento (cambio di pagina in {@code PageHost}) toglie
+     * l'osservatore da {@link ChatUpdates}, che senza osservatori non richiama il server.
+     */
     @Override
     public void show(AcceptsOneWidget container) {
         navigationId = App.getNavigationRequest();
 
         FlowPanel page = new FlowPanel();
         page.setStyleName("chat-page");
-        page.add(new ChatList(username, this::showChooseChat));
+        page.addAttachHandler(event -> {
+            if (!event.isAttached()) {
+                ChatUpdates.INSTANCE.detach(updateObserver);
+            }
+        }); // Prepara il distacco dall'observer al momento della rimozione della pagina dal documento
+
+        page.add(new ChatList(counterpart, this::showChooseChat));
         chatArea.clear();
         page.add(chatArea);
         container.setWidget(page);
 
-        if (username != null) {
+        if (counterpart != null) {
             load();
         }
     }
@@ -149,9 +160,10 @@ public class ChatGUI implements Page {
      * @implNote Si chiama a chat caricate: senza chat l'invito non ha senso, e l'elenco mostra già il suo avviso.
      */
     private void showChooseChat() {
-        if (username != null) {
+        if (counterpart != null) {
             return;
         }
+
         InlineNotice chooseChat = new InlineNotice(new SuccessBox(CHOOSE_CHAT_TEXT));
         chatArea.add(chooseChat);
         chooseChat.setShown(true); // a riquadro agganciato alla pagina: entra animato
@@ -162,7 +174,7 @@ public class ChatGUI implements Page {
      * <p>Senza una chat aperta non fa nulla.</p>
      */
     public void reload() {
-        if (username != null) {
+        if (counterpart != null) {
             load();
         }
     }
@@ -173,7 +185,7 @@ public class ChatGUI implements Page {
      * e riquadri.
      */
     private void load() {
-        service.getChat(username, new AppCallback<>() {
+        service.getChat(counterpart, new AppCallback<>() {
             @Override
             public void onSuccess(ChatContent loaded) {
                 if (isOutdated()) {
@@ -223,6 +235,7 @@ public class ChatGUI implements Page {
     /** Mostra la chat aperta: i messaggi a sinistra e le schede a destra, a metà della pagina ciascuno. */
     private void showChat() {
         chatArea.clear();
+        messagesPanel = new MessagesPanel(currentUsername, counterpart);
         FlowPanel tabs = new FlowPanel();
         tabs.setStyleName("chat-tabs");
         tabs.getElement().setAttribute("role", "tablist");
@@ -234,7 +247,7 @@ public class ChatGUI implements Page {
 
         FlowPanel body = new FlowPanel();
         body.setStyleName("chat-open-body");
-        body.add(messagesArea);
+        body.add(messagesPanel);
         body.add(side);
         chatArea.add(body);
 
@@ -242,6 +255,9 @@ public class ChatGUI implements Page {
         renderTabs();
         renderAdverts();
         renderDetail();
+
+        ChatUpdates.INSTANCE.setOpenChat(counterpart);
+        ChatUpdates.INSTANCE.attach(updateObserver);
     }
 
     private Button createTab(String text, boolean learning) {
@@ -265,8 +281,8 @@ public class ChatGUI implements Page {
 
     /** Evidenzia la scheda selezionata. */
     private void renderTabs() {
-        markTab(learningTab, learningSelected);
-        markTab(teachingTab, !learningSelected);
+        learningTab.setStyleName("chat-tab-selected", learningSelected);
+        teachingTab.setStyleName("chat-tab-selected", !learningSelected);
     }
 
     /** @return gli annunci della scheda selezionata */
@@ -297,7 +313,9 @@ public class ChatGUI implements Page {
     /** Avviso della scheda senza annunci, con l'azione verso il profilo dell'altro utente. */
     private WarningBox createEmptyTab() {
         String otherUsername = content.getUsername();
-        WarningBox empty = new WarningBox(learningSelected ? "Non hai richieste per gli annunci di " + otherUsername : otherUsername + " non ha richieste per i tuoi annunci");
+        WarningBox empty = new WarningBox(learningSelected
+                ? "Non hai richieste per gli annunci di " + otherUsername
+                : otherUsername + " non ha richieste per i tuoi annunci");
         empty.addAction("Vai al profilo", () -> App.navigate(Route.VIEW_AUTHOR, otherUsername));
         return empty;
     }
@@ -309,7 +327,7 @@ public class ChatGUI implements Page {
         }
 
         selectedAdvertId = id;
-        App.replaceCurrentParameter(Route.CHAT, parameter(username, selectedAdvertId));
+        App.replaceCurrentParameter(Route.CHAT, parameter(counterpart, selectedAdvertId));
         markSelectedAdvert();
         renderDetail();
     }
@@ -330,6 +348,6 @@ public class ChatGUI implements Page {
             return;
         }
         detail.add(new AdvertPanel(selected.getAdvert(), !learningSelected));
-        detail.add(new RequestsPanel(selected, learningSelected, user, parameter(username, selectedAdvertId)));
+        detail.add(new RequestsPanel(selected, learningSelected, user, parameter(counterpart, selectedAdvertId)));
     }
 }

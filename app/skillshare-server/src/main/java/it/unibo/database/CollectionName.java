@@ -11,7 +11,8 @@ public enum CollectionName{
 	TAGS("tags"),
 	USERS("users"),
 	EXCHANGE_REQUESTS("exchangeRequests"),
-	REVIEWS("reviews");
+	REVIEWS("reviews"),
+	CHAT_MESSAGES("chatMessages");
 
 	private final String name;
 
