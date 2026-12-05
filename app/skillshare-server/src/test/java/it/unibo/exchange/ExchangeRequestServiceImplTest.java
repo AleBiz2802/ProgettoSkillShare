@@ -264,4 +264,55 @@ class ExchangeRequestServiceImplTest {
 
         verify(manager).updateRequest("req-1", form, null);
     }
+
+    @Test
+    void reject_usesSessionEmailAndReturnsUpdatedRequest() throws Exception {
+        loginUser();
+
+        ExchangeRequest rejected = new ExchangeRequest();
+
+        when(manager.reject("req-1", MAIL)).thenReturn(rejected);
+
+        assertSame(rejected, service.reject("req-1"));
+        verify(manager).reject("req-1", MAIL);
+    }
+
+    @Test
+    void retreat_usesSessionEmailAndReturnsUpdatedRequest() throws Exception {
+        loginUser();
+
+        ExchangeRequest retreated = new ExchangeRequest();
+
+        when(manager.retreat("req-1", MAIL)).thenReturn(retreated);
+
+        assertSame(retreated, service.retreat("req-1"));
+        verify(manager).retreat("req-1", MAIL);
+    }
+
+    @Test
+    void reject_withoutSession_propagatesAuthException() throws Exception {
+        when(request.getSession(false)).thenReturn(null);
+
+        AuthException expected = new AuthException(AuthError.NOT_AUTHENTICATED);
+
+        when(manager.reject("req-1", null)).thenThrow(expected);
+
+        assertSame(expected, assertThrows(AuthException.class, () -> service.reject("req-1")));
+
+        verify(manager).reject("req-1", null);
+    }
+
+    @Test
+    void retreat_withoutSession_propagatesAuthException() throws Exception {
+        when(request.getSession(false)).thenReturn(null);
+
+        AuthException expected = new AuthException(AuthError.NOT_AUTHENTICATED);
+
+        when(manager.retreat("req-1", null)).thenThrow(expected);
+
+        assertSame(expected, assertThrows(AuthException.class, () -> service.retreat("req-1")));
+
+        verify(manager).retreat("req-1", null);
+    }
+
 }
