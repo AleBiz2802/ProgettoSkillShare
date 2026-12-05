@@ -72,7 +72,7 @@ class BookingServiceImplTest {
         when(manager.getAllBookings(EMAIL))
                 .thenReturn(bookings);
 
-        assertSame(bookings, service.getAllBookings(EMAIL));
+        assertSame(bookings, service.getAllBookings());
 
         verify(manager).getAllBookings(EMAIL);
     }
@@ -86,7 +86,7 @@ class BookingServiceImplTest {
         when(manager.getAllBookings(EMAIL))
                 .thenReturn(List.of());
 
-        assertTrue(service.getAllBookings(EMAIL).isEmpty());
+        assertTrue(service.getAllBookings().isEmpty());
 
         verify(manager).getAllBookings(EMAIL);
     }
@@ -105,7 +105,7 @@ class BookingServiceImplTest {
 
         AuthException thrown = assertThrows(
                 AuthException.class,
-                () -> service.getAllBookings(null)
+                () -> service.getAllBookings()
         );
 
         assertSame(expected, thrown);

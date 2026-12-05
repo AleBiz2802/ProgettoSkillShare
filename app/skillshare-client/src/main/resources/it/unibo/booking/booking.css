@@ -1,0 +1,187 @@
+/* =========================================
+   PAGINA PRENOTAZIONI
+   ========================================= */
+
+.booking-page {
+    width: 100%;
+    max-width: 1000px;
+    margin: 30px auto;
+    padding: 0 24px;
+    box-sizing: border-box;
+}
+
+.booking-page-title {
+    color: var(--color-title-shoe-wax);
+    font-size: 28px;
+    font-weight: 700;
+    margin-bottom: 24px;
+}
+
+
+/* =========================================
+   PANNELLO FILTRI
+   ========================================= */
+
+.booking-filter-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 20px;
+    margin-bottom: 16px;
+    background: var(--color-surface);
+    border: 1px solid var(--color-grid);
+    border-radius: 12px;
+}
+
+.booking-filter-heading {
+    color: var(--color-title-shoe-wax);
+    font-size: 18px;
+    font-weight: 700;
+}
+
+.booking-filter-panel .gwt-CheckBox {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 6px 16px 6px 0;
+}
+
+.booking-filter-panel input[type="checkbox"] {
+    accent-color: var(--color-primary-green);
+    cursor: pointer;
+}
+
+.booking-filter-dates {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+}
+
+.booking-filter-dates input {
+    padding: 8px 12px;
+    border: 1px solid var(--color-grid);
+    border-radius: 8px;
+    font: inherit;
+    background: var(--color-surface);
+}
+
+.booking-filter-actions {
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 16px 0 24px;
+}
+
+
+/* =========================================
+   LISTA PRENOTAZIONI
+   ========================================= */
+
+.booking-list {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+
+/* =========================================
+   SCHEDA PRENOTAZIONE
+   ========================================= */
+
+.booking-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 20px;
+    background: var(--color-surface);
+    border: 1px solid var(--color-grid);
+    border-radius: 12px;
+    box-shadow: 0 2px 6px var(--color-shadow-soft);
+}
+
+.booking-card-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding-bottom: 12px;
+    margin-bottom: 4px;
+    border-bottom: 1px solid var(--color-grid);
+}
+
+.booking-card-title {
+    color: var(--color-title-shoe-wax);
+    font-size: 20px;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+
+/* =========================================
+   STATO PRENOTAZIONE
+   ========================================= */
+
+.booking-card-status {
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.booking-accepted {
+    color: var(--color-dark-green);
+    background: var(--color-light-green);
+}
+
+.booking-completed {
+    color: var(--color-text-muted);
+    background: var(--color-grid-light);
+}
+
+
+/* =========================================
+   PULSANTE CHAT
+   ========================================= */
+
+.booking-chat-button {
+    align-self: flex-end;
+    margin-top: 8px;
+}
+
+.booking-chat-button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+
+/* =========================================
+   ADATTAMENTO AGLI SCHERMI PICCOLI
+   ========================================= */
+
+@media (max-width: 600px) {
+    .booking-page {
+        margin: 16px auto;
+        padding: 0 12px;
+    }
+
+    .booking-card,
+    .booking-filter-panel {
+        padding: 16px;
+    }
+
+    .booking-card-title {
+        font-size: 18px;
+    }
+
+    .booking-chat-button {
+        width: 100%;
+    }
+
+    .booking-filter-actions {
+        justify-content: center;
+    }
+}
