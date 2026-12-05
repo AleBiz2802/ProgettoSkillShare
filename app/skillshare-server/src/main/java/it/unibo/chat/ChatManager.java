@@ -6,6 +6,7 @@ import it.unibo.database.TransactionRunner;
 import it.unibo.exchange.ExchangeRequest;
 import it.unibo.exchange.ExchangeRequestManager;
 import it.unibo.exchange.ExchangeRequestRepository;
+import it.unibo.exchange.ExchangeRequestModification;
 import it.unibo.profile.AuthError;
 import it.unibo.profile.AuthException;
 import it.unibo.profile.AuthenticationInterface;
@@ -248,9 +249,17 @@ public class ChatManager {
                     .filter(request -> ExchangeRequestManager.isOpen(request, now))
                     .findFirst()
                     .orElse(null);              // Trovo l'unica richiesta aperta, se esiste
+            Map<String,List<ExchangeRequestModification>> modifications = new HashMap<>();
+
+            for (ExchangeRequest request : ordered) {
+                if (!request.getHistory().isEmpty()) {
+                    modifications.put(request.getId(), new ArrayList<>(request.getHistory()));
+                }
+            }
+
             ordered.remove(open);
 
-            entries.add(new AdvertRequests(advert, open, ordered));
+            entries.add(new AdvertRequests(advert, open, ordered, modifications));
         }
         entries.sort(Comparator.comparing((AdvertRequests entry) -> entry.getOpenRequest() == null) // OLDEST_FIRST mette in cima i (la) null
                 .thenComparing(entry -> latestUpdate(entry.getAllRequests()), OLDEST_FIRST.reversed()));

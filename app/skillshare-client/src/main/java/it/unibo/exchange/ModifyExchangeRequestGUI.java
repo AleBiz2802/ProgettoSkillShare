@@ -27,6 +27,8 @@ public class ModifyExchangeRequestGUI implements Page, HasChanges {
     private static final String SAVE_TEXT = "Salva modifiche";
     private static final String SAVING_TEXT = "Salvataggio in corso...";
     private static final String EXIT_TEXT = "Torna agli annunci";
+    private static final String EXIT_CHAT_TEXT = "Torna alla chat";
+    private static final String PARAMETER_SEPARATOR = "/";
 
     static {
         StyleInjector.inject(ExchangeResources.INSTANCE.css().getText());
@@ -37,6 +39,9 @@ public class ModifyExchangeRequestGUI implements Page, HasChanges {
     private final AdvServiceAsync advService = GWT.create(AdvService.class);
 
     private final String requestId;
+
+    /** Contesto della chat di origine; null se aperto dagli annunci. */
+    private final String chatParameter;
 
     private final FlowPanel page = new FlowPanel();
 
@@ -55,10 +60,22 @@ public class ModifyExchangeRequestGUI implements Page, HasChanges {
     private int navigationId;
 
     /**
-     * @param requestId identificativo della richiesta da modificare
+     * @param parameter ID della richiesta ed eventuale contesto della chat di origine
      */
-    public ModifyExchangeRequestGUI(String requestId) {
-        this.requestId = requestId;
+    public ModifyExchangeRequestGUI(String parameter) {
+        int separator = parameter == null ? -1 : parameter.indexOf(PARAMETER_SEPARATOR);
+
+        requestId = separator < 0 ? parameter : parameter.substring(0, separator);
+
+        chatParameter = separator < 0 ? null : parameter.substring(separator + 1);
+    }
+
+    /**
+     * Compone il parametro della rotta di modifica a partire dall'identificativo della richiesta e dal contesto della
+     * chat.
+     */
+    public static String parameter(String requestId, String chatParameter) {
+        return chatParameter == null || chatParameter.isEmpty() ? requestId : requestId + PARAMETER_SEPARATOR + chatParameter;
     }
 
     @Override
@@ -150,7 +167,13 @@ public class ModifyExchangeRequestGUI implements Page, HasChanges {
         cancelButton.addStyleName("btn-danger");
         cancelButton.addStyleName("form-actions-start");
 
-        cancelButton.addClickHandler(event -> App.navigateBack(Route.ADVERTS));
+        cancelButton.addClickHandler(event -> {
+            if (openedFromChat()) {
+                exit();
+            } else {
+                App.navigateBack(Route.ADVERTS);
+            }
+        });
 
         FlowPanel actions = new FlowPanel();
         actions.setStyleName("form-actions");
@@ -293,7 +316,7 @@ public class ModifyExchangeRequestGUI implements Page, HasChanges {
 
         ErrorBox problem = new ErrorBox(message);
 
-        problem.addAction(EXIT_TEXT, () -> App.navigate(Route.ADVERTS));
+        problem.addAction(openedFromChat() ? EXIT_CHAT_TEXT : EXIT_TEXT, this::exit);
 
         page.add(problem);
     }
@@ -315,14 +338,29 @@ public class ModifyExchangeRequestGUI implements Page, HasChanges {
         return summary;
     }
 
-    /** Pulsante per tornare agli annunci. */
+    /** Pulsante per tornare alla chat di origine o agli annunci. */
     private Button createExitButton() {
-        Button exit = new Button(EXIT_TEXT);
+        Button exit = new Button(openedFromChat() ? EXIT_CHAT_TEXT : EXIT_TEXT);
+
         exit.setStyleName("btn");
         exit.addStyleName("btn-primary");
 
-        exit.addClickHandler(event -> App.navigate(Route.ADVERTS));
+        exit.addClickHandler(event -> exit());
 
         return exit;
+    }
+
+    /** Indica se il modulo è stato aperto dalla chat. */
+    private boolean openedFromChat() {
+        return chatParameter != null && !chatParameter.isEmpty();
+    }
+
+    /** Torna alla chat di origine oppure agli annunci. */
+    private void exit() {
+        if (openedFromChat()) {
+            App.navigate(Route.CHAT, chatParameter);
+        } else {
+            App.navigate(Route.ADVERTS);
+        }
     }
 }
