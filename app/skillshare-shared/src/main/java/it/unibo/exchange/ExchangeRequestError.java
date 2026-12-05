@@ -18,7 +18,10 @@ public enum ExchangeRequestError implements ErrorWithMessage {
     OPEN_REQUEST_EXISTS("Esiste già una richiesta aperta per questo annuncio"),
     REQUEST_REJECTED("La richiesta per questo annuncio è stata rifiutata: non puoi inviarne altre"),
     REQUEST_NOT_AVAILABLE("La richiesta non è disponibile"),
-    REQUEST_NOT_EDITABLE("La richiesta non è modificabile nello stato attuale");
+    REQUEST_NOT_EDITABLE("La richiesta non è modificabile nello stato attuale"),
+    REQUEST_INVALIDATED("La richiesta va corretta dallo studente"),
+    TEACHER_BUSY("La richiesta si sovrappone a un tuo scambio accettato"),
+    STUDENT_BUSY("La richiesta si sovrappone a uno scambio accettato dello studente");
 
     private final String message;
 

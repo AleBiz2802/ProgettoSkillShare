@@ -27,6 +27,12 @@ public interface ExchangeRequestServiceAsync {
     void updateRequest(String requestId, ExchangeRequest request, AsyncCallback<ExchangeRequest> callback);
 
     /**
+     * Accetta una richiesta di scambio.
+     * @see ExchangeRequestService#accept(String)
+     */
+    void accept(String requestId, AsyncCallback<ExchangeRequest> callback);
+
+    /**
      * Richiede al server gli scambi accettati dell'utente che si sovrappongono a una lezione.
      * @see ExchangeRequestService#findOverlaps(TimeSlot, String)
      */

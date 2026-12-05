@@ -59,6 +59,26 @@ class ExchangeRequestServiceImplTest {
     }
 
     @Test
+    void accept_usesSessionEmailAndReturnsUpdatedRequest() throws Exception {
+        loginUser();
+        ExchangeRequest accepted = new ExchangeRequest();
+        when(manager.accept("req-1", MAIL)).thenReturn(accepted);
+
+        assertSame(accepted, service.accept("req-1"));
+        verify(manager).accept("req-1", MAIL);
+    }
+
+    @Test
+    void accept_withoutSession_propagatesAuthException() throws Exception {
+        when(request.getSession(false)).thenReturn(null);
+        AuthException expected = new AuthException(AuthError.NOT_AUTHENTICATED);
+        when(manager.accept("req-1", null)).thenThrow(expected);
+
+        assertSame(expected, assertThrows(AuthException.class, () -> service.accept("req-1")));
+        verify(manager).accept("req-1", null);
+    }
+
+    @Test
     void sendRequest_authenticatedUser_returnsRequestCreatedByManager() throws Exception {
         loginUser();
         ExchangeRequest form = new ExchangeRequest();

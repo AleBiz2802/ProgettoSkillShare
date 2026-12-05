@@ -65,6 +65,12 @@ public class ExchangeRequestServiceImpl extends RemoteServiceServlet implements 
         return manager.updateRequest(requestId, request, UserSession.getEmail(getThreadLocalRequest()));
     }
 
+    /** {@inheritDoc} */
+    @Override
+    public ExchangeRequest accept(String requestId) throws AuthException, ExchangeRequestException {
+        return manager.accept(requestId, UserSession.getEmail(getThreadLocalRequest()));
+    }
+
     /**
      * {@inheritDoc}
      * @implNote legge l'email dell'utente con {@link UserSession#getEmail} e delega a

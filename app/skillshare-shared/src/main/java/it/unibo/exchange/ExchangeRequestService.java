@@ -44,6 +44,16 @@ public interface ExchangeRequestService extends RemoteService {
     ExchangeRequest updateRequest(String requestId, ExchangeRequest request) throws AuthException, ExchangeRequestException;
 
     /**
+     * Accetta una richiesta in attesa destinata all'insegnante autenticato.
+     * @param requestId identificativo della richiesta
+     * @return la richiesta accettata
+     * @throws AuthException se l'utente non è autenticato
+     * @throws ExchangeRequestException se la richiesta non può essere accettata. Una sovrapposizione invalida
+     *                                  la richiesta prima di restituire l'errore.
+     */
+    ExchangeRequest accept(String requestId) throws AuthException, ExchangeRequestException;
+
+    /**
      * Restituisce gli scambi accettati dell'utente autenticato che si sovrappongono a una lezione.
      * <p> Le sovrapposizioni non impediscono l'invio della richiesta: servono a segnalarle all'utente. </p>
      * @param slot       fascia oraria della lezione
