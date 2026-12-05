@@ -21,8 +21,8 @@ public class BookingServiceImpl extends RemoteServiceServlet implements BookingS
     }
 
     @Override
-    public List<Booking> getAllBookings(String email) throws AuthException {
-        return manager.getAllBookings(email);
+    public List<Booking> getAllBookings() throws AuthException {
+        return manager.getAllBookings(UserSession.getEmail(getThreadLocalRequest()));
     }
 
     @Override

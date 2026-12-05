@@ -11,11 +11,10 @@ import it.unibo.profile.AuthException;
 public interface BookingService extends RemoteService {
 
     /** Ritorna tutte le prenotazioni dell'utente sia da insegnante che studente 
-     * @param username username dell'utente per cui cercare le prenotazioni
      * @return lista delle prenotazioni
-     * @throws AuthException se uetnet non ha accesso al sistema
+     * @throws AuthException quando l'utente non ha accesso al sistema.
     */
-    public List<Booking> getAllBookings(String email) throws AuthException;
+    public List<Booking> getAllBookings()throws AuthException;
 
     
     /** Ritorna tutti i contatti che hanno il chat con l'utente
