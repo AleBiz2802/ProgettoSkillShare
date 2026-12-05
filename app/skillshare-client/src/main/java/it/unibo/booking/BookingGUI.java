@@ -32,8 +32,51 @@ public class BookingGUI implements Page{
 
     private final FlowPanel filterErrors = new FlowPanel();
 
-    
+    private final Button applyButton =new Button("Applica filtri");
 
+    private final Button resetButton =new Button("Azzera filtri");
+
+    private final FlowPanel contactErrors = new FlowPanel();
+
+    /** Abilita o disabilita le azioni dei filtri. */
+    private void setFilterActionsEnabled(boolean enabled) {
+        applyButton.setEnabled(enabled);
+        resetButton.setEnabled(enabled);
+    }
+
+    /** Crea un pulsante per ripetere una chiamata fallita. */
+    private Button createRetryButton(Runnable action) {
+        Button retryButton = new Button("Riprova");
+        retryButton.setStyleName("btn");
+        retryButton.addClickHandler(event -> action.run());
+
+        return retryButton;
+    }
+    
+    /** Carica gli utenti disponibili per il filtraggio. */
+    private void loadChatContacts() {
+        contactErrors.clear();
+        contactErrors.add(new Label("Caricamento utenti..."));
+
+        bookingService.getChatContacts(new AppCallback<List<String>>() {
+
+            @Override
+            public void onSuccess(List<String> usernames) {
+                if (isOutdated()) {
+                    return;
+                }
+                contactErrors.clear();
+                filterPanel.setUsers(usernames);
+            }
+
+            @Override
+            public void onError(Throwable caught) {
+                contactErrors.clear();
+                contactErrors.add(new ErrorBox("Errore durante il caricamento degli utenti."));
+                contactErrors.add(createRetryButton(() -> loadChatContacts()));
+            }
+        });
+    }
     /** Filtra, ordina e visualizza le prenotazioni. */
     private void renderBookings() {
 
@@ -57,29 +100,8 @@ public class BookingGUI implements Page{
         }
     }
 
-    /** Carica gli utenti disponibili per il filtraggio. */
-    private void loadChatContacts() {
-
-        bookingService.getChatContacts(new AppCallback<List<String>>() {
-
-            @Override
-            public void onSuccess(List<String> usernames) {
-                if (isOutdated()) {
-                    return;
-                }
-
-                filterPanel.setUsers(usernames);
-            }
-
-            @Override
-            public void onError(Throwable caught) {
-                filterErrors.add(new ErrorBox(
-                    "Errore durante il caricamento degli utenti."
-                ));
-            }
-        });
-    }
     private void loadBookings(){
+        setFilterActionsEnabled(false);
         bookingList.clear();
         bookingList.add(new Label("Caricamento prenotazioni..."));
         bookingService.getAllBookings(new AppCallback<List<Booking>>() {
@@ -91,6 +113,7 @@ public class BookingGUI implements Page{
                 }
                 allBookings = new ArrayList<>(bookings);
                 filterPanel.setAdverts(allBookings);
+                setFilterActionsEnabled(true);
                 renderBookings();
             }
 
@@ -98,6 +121,7 @@ public class BookingGUI implements Page{
             public void onError(Throwable caught){
                 bookingList.clear();
                 bookingList.add(new ErrorBox("Errore durante il caricamento delle prenotazioni."));
+                bookingList.add(createRetryButton(() -> loadBookings()));
             }
 
 
@@ -114,7 +138,6 @@ public class BookingGUI implements Page{
 
         bookingList.setStyleName("booking-list");
 
-        Button applyButton = new Button("Applica filtri");
 
         applyButton.addClickHandler(event -> {
             filterErrors.clear();
@@ -126,7 +149,6 @@ public class BookingGUI implements Page{
             }
         });
 
-        Button resetButton = new Button("Azzera filtri");
 
         resetButton.addClickHandler(event -> {
              filterErrors.clear();
@@ -146,6 +168,7 @@ public class BookingGUI implements Page{
 
         main.add(title);
         main.add(filterPanel);
+        main.add(contactErrors);
         main.add(filterErrors);
         main.add(filterActions);
         main.add(bookingList);
