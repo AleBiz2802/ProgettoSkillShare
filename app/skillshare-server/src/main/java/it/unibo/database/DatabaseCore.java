@@ -6,6 +6,7 @@ import org.mapdb.Serializer;
 
 import java.io.File;
 import java.util.concurrent.ConcurrentMap;
+import java.util.concurrent.ConcurrentNavigableMap;
 
 /**
  * Gestore centralizzato del database MapDB.
@@ -61,6 +62,8 @@ public class DatabaseCore{
 				}
 				for (CollectionName collection : CollectionName.values())
 					createOrOpen(newDb, collection); // Le collezioni vengono create o aperte prima di ogni transazione
+				for (SortedCollectionName collection : SortedCollectionName.values())
+					createOrOpen(newDb, collection); // Anche quelle ordinate, prima di ogni transazione
 				newDb.commit();
 				db = newDb;        // Rende disponibile il DB solo dopo l'inizializzazione riuscita
 			} catch (RuntimeException | Error e){
@@ -95,6 +98,22 @@ public class DatabaseCore{
 	 */
 	public static <V> ConcurrentMap<String, V> collection(CollectionName collection){
 		return createOrOpen(getDB(), collection);
+	}
+
+	/**
+	 * Restituisce una collezione ordinata del database.
+	 * @param collection collezione da aprire
+	 * @param <K>        <i>Key type</i>: tipo delle chiavi, quello del suo serializzatore ({@link SortedCollectionName#getKeySerializer()})
+	 * @param <V>        <i>Value type</i>: tipo dei valori della collezione
+	 * @return la collezione, ordinata per chiave come stabilisce il serializzatore
+	 */
+	public static <K, V> ConcurrentNavigableMap<K, V> sortedCollection(SortedCollectionName collection){
+		return createOrOpen(getDB(), collection);
+	}
+
+    @SuppressWarnings("unchecked")
+	private static <K, V> ConcurrentNavigableMap<K, V> createOrOpen(DB database, SortedCollectionName collection){
+		return (ConcurrentNavigableMap<K, V>) database.treeMap(collection.getName(), collection.getKeySerializer(), Serializer.JAVA).createOrOpen();
 	}
 
 	private static <V> ConcurrentMap<String, V> createOrOpen(DB database, CollectionName collection){

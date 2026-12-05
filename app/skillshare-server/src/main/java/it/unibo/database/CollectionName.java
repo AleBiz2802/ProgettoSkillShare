@@ -12,7 +12,7 @@ public enum CollectionName{
 	USERS("users"),
 	EXCHANGE_REQUESTS("exchangeRequests"),
 	REVIEWS("reviews"),
-	CHAT_MESSAGES("chatMessages");
+	CHAT_READS("chatReads");
 
 	private final String name;
 
