@@ -8,9 +8,6 @@ import java.util.function.Consumer;
 
 import it.unibo.exchange.ExchangeRequestStatus;
 import it.unibo.exchange.ExchangeRequest;
-import it.unibo.exchange.Lesson;
-import it.unibo.exchange.LessonDates;
-import it.unibo.exchange.ModifyExchangeRequestGUI;
 import it.unibo.App;
 import it.unibo.profile.User;
 import it.unibo.routing.Route;
