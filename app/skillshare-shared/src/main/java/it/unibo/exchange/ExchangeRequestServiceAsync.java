@@ -53,4 +53,10 @@ public interface ExchangeRequestServiceAsync {
      * @see ExchangeRequestService#findBlockingRequest(String)
      */
     void findBlockingRequest(String advertId, AsyncCallback<ExchangeRequest> callback);
+
+    /**
+     * Richiede al server tutte le richieste ricevute dall'insegnante.
+     * @see ExchangeRequestService#getReceivedRequests()
+     */
+    void getReceivedRequests(AsyncCallback<List<ReceivedExchangeRequest>> callback);
 }

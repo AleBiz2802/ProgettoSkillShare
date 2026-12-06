@@ -26,7 +26,9 @@ public class ExchangeRequestServiceImpl extends RemoteServiceServlet implements 
      * {@link DatabaseTransactionRunner} e con {@link ChatEvents#INSTANCE}
      */
     public ExchangeRequestServiceImpl() {
-        this.manager = new ExchangeRequestManager(new ExchangeRequestRepository(), new AdvRepository(), new UserRepository(), new ChatMessageRepository(), new DatabaseTransactionRunner(), ChatEvents.INSTANCE);
+        AdvRepository adverts = new AdvRepository();
+
+        this.manager = new ExchangeRequestManager(new ExchangeRequestRepository(), adverts, adverts, new UserRepository(), new ChatMessageRepository(), new DatabaseTransactionRunner(), ChatEvents.INSTANCE);
     }
 
     /** Costruttore usato nei test. */
@@ -111,5 +113,12 @@ public class ExchangeRequestServiceImpl extends RemoteServiceServlet implements 
     @Override
     public ExchangeRequest findBlockingRequest(String advertId) throws AuthException {
         return manager.findBlockingRequest(UserSession.getEmail(getThreadLocalRequest()), advertId);
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public List<ReceivedExchangeRequest> getReceivedRequests() throws AuthException {
+
+        return new ArrayList<>(manager.getReceivedRequests(UserSession.getEmail(getThreadLocalRequest())));
     }
 }

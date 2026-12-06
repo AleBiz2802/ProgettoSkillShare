@@ -314,6 +314,11 @@
 	border: 2px solid var(--request-accent);
 }
 
+.chat-request.chat-request-selected {
+	outline: var(--outline-px) solid var(--color-primary-green);
+	outline-offset: calc(-1 * var(--outline-px));
+}
+
 .chat-request-header {
 	display: flex;
 	flex-wrap: wrap;

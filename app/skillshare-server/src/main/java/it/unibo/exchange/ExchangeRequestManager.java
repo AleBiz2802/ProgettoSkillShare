@@ -13,6 +13,7 @@ import it.unibo.profile.AuthenticationInterface;
 import it.unibo.profile.User;
 import it.unibo.skill.Tag;
 import it.unibo.skill.TagValidator;
+import it.unibo.adv.AdvArchiveInterface;
 
 import java.time.Clock;
 import java.time.LocalDate;
@@ -42,6 +43,8 @@ public class ExchangeRequestManager {
     private final ExchangeRequestRepository requests;
     /** Repository degli annunci */
     private final AdvInterface adverts;
+    /** Archivio degli annunci, compresi quelli rimossi */
+    private final AdvArchiveInterface advertArchive;
     /** Repository degli utenti */
     private final AuthenticationInterface users;
     /** Repository dei messaggi delle chat: salva il messaggio iniziale di ogni richiesta */
@@ -53,26 +56,20 @@ public class ExchangeRequestManager {
 
     /**
      * Costruisce un {@code ExchangeRequestManager} che usa l'orologio di sistema.
-     * @param requests     repository delle <i>richieste</i>: non {@code null}
-     * @param adverts      repository degli <i>annunci</i>: non {@code null}
-     * @param users        repository degli <i>utenti</i>: non {@code null}
-     * @param messages     repository dei <i>messaggi</i> delle chat: non {@code null}
-     * @param transactions esecutore delle <i>transazioni</i>: non {@code null}
-     * @param events       soggetto che avvisa gli utenti in attesa nelle chat: non {@code null}
      */
-    ExchangeRequestManager(ExchangeRequestRepository requests, AdvInterface adverts, AuthenticationInterface users, ChatMessageRepository messages, TransactionRunner transactions, ChatEvents events) {
-        this(requests, adverts, users, messages, transactions, events, Clock.systemDefaultZone());
+    ExchangeRequestManager(ExchangeRequestRepository requests, AdvInterface adverts, AdvArchiveInterface advertArchive, AuthenticationInterface users, ChatMessageRepository messages, TransactionRunner transactions, ChatEvents events) {
+
+        this(requests, adverts, advertArchive, users, messages, transactions, events, Clock.systemDefaultZone());
     }
 
     /**
      * Costruisce un {@code ExchangeRequestManager} con l'orologio indicato.
-     * @param clock orologio con cui confrontare gli orari delle lezioni: non {@code null}
-     * @see #ExchangeRequestManager(ExchangeRequestRepository, AdvInterface, AuthenticationInterface,
-     * ChatMessageRepository, TransactionRunner, ChatEvents)
      */
-    ExchangeRequestManager(ExchangeRequestRepository requests, AdvInterface adverts, AuthenticationInterface users, ChatMessageRepository messages, TransactionRunner transactions, ChatEvents events, Clock clock) {
+    ExchangeRequestManager(ExchangeRequestRepository requests, AdvInterface adverts, AdvArchiveInterface advertArchive, AuthenticationInterface users, ChatMessageRepository messages, TransactionRunner transactions, ChatEvents events, Clock clock) {
+
         this.requests = requests;
         this.adverts = adverts;
+        this.advertArchive = advertArchive;
         this.users = users;
         this.messages = messages;
         this.transactions = transactions;
@@ -519,6 +516,34 @@ public class ExchangeRequestManager {
      */
     public ExchangeRequest findBlockingRequest(String email, String advertId) throws AuthException {
         return blockingRequestOf(advertId, users.requireProfile(email).getUsername());
+    }
+
+    /**
+     * Restituisce tutte le richieste ricevute dall'insegnante autenticato, indipendentemente dal loro stato.
+     * @param email email dell'insegnante
+     * @return le richieste ricevute con il titolo degli annunci associati
+     * @throws AuthException se l'utente non è autenticato
+     */
+    public List<ReceivedExchangeRequest> getReceivedRequests(String email) throws AuthException {
+
+        String username = users.requireProfile(email).getUsername();
+
+        List<ReceivedExchangeRequest> received = new ArrayList<>();
+
+        for (ExchangeRequest request : requests.findRequestsByUser(username)) {
+
+            if (!username.equals(request.getTeacherUsername())) {
+                continue;
+            }
+
+            Advert advert = advertArchive.searchAnyAdvertById(request.getAdvertId());
+
+            String title = advert == null ? null : advert.getTitle();
+
+            received.add(new ReceivedExchangeRequest(request, title));
+        }
+
+        return received;
     }
 
     /**

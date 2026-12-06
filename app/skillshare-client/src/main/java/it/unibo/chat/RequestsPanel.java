@@ -30,15 +30,17 @@ import it.unibo.routing.Route;
 class RequestsPanel extends Composite {
     private static final String OPEN_TITLE_TEXT = "Richiesta aperta";
     private static final String HISTORY_TITLE_TEXT = "Storico delle richieste";
+    private RequestCard selectedCard;
 
     /**
      * Crea i riquadri.
-     * @param entry         l'annuncio con le richieste della coppia di utenti
-     * @param learning      true se è selezionata la scheda Imparo
-     * @param user          utente autenticato
-     * @param chatParameter contesto della chat di origine
+     * @param entry             l'annuncio con le richieste della coppia di utenti
+     * @param learning          true se è selezionata la scheda Imparo
+     * @param user              utente autenticato
+     * @param selectedRequestId ID della richiesta da evidenziare
+     * @param chatParameter     contesto della chat di origine
      */
-    RequestsPanel(AdvertRequests entry, boolean learning, User user, String chatParameter, boolean operationPending, Consumer<ExchangeRequest> onAccept, Consumer<ExchangeRequest> onReject, Consumer<ExchangeRequest> onRetreat) {
+    RequestsPanel(AdvertRequests entry, boolean learning, User user, String chatParameter, String selectedRequestId, boolean operationPending, Consumer<ExchangeRequest> onAccept, Consumer<ExchangeRequest> onReject, Consumer<ExchangeRequest> onRetreat) {
         FlowPanel panel = new FlowPanel();
         panel.setStyleName("chat-requests");
 
@@ -47,6 +49,7 @@ class RequestsPanel extends Composite {
 
             ExchangeRequest request = entry.getOpenRequest();
             RequestCard card = new RequestCard(request, true);
+            selectCard(card, request, selectedRequestId);
 
             if (!operationPending && request.getId() != null && !request.getId().isBlank() && request.getStatus()
                     .isEditable()) {
@@ -80,7 +83,12 @@ class RequestsPanel extends Composite {
         }
 
         for (ExchangeRequest request : entry.getOtherRequests()) {
-            list.add(new RequestCard(request, false));
+
+            RequestCard card = new RequestCard(request, false);
+
+            selectCard(card, request, selectedRequestId);
+
+            list.add(card);
             addModifications(list, entry, request);
         }
 
@@ -89,6 +97,24 @@ class RequestsPanel extends Composite {
             panel.add(history);
         }
         initWidget(panel);
+    }
+
+    /** Evidenzia la scheda della richiesta selezionata. */
+    private void selectCard(RequestCard card, ExchangeRequest request, String selectedRequestId) {
+
+        if (selectedRequestId != null && selectedRequestId.equals(request.getId())) {
+
+            card.setSelected(true);
+            selectedCard = card;
+        }
+    }
+
+    /** Porta in vista la richiesta selezionata. */
+    void scrollToSelectedRequest() {
+
+        if (selectedCard != null && selectedCard.isAttached()) {
+            selectedCard.getElement().scrollIntoView();
+        }
     }
 
     /** Aggiunge allo storico le modifiche della richiesta indicata. */
