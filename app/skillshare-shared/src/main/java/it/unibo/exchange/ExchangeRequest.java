@@ -1,6 +1,5 @@
 package it.unibo.exchange;
 
-import com.google.gwt.user.client.rpc.GwtTransient;
 import it.unibo.adv.TimeSlot;
 import it.unibo.skill.Tag;
 
@@ -10,9 +9,7 @@ import java.util.Collections;
 import java.util.Date;
 import java.util.List;
 
-/**
- * Rappresenta una richiesta di scambio relativa a un annuncio.
- */
+/** Rappresenta una richiesta di scambio relativa a un annuncio. */
 public class ExchangeRequest implements Serializable {
     private static final long serialVersionUID = 6485845900297971090L;
     private String id;
@@ -27,14 +24,8 @@ public class ExchangeRequest implements Serializable {
     private List<Tag> interestedSkills = new ArrayList<>();
     private List<Tag> offeredSkills = new ArrayList<>();
     private String initialMessage;
-    private ExchangeRequestStatus status;
-    /** Istante di invio della richiesta. {@code null} nelle richieste salvate prima della sua introduzione. */
-    private Date sentAt;
-    private Date updatedAt;
-
-    /** Storico delle modifiche confermate dallo studente. */
-    @GwtTransient
-    private List<ExchangeRequestModification> history = new ArrayList<>();
+    /** Aggiornamenti della richiesta in ordine cronologico */
+    private List<ExchangeRequestUpdate> updates = new ArrayList<>();
 
     /** Costruttore necessario per la serializzazione GWT-RPC. */
     public ExchangeRequest() {
@@ -122,50 +113,31 @@ public class ExchangeRequest implements Serializable {
         this.initialMessage = initialMessage;
     }
 
+    /**
+     * Registra un aggiornamento in coda agli altri
+     * @param update l'aggiornamento da registrare
+     */
+    public void record(ExchangeRequestUpdate update) {
+        updates.add(update);
+    }
+
+    /** @return gli aggiornamenti della richiesta in ordine cronologico */
+    public List<ExchangeRequestUpdate> getUpdates() {
+        return Collections.unmodifiableList(updates);
+    }
+
+    /** @return lo stato dell'ultimo aggiornamento, {@code null} se non ce ne sono */
     public ExchangeRequestStatus getStatus() {
-        return status;
+        return updates.isEmpty() ? null : updates.get(updates.size() - 1).getStatus();
     }
 
-    /**
-     * Cambia lo stato della richiesta e ne registra l'istante in {@code updatedAt}: è l'unico modo di cambiarlo.
-     * <p> Se la richiesta ha già lo stato indicato non registra nulla.</p>
-     * @param status il nuovo stato
-     * @param at     l'istante del cambio di stato
-     */
-    public void changeStatus(ExchangeRequestStatus status, Date at) {
-        if (this.status == status) {
-            return;
-        }
-        this.status = status;
-        this.updatedAt = at;
-    }
-
+    /** @return l'istante del primo aggiornamento, cioè l'invio della richiesta; {@code null} se non ce ne sono */
     public Date getSentAt() {
-        return sentAt;
+        return updates.isEmpty() ? null : updates.get(0).getAt();
     }
 
-    public void setSentAt(Date sentAt) {
-        this.sentAt = sentAt;
-    }
-
+    /** @return l'istante dell'ultimo aggiornamento, {@code null} se non ce ne sono */
     public Date getUpdatedAt() {
-        return updatedAt;
-    }
-
-    public void setUpdatedAt(Date updatedAt) {
-        this.updatedAt = updatedAt;
-    }
-
-    /**
-     * Restituisce lo storico delle modifiche in ordine cronologico. Le richieste persistite prima dell'introduzione
-     * dello storico restituiscono una lista vuota.
-     */
-    public List<ExchangeRequestModification> getHistory() {
-        return history == null ? Collections.emptyList() : Collections.unmodifiableList(history);
-    }
-
-    /** Imposta una copia dello storico delle modifiche. */
-    void setHistory(List<ExchangeRequestModification> history) {
-        this.history = new ArrayList<>(history);
+        return updates.isEmpty() ? null : updates.get(updates.size() - 1).getAt();
     }
 }
