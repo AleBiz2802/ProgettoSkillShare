@@ -315,4 +315,34 @@ class ExchangeRequestServiceImplTest {
         verify(manager).retreat("req-1", null);
     }
 
+    @Test
+    void getReceivedRequests_usesSessionEmailAndReturnsManagerResults() throws Exception {
+
+        loginUser();
+
+        ExchangeRequest exchangeRequest = new ExchangeRequest();
+        exchangeRequest.setId("req-1");
+
+        ReceivedExchangeRequest received = new ReceivedExchangeRequest(exchangeRequest, "Ripetizioni");
+
+        when(manager.getReceivedRequests(MAIL)).thenReturn(List.of(received));
+
+        assertEquals(List.of(received), service.getReceivedRequests());
+
+        verify(manager).getReceivedRequests(MAIL);
+    }
+
+    @Test
+    void getReceivedRequests_withoutSession_propagatesAuthException() throws Exception {
+
+        when(request.getSession(false)).thenReturn(null);
+
+        AuthException expected = new AuthException(AuthError.NOT_AUTHENTICATED);
+
+        when(manager.getReceivedRequests(null)).thenThrow(expected);
+
+        assertSame(expected, assertThrows(AuthException.class, () -> service.getReceivedRequests()));
+
+        verify(manager).getReceivedRequests(null);
+    }
 }
