@@ -14,6 +14,7 @@ import it.unibo.profile.RegistrationGui;
 import it.unibo.profile.User;
 import it.unibo.profile.edit.ModifyProfileGUI;
 import it.unibo.exchange.ModifyExchangeRequestGUI;
+import it.unibo.exchange.ReceivedRequestsGUI;
 
 import java.util.function.BiFunction;
 import java.util.function.Function;
@@ -38,6 +39,7 @@ public enum Route {
     MODIFY_EXCHANGE_REQUEST((user, requestId) -> new ModifyExchangeRequestGUI(requestId)),
     VIEW_AUTHOR(AuthorGUI::new),
     CHAT(ChatGUI::new),
+    RECEIVED_REQUESTS(user -> new ReceivedRequestsGUI()),
     BOOKINGS(user -> new BookingGUI());
 
     public static final Route DEFAULT_ROUTE = ADVERTS;

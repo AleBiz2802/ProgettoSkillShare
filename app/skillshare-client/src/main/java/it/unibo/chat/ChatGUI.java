@@ -551,7 +551,7 @@ public class ChatGUI implements Page {
 
         detail.add(new AdvertPanel(selected.getAdvert(), !learningSelected));
 
-        RequestsPanel panel = new RequestsPanel(selected, learningSelected, user, parameter(counterpart, selectedAdvertId), selectedRequestId, operationPending, this::acceptRequest, this::rejectRequest, this::retreatRequest);
+        RequestsPanel panel = new RequestsPanel(selected, learningSelected, user, selectedRequestId, operationPending, this::acceptRequest, this::rejectRequest, this::retreatRequest);
 
         detail.add(panel);
 

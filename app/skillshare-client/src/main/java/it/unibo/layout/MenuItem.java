@@ -7,7 +7,8 @@ public enum MenuItem {
     ADVERTS("Pagina degli annunci", Route.ADVERTS),
     MY_ADVS("I miei annunci", Route.MY_ADVS),
     CHAT("Chat", Route.CHAT),
-    BOOKINGS("Bookings",Route.BOOKINGS);
+    RECEIVED_REQUESTS("Gestione richieste", Route.RECEIVED_REQUESTS),
+    BOOKINGS("Bookings", Route.BOOKINGS);
 
     private final String label;
     private final Route route;
