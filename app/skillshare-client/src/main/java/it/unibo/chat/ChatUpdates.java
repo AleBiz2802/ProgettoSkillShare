@@ -9,11 +9,12 @@ import java.util.Date;
 import java.util.List;
 
 /**
- * Subject dell'<i>Observer</i> degli aggiornamenti della chat aperta, con istanza unica nel client.
+ * Subject dell'<i>Observer</i> degli aggiornamenti dell'utente (chat aperta e chat non lette), con istanza unica nel
+ * client.
  * <p>
- * Finché ha almeno un osservatore tiene aperta una chiamata {@link ChatService#waitForUpdates(String, Date)}: alla
- * risposta avvisa gli osservatori e richiama con l'istante ricevuto. Se la chiamata fallisce richiama dopo
- * {@value #RETRY_MILLIS} millisecondi; senza osservatori non richiama.
+ * Finché ha almeno un osservatore tiene aperta una chiamata {@link ChatService#waitForUpdates(String, Date)}, anche
+ * senza chat aperta: alla risposta avvisa gli osservatori e richiama con l'istante ricevuto. Se la chiamata fallisce
+ * richiama dopo {@value #RETRY_MILLIS} millisecondi; senza osservatori non richiama.
  * </p>
  */
 public final class ChatUpdates {
@@ -37,7 +38,7 @@ public final class ChatUpdates {
     }
 
     /**
-     * Registra un osservatore; se è il primo avvia la chiamata.
+     * Registra un osservatore; se è il primo avvia la chiamata, con {@code since} {@code null}.
      * @param observer l'osservatore da avvisare a ogni risposta
      */
     public void attach(ChatUpdateObserver observer) {
@@ -47,6 +48,7 @@ public final class ChatUpdates {
         observers.add(observer);
 
         if (observers.size() == 1) {
+            lastReadAt = null;
             requestUpdates();
         }
     }
@@ -65,7 +67,8 @@ public final class ChatUpdates {
     /**
      * Apre una chat: le risposte riguardano questa, a partire da tutti i suoi messaggi.
      * <p>Con almeno un osservatore apre subito una nuova chiamata e ignora la risposta della precedente.</p>
-     * @param username username dell'altro utente della chat
+     * @param username username dell'altro utente della chat; {@code null} quando nessuna chat è aperta: le risposte
+     *                 non hanno messaggi e riguardano solo le chat non lette
      */
     public void setOpenChat(String username) {
         partner = username;
@@ -73,11 +76,11 @@ public final class ChatUpdates {
         requestUpdates();
     }
 
-    /** Apre una chiamata per la chat aperta, se c'è e se c'è almeno un osservatore; annulla la precedente. */
+    /** Apre una chiamata per la chat aperta (o per le sole chat non lette), se c'è almeno un osservatore; annulla la precedente. */
     private void requestUpdates() {
         retry.cancel();
         int thisCall = ++callNumber;
-        if (partner == null || observers.isEmpty()) {
+        if (observers.isEmpty()) {
             return;
         }
         service.waitForUpdates(partner, lastReadAt, new AppCallback<>() {

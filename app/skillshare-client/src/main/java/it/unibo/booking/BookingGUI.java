@@ -38,6 +38,65 @@ public class BookingGUI implements Page{
 
     private final FlowPanel contactErrors = new FlowPanel();
 
+    private final BookingCalendar calendar = new BookingCalendar();
+
+    private final Label weekLabel = new Label();
+
+
+    /** Creare la leggenda dei ruoli per il calendario */
+    private FlowPanel createCalendarLegend() {
+
+        FlowPanel legend = new FlowPanel();
+        legend.setStyleName("booking-calendar-legend");
+
+        for (BookingRole role : BookingRole.values()) {
+
+            FlowPanel item = new FlowPanel();
+            item.setStyleName("booking-legend-item");
+
+            Label color = new Label();
+            color.setStyleName("booking-legend-color");
+
+            color.addStyleName(role == BookingRole.STUDENT? "booking-calendar-student": "booking-calendar-teacher");
+
+            Label label = new Label(role.getLabel());
+
+            item.add(color);
+            item.add(label);
+
+            legend.add(item);
+        }
+
+        return legend;
+    }
+
+    /** Crea i controlli di navigazione del calendario. */
+    private FlowPanel createCalendarNavigation() {
+
+        FlowPanel navigation = new FlowPanel();
+        navigation.setStyleName("booking-calendar-navigation");
+
+        Button previousButton = new Button("‹");
+        Button nextButton = new Button("›");
+
+        weekLabel.setText(calendar.getWeekLabel());
+
+        previousButton.addClickHandler(event -> {
+            calendar.previousWeek();
+            weekLabel.setText(calendar.getWeekLabel());
+        });
+
+        nextButton.addClickHandler(event -> {
+            calendar.nextWeek();
+            weekLabel.setText(calendar.getWeekLabel());
+        });
+
+        navigation.add(previousButton);
+        navigation.add(weekLabel);
+        navigation.add(nextButton);
+
+        return navigation;
+    }
     /** Abilita o disabilita le azioni dei filtri. */
     private void setFilterActionsEnabled(boolean enabled) {
         applyButton.setEnabled(enabled);
@@ -81,14 +140,13 @@ public class BookingGUI implements Page{
     private void renderBookings() {
 
         bookingList.clear();
+        List<Booking> filteredBookings = BookingFilter.filter(allBookings, criteria);
+        calendar.setBookings(filteredBookings);
 
         if (allBookings.isEmpty()) {
             bookingList.add(new Label("Non hai ancora effettuato alcuna prenotazione."));
             return;
         }
-
-        List<Booking> filteredBookings =
-                BookingFilter.filter(allBookings, criteria);
 
         if (filteredBookings.isEmpty()) {
             bookingList.add(new Label("Nessuna prenotazione corrisponde ai filtri selezionati."));
@@ -96,7 +154,18 @@ public class BookingGUI implements Page{
         }
 
         for (Booking booking : filteredBookings) {
-            bookingList.add(new BookingCard(booking));
+
+            BookingCard card = new BookingCard(booking);
+
+            card.addSelectionHandler(event -> {
+                Booking selected = event.getSelectedItem();
+
+                calendar.showWeek(selected.getLessonDate());
+
+                weekLabel.setText(calendar.getWeekLabel());
+            });
+
+            bookingList.add(card);
         }
     }
 
@@ -166,12 +235,27 @@ public class BookingGUI implements Page{
         filterActions.add(resetButton);
         filterActions.add(applyButton);
 
+        FlowPanel calendarContainer = new FlowPanel();
+    calendarContainer.setStyleName("booking-calendar-container");
+
+    calendarContainer.add(createCalendarNavigation());
+    calendarContainer.add(calendar);
+    calendarContainer.add(createCalendarLegend());
+
+    FlowPanel bookingContent = new FlowPanel();
+    bookingContent.setStyleName("booking-content");
+
+    bookingContent.add(bookingList);
+    bookingContent.add(calendarContainer);
+
+
+
         main.add(title);
         main.add(filterPanel);
         main.add(contactErrors);
         main.add(filterErrors);
         main.add(filterActions);
-        main.add(bookingList);
+        main.add(bookingContent);
 
         container.setWidget(main);
 

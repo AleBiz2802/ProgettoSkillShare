@@ -1,6 +1,11 @@
 package it.unibo.booking;
 
 import com.google.gwt.dom.client.StyleInjector;
+import com.google.gwt.event.dom.client.ClickEvent;
+import com.google.gwt.event.logical.shared.HasSelectionHandlers;
+import com.google.gwt.event.logical.shared.SelectionEvent;
+import com.google.gwt.event.logical.shared.SelectionHandler;
+import com.google.gwt.event.shared.HandlerRegistration;
 import com.google.gwt.user.client.ui.Button;
 import com.google.gwt.user.client.ui.Composite;
 import com.google.gwt.user.client.ui.FlowPanel;
@@ -9,7 +14,7 @@ import com.google.gwt.user.client.ui.Label;
 import it.unibo.exchange.Lesson;
 import it.unibo.exchange.LessonDates;
 
-public class BookingCard extends Composite{
+public class BookingCard extends Composite implements HasSelectionHandlers<Booking>{
     static {
         StyleInjector.inject(BookingResources.INSTANCE.css().getText());
     }
@@ -50,10 +55,15 @@ public class BookingCard extends Composite{
         chatButton.setEnabled(false);
 
         card.add(chatButton);
-        
-
         initWidget(card);
+        card.addDomHandler( event -> SelectionEvent.fire(this, booking),ClickEvent.getType());
 
      }
-    
+
+
+    @Override
+    public HandlerRegistration addSelectionHandler(SelectionHandler<Booking> handler) {
+        return addHandler(handler, SelectionEvent.getType());
+    }
+        
 }

@@ -39,7 +39,7 @@ public enum Route {
     MODIFY_EXCHANGE_REQUEST((user, requestId) -> new ModifyExchangeRequestGUI(requestId)),
     VIEW_AUTHOR(AuthorGUI::new),
     CHAT(ChatGUI::new),
-    RECEIVED_REQUESTS(user -> new ReceivedRequestsGUI()),
+    RECEIVED_REQUESTS((user, parameter) -> new ReceivedRequestsGUI(), false, true),
     BOOKINGS(user -> new BookingGUI());
 
     public static final Route DEFAULT_ROUTE = ADVERTS;

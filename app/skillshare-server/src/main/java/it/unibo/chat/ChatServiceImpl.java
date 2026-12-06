@@ -23,12 +23,12 @@ public class ChatServiceImpl extends RemoteServiceServlet implements ChatService
     private final ChatManager manager;
 
     /**
-     * Crea il {@link ChatManager} con i repository di richieste, messaggi, annunci e utenti, un
+     * Crea il {@link ChatManager} con i repository di richieste, messaggi, letture, annunci e utenti, un
      * {@link DatabaseTransactionRunner} e {@link ChatEvents#INSTANCE}.
      */
     public ChatServiceImpl() {
-        this(new ChatManager(new ExchangeRequestRepository(), new ChatMessageRepository(), new AdvRepository(), new UserRepository(),
-                new DatabaseTransactionRunner(), ChatEvents.INSTANCE, WAIT_TIMEOUT));
+        this(new ChatManager(new ExchangeRequestRepository(), new ChatMessageRepository(), new ChatReadRepository(), new AdvRepository(),
+                new UserRepository(), new DatabaseTransactionRunner(), ChatEvents.INSTANCE, WAIT_TIMEOUT));
     }
 
     /** Costruttore usato nei test. */
@@ -74,7 +74,17 @@ public class ChatServiceImpl extends RemoteServiceServlet implements ChatService
      * {@link ChatManager#waitForUpdates(String, String, Date)} l'attesa, durante la quale la chiamata resta aperta.
      */
     @Override
-    public ChatUpdate waitForUpdates(String sender, Date since) throws AuthException, ChatException {
-        return manager.waitForUpdates(UserSession.getEmail(getThreadLocalRequest()), sender, since);
+    public ChatUpdate waitForUpdates(String username, Date since) throws AuthException, ChatException {
+        return manager.waitForUpdates(UserSession.getEmail(getThreadLocalRequest()), username, since);
+    }
+
+    /**
+     * {@inheritDoc}
+     * @implNote legge l'email dell'utente con {@link UserSession#getEmail} e delega a
+     * {@link ChatManager#markRead(String, String)} la registrazione della lettura.
+     */
+    @Override
+    public void markRead(String username) throws AuthException, ChatException {
+        manager.markRead(UserSession.getEmail(getThreadLocalRequest()), username);
     }
 }

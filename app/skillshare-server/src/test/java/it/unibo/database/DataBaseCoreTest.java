@@ -124,6 +124,28 @@ public class DataBaseCoreTest{
 	}
 
 	@Test
+	void getDB_afterStartup_createsEverySortedCollection(){
+		for (SortedCollectionName collection : SortedCollectionName.values())
+			assertTrue(DatabaseCore.getDB().exists(collection.getName()), collection.getName());
+	}
+
+	private static Object[] messageKey(){
+		return new Object[]{"anna", "luca", 10L, "m-1"};
+	}
+
+	@Test
+	void callInTransaction_firstWriteToSortedCollectionRolledBack_collectionStillUsable(){
+		assertThrows(IllegalStateException.class, () -> DatabaseCore.callInTransaction(() -> {
+			DatabaseCore.<Object[], String> sortedCollection(SortedCollectionName.CHAT_MESSAGES).put(messageKey(), "testo");
+			throw new IllegalStateException("Errore simulato");
+		}));
+		assertTrue(DatabaseCore.sortedCollection(SortedCollectionName.CHAT_MESSAGES).isEmpty());
+
+		DatabaseCore.<Object[], String> sortedCollection(SortedCollectionName.CHAT_MESSAGES).put(messageKey(), "testo");
+		assertEquals(1, DatabaseCore.sortedCollection(SortedCollectionName.CHAT_MESSAGES).size());
+	}
+
+	@Test
 	void concurrentTransactions_rollbackDoesNotAffectOtherTransaction() throws Exception{
 		values();
 		DatabaseCore.commit();

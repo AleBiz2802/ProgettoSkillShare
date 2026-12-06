@@ -94,7 +94,7 @@ public class TimeSlotSelector extends TimeSlotCalendar implements HasSelectionHa
 
     /** Rende il blocco della fascia scelto con un clic o dalla tastiera */
     @Override
-    void decorateBlock(FlowPanel block, Label body, int index, TimeSlot slot) {
+    protected void decorateBlock(FlowPanel block, Label body, int index, TimeSlot slot) {
         blocks.put(index, block);
         block.getElement().setTabIndex(0);
         block.addDomHandler(event -> select(slot, true), ClickEvent.getType());
