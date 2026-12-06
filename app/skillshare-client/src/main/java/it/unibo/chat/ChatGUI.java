@@ -6,7 +6,6 @@ import com.google.gwt.user.client.rpc.AsyncCallback;
 import com.google.gwt.user.client.ui.AcceptsOneWidget;
 import com.google.gwt.user.client.ui.Button;
 import com.google.gwt.user.client.ui.FlowPanel;
-import com.google.gwt.user.client.rpc.AsyncCallback;
 import com.google.gwt.core.client.Scheduler;
 
 import it.unibo.App;
@@ -148,7 +147,7 @@ public class ChatGUI implements Page {
     /** Mostra il fallimento di un'operazione in un riquadro flottante */
     static void showFailure(Throwable caught) {
         showError(caught instanceof ChatException exception && exception.getError() != null ? exception.getError()
-                .getMessage() : ErrorMessages.GENERIC_ERROR);
+                                                                                              .getMessage() : ErrorMessages.GENERIC_ERROR);
     }
 
     private static void showError(String message) {
@@ -526,7 +525,7 @@ public class ChatGUI implements Page {
             return;
         }
         detail.add(new AdvertPanel(selected.getAdvert(), !learningSelected));
-        RequestsPanel panel = new RequestsPanel(selected, learningSelected, user, parameter(counterpart, selectedAdvertId), selectedRequestId, operationPending, this::acceptRequest, this::rejectRequest, this::retreatRequest);
+        RequestsPanel panel = new RequestsPanel(selected, learningSelected, user, selectedRequestId, operationPending, this::acceptRequest, this::rejectRequest, this::retreatRequest);
         detail.add(panel);
 
         if (scrollToSelection && selectedRequestId != null) {

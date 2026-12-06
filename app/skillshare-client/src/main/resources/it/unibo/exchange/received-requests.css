@@ -1,0 +1,95 @@
+/* Pagina Gestione richieste */
+
+.received-requests-page {
+	width: 100%;
+	max-width: 1000px;
+	margin: 30px auto;
+	padding: 0 24px;
+	box-sizing: border-box;
+}
+
+.received-requests-title {
+	color: var(--color-title-shoe-wax);
+	font-size: 28px;
+	font-weight: 700;
+	margin-bottom: 24px;
+}
+
+.received-requests-list {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+}
+
+/* Scheda richiesta */
+
+.received-request-card {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	padding: 20px;
+	background: var(--color-surface);
+	border: 1px solid var(--color-grid);
+	border-radius: 12px;
+	box-shadow: 0 2px 6px var(--color-shadow-soft);
+	overflow-wrap: anywhere;
+}
+
+.received-request-card-title {
+	color: var(--color-title-shoe-wax);
+	font-size: 20px;
+	font-weight: 700;
+	padding-bottom: 12px;
+	border-bottom: 1px solid var(--color-grid);
+}
+
+/* Informazioni della richiesta */
+
+.received-request-row {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+}
+
+.received-request-caption {
+	color: var(--color-dark-green);
+	font-weight: bold;
+}
+
+.received-request-status {
+	align-self: flex-start;
+	padding: 4px 12px;
+	border-radius: 20px;
+	background: var(--color-grid-light);
+	color: var(--color-text);
+	font-weight: 600;
+	font-size: 13px;
+}
+
+/* Collegamento alla chat */
+
+.received-request-actions {
+	display: flex;
+	justify-content: flex-end;
+	margin-top: 8px;
+	padding-top: 12px;
+	border-top: 1px solid var(--color-grid);
+	font-weight: bold;
+}
+
+/* Schermi piccoli */
+
+@media (max-width: 600px) {
+	.received-requests-page {
+		margin: 16px auto;
+		padding: 0 12px;
+	}
+
+	.received-request-card {
+		padding: 16px;
+	}
+
+	.received-request-card-title {
+		font-size: 18px;
+	}
+}
