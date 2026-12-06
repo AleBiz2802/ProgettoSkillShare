@@ -56,6 +56,11 @@ class RequestCard extends Composite {
         initWidget(card);
     }
 
+    /** Evidenzia la richiesta selezionata dalla navigazione. */
+    void setSelected(boolean selected) {
+        card.setStyleName("chat-request-selected", selected);
+    }
+
     /** Crea una riga della scheda: una didascalia con sotto il contenuto. */
     private static Widget createRow(String caption, Widget content) {
         FlowPanel row = new FlowPanel();
