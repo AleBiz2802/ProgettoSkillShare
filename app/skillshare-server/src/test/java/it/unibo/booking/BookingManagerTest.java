@@ -8,6 +8,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
+import java.util.Arrays;
 import java.util.Date;
 import java.util.List;
 import java.util.Set;
@@ -43,7 +44,11 @@ class BookingManagerTest {
             660
         ));
 
-        request.changeStatus(status, new Date());
+        UpdateReason reason = Arrays.stream(UpdateReason.values())
+            .filter(candidate -> candidate.getStatus() == status)
+            .findFirst()
+            .orElseThrow();
+        request.record(new ExchangeRequestUpdate(new Date(), reason));
 
         return request;
     }

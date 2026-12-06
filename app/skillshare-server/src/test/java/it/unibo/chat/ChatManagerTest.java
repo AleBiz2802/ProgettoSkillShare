@@ -10,6 +10,8 @@ import it.unibo.database.DatabaseTransactionRunner;
 import it.unibo.exchange.ExchangeRequest;
 import it.unibo.exchange.ExchangeRequestRepository;
 import it.unibo.exchange.ExchangeRequestStatus;
+import it.unibo.exchange.ExchangeRequestUpdate;
+import it.unibo.exchange.UpdateReason;
 import it.unibo.profile.AuthError;
 import it.unibo.profile.AuthException;
 import it.unibo.profile.StoredUser;
@@ -26,11 +28,12 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
+import java.util.Arrays;
 import java.util.Date;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import static it.unibo.exchange.ExchangeRequestStatus.ACCEPTED;
-import static it.unibo.exchange.ExchangeRequestStatus.CANCELLED;
 import static it.unibo.exchange.ExchangeRequestStatus.REJECTED;
 import static it.unibo.exchange.ExchangeRequestStatus.RETREATED;
 import static it.unibo.exchange.ExchangeRequestStatus.WAITING;
@@ -116,8 +119,17 @@ class ChatManagerTest {
         request.setTeacherUsername(teacher);
         request.setTimeSlot(SLOT);
         request.setLessonDate(LESSON_DATE);
-        request.changeStatus(status, updatedAt);
-        request.setSentAt(sentAt);
+        // L'invio all'istante sentAt; poi, se lo stato non è in attesa o l'ultimo istante è diverso, un secondo aggiornamento
+        request.record(new ExchangeRequestUpdate(sentAt, UpdateReason.SENT));
+        if (status != WAITING) {
+            UpdateReason reason = Arrays.stream(UpdateReason.values())
+                    .filter(candidate -> candidate.getStatus() == status)
+                    .findFirst()
+                    .orElseThrow();
+            request.record(new ExchangeRequestUpdate(updatedAt, reason));
+        } else if (!Objects.equals(sentAt, updatedAt)) {
+            request.record(new ExchangeRequestUpdate(updatedAt, UpdateReason.MODIFIED));
+        }
         return request;
     }
     private void save(ExchangeRequest... toSave) {
@@ -193,7 +205,7 @@ class ChatManagerTest {
     void getChat_openAndClosedRequestsOnSameAdvert_separatesOpenRequestAndOrdersOthersBySentAt() throws Exception {
         saveAdvert("adv-luca", LUCA);
         save(request("r-b", "adv-luca", ANNA, LUCA, WAITING, at(30), at(30)),
-                request("r-a", "adv-luca", ANNA, LUCA, CANCELLED, at(20), at(25)),
+                request("r-a", "adv-luca", ANNA, LUCA, REJECTED, at(20), at(25)),
                 request("r-c", "adv-luca", ANNA, LUCA, RETREATED, at(10), at(15)));
 
         AdvertRequests entry = manager.getChat(ANNA_MAIL, LUCA).getLearning().get(0);
@@ -257,7 +269,7 @@ class ChatManagerTest {
     void getChat_severalAdverts_openRequestFirstThenMostRecentUpdate() throws Exception {
         List.of("adv-1", "adv-2", "adv-3", "adv-4").forEach(id -> saveAdvert(id, LUCA));
         save(request("r-1a", "adv-1", ANNA, LUCA, RETREATED, at(1), at(40)),
-                request("r-1b", "adv-1", ANNA, LUCA, CANCELLED, at(2), at(300)),
+                request("r-1b", "adv-1", ANNA, LUCA, REJECTED, at(2), at(300)),
                 request("r-2", "adv-2", ANNA, LUCA, WAITING, at(3), at(100)),
                 request("r-3", "adv-3", ANNA, LUCA, RETREATED, at(4), at(200)),
                 request("r-4", "adv-4", ANNA, LUCA, REJECTED, at(5), at(500)));
@@ -267,7 +279,7 @@ class ChatManagerTest {
         assertEquals(List.of("adv-2", "adv-4", "adv-1", "adv-3"), advertIds(learning));
     }
     @Test
-    void getChat_requestsWithoutUpdatedAt_areSortedLast() throws Exception {
+    void getChat_requestsWithUpdatesWithoutInstant_areSortedLast() throws Exception {
         saveAdvert("adv-1", LUCA);
         saveAdvert("adv-2", LUCA);
         save(request("r-1", "adv-1", ANNA, LUCA, RETREATED, null, null),
@@ -290,7 +302,7 @@ class ChatManagerTest {
         saveAdvert("adv-luca", LUCA);
         saveAdvert("adv-anna", ANNA);
         save(request("r-1", "adv-luca", ANNA, LUCA, WAITING, at(10), at(10)),
-                request("r-2", "adv-luca", ANNA, LUCA, CANCELLED, at(5), at(5)),
+                request("r-2", "adv-luca", ANNA, LUCA, REJECTED, at(5), at(5)),
                 request("r-3", "adv-anna", MARCO, ANNA, WAITING, at(20), at(20)));
 
         List<ChatSummary> chats = manager.getChats(ANNA_MAIL);

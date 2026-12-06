@@ -56,10 +56,10 @@ class AuthorManagerTest {
         request.setTeacherUsername(teacher);
         request.setStudentUsername("studente");
 
-        request.changeStatus(
-            ExchangeRequestStatus.ACCEPTED,
-            new Date()
-        );
+        request.record(new ExchangeRequestUpdate(
+            new Date(),
+            UpdateReason.ACCEPTED
+        ));
 
         request.setLessonDate(date.toString());
 
