@@ -4,12 +4,19 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
+import java.util.Arrays;
+import java.util.Date;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class ExchangeRequestErrorTest {
     private static ExchangeRequest requestWith(ExchangeRequestStatus status) {
+        UpdateReason reason = Arrays.stream(UpdateReason.values())
+                .filter(candidate -> candidate.getStatus() == status)
+                .findFirst()
+                .orElseThrow();
         ExchangeRequest request = new ExchangeRequest();
-        request.changeStatus(status, null);
+        request.record(new ExchangeRequestUpdate(new Date(), reason));
         return request;
     }
 

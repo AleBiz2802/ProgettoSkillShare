@@ -2,12 +2,10 @@ package it.unibo.exchange;
 
 import it.unibo.adv.TimeSlot;
 import it.unibo.adv.Weekday;
-import it.unibo.skill.Tag;
+import org.junit.jupiter.api.Test;
 
 import java.util.Date;
 import java.util.List;
-
-import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -21,34 +19,70 @@ class ExchangeRequestTest {
         request.setLessonDate(date);
         return request;
     }
+    private static ExchangeRequest requestWithUpdates() {
+        ExchangeRequest request = new ExchangeRequest();
+        request.record(new ExchangeRequestUpdate(new Date(1000), UpdateReason.SENT));
+        request.record(new ExchangeRequestUpdate(new Date(2000), UpdateReason.MODIFIED));
+        request.record(new ExchangeRequestUpdate(new Date(3000), UpdateReason.ACCEPTED));
+        return request;
+    }
 
     @Test
-    void changeStatus_differentStatus_setsStatusAndUpdatedAt() {
-        ExchangeRequest request = new ExchangeRequest();
-        request.changeStatus(ExchangeRequestStatus.WAITING, new Date(1000));
-
-        request.changeStatus(ExchangeRequestStatus.ACCEPTED, new Date(2000));
-
-        assertEquals(ExchangeRequestStatus.ACCEPTED, request.getStatus());
-        assertEquals(new Date(2000), request.getUpdatedAt());
+    void getStatus_requestWithUpdates_returnsStatusOfLastUpdate() {
+        assertEquals(ExchangeRequestStatus.ACCEPTED, requestWithUpdates().getStatus());
     }
     @Test
-    void changeStatus_sameStatus_keepsUpdatedAt() {
+    void getSentAt_requestWithUpdates_returnsInstantOfFirstUpdate() {
+        assertEquals(new Date(1000), requestWithUpdates().getSentAt());
+    }
+    @Test
+    void getUpdatedAt_requestWithUpdates_returnsInstantOfLastUpdate() {
+        assertEquals(new Date(3000), requestWithUpdates().getUpdatedAt());
+    }
+    @Test
+    void getStatusSentAtAndUpdatedAt_requestWithOneUpdate_returnStatusAndInstantOfIt() {
         ExchangeRequest request = new ExchangeRequest();
-        request.changeStatus(ExchangeRequestStatus.WAITING, new Date(1000));
+        request.record(new ExchangeRequestUpdate(new Date(1000), UpdateReason.SENT));
 
-        request.changeStatus(ExchangeRequestStatus.WAITING, new Date(2000));
-
+        assertEquals(ExchangeRequestStatus.WAITING, request.getStatus());
+        assertEquals(new Date(1000), request.getSentAt());
         assertEquals(new Date(1000), request.getUpdatedAt());
     }
     @Test
-    void changeStatus_requestWithoutStatus_setsStatusAndUpdatedAt() {
+    void getStatusSentAtAndUpdatedAt_requestWithoutUpdates_returnNull() {
         ExchangeRequest request = new ExchangeRequest();
 
-        request.changeStatus(ExchangeRequestStatus.WAITING, new Date(2000));
+        assertNull(request.getStatus());
+        assertNull(request.getSentAt());
+        assertNull(request.getUpdatedAt());
+    }
+    @Test
+    void record_update_addsItAtTheEndOfTheUpdates() {
+        ExchangeRequest request = requestWithUpdates();
+        ExchangeRequestUpdate update = new ExchangeRequestUpdate(new Date(4000), UpdateReason.TEACHER_BUSY);
 
-        assertEquals(ExchangeRequestStatus.WAITING, request.getStatus());
-        assertEquals(new Date(2000), request.getUpdatedAt());
+        request.record(update);
+
+        assertEquals(4, request.getUpdates().size());
+        assertSame(update, request.getUpdates().get(3));
+        assertEquals(ExchangeRequestStatus.INVALIDATED, request.getStatus());
+        assertEquals(new Date(4000), request.getUpdatedAt());
+    }
+    @Test
+    void getUpdates_requestWithUpdates_returnsThemInOrderOfRecording() {
+        List<UpdateReason> reasons = requestWithUpdates().getUpdates()
+                .stream()
+                .map(ExchangeRequestUpdate::getReason)
+                .toList();
+
+        assertEquals(List.of(UpdateReason.SENT, UpdateReason.MODIFIED, UpdateReason.ACCEPTED), reasons);
+    }
+    @Test
+    void getUpdates_modifyingTheReturnedList_throwsUnsupportedOperationException() {
+        ExchangeRequest request = requestWithUpdates();
+        ExchangeRequestUpdate update = new ExchangeRequestUpdate(new Date(4000), UpdateReason.REJECTED);
+
+        assertThrows(UnsupportedOperationException.class, () -> request.getUpdates().add(update));
     }
     @Test
     void getLesson_slotAndDateOnSameWeekday_returnsLessonOfRequest() {
@@ -56,50 +90,24 @@ class ExchangeRequestTest {
 
         assertEquals(Lesson.parse(MONDAY_SLOT, "2026-12-07"), lesson);
     }
-
     @Test
     void getLesson_missingSlot_returnsNull() {
         assertNull(request(null, "2026-12-07").getLesson());
     }
-
     @Test
     void getLesson_missingOrInvalidDate_returnsNull() {
         assertNull(request(MONDAY_SLOT, null).getLesson());
         assertNull(request(MONDAY_SLOT, "7 dicembre").getLesson());
     }
-
     @Test
     void getLesson_dateOnAnotherWeekday_returnsNull() {
         assertNull(request(MONDAY_SLOT, "2026-12-08").getLesson());
     }
-
     @Test
     void getLesson_afterChangingDate_followsTheRequest() {
         ExchangeRequest request = request(MONDAY_SLOT, "2026-12-07");
         request.setLessonDate("2026-12-14");
 
         assertEquals("2026-12-14", request.getLesson().getDate());
-    }
-
-    @Test
-    void snapshot_requestModifiedAfterCreation_preservesOriginalValues() {
-        Tag skill = new Tag("Matematica");
-
-        ExchangeRequest original = request(MONDAY_SLOT, "2026-12-07");
-        original.setInterestedSkills(List.of(skill));
-        original.changeStatus(ExchangeRequestStatus.INVALIDATED, null);
-
-        ExchangeRequestSnapshot snapshot = new ExchangeRequestSnapshot(original);
-
-        skill.setName("Fisica");
-        original.setLessonDate("2026-12-14");
-        original.changeStatus(ExchangeRequestStatus.WAITING, null);
-
-        assertEquals(MONDAY_SLOT, snapshot.getTimeSlot());
-        assertEquals("2026-12-07", snapshot.getLessonDate());
-        assertEquals(List.of("Matematica"), snapshot.getInterestedSkills());
-        assertEquals(ExchangeRequestStatus.INVALIDATED, snapshot.getStatus());
-
-        assertThrows(UnsupportedOperationException.class, () -> snapshot.getInterestedSkills().add("Chimica"));
     }
 }
