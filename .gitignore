@@ -33,7 +33,7 @@ war/WEB-INF/lib/
 
 # --- Database (MapDB) ---
 # Se ignorate il file del database assicuratevi di riinserirlo prima di consegnare
-.db
+*.db
 *.db.p
 *.db.t
 dockerdata/

@@ -23,7 +23,7 @@ public class BookingCalendar extends TimeSlotCalendar implements HasSelectionHan
 
     private List<Booking> weekBookings = new ArrayList<>();
 
-    private final CalendarWeek week = new CalendarWeek(new Date());
+    private CalendarWeek week = new CalendarWeek(new Date());
 
     public BookingCalendar() {
         super();
@@ -112,6 +112,16 @@ public class BookingCalendar extends TimeSlotCalendar implements HasSelectionHan
         DateTimeFormat format = DateTimeFormat.getFormat("dd/MM/yyyy");
 
         return format.format(week.getMonday())+ " – "+ format.format(week.getSunday());
+    }
+
+    /** Visualizza la settimana contenente la data indicata. */
+    public void showWeek(String date) {
+
+        DateTimeFormat format = DateTimeFormat.getFormat("yyyy-MM-dd");
+
+        week = new CalendarWeek(format.parseStrict(date));
+
+        refreshCalendar();
     }
 
    @Override
