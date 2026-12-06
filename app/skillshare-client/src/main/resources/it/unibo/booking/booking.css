@@ -185,3 +185,89 @@
         justify-content: center;
     }
 }
+
+/* =========================================
+   CALENDARIO PRENOTAZIONI
+   ========================================= */
+
+.booking-calendar-navigation {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.booking-calendar-navigation button {
+    cursor: pointer;
+    font-size: 20px;
+    padding: 6px 14px;
+    border-radius: 6px;
+}
+
+.booking-calendar-event {
+    cursor: pointer;
+    overflow: hidden;
+}
+
+.booking-calendar-event.booking-calendar-student {
+    background-color: #dcefe1;
+    border-color: #26834c;
+    color: #205c36;
+}
+
+.booking-calendar-event.booking-calendar-teacher {
+    background-color: #dce9fa;
+    border-color: #3478c8;
+    color: #245491;
+}
+
+.booking-calendar-event:hover {
+    filter: brightness(0.95);
+}
+
+.booking-calendar-user {
+    font-size: 11px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.tsc-day-date {
+    font-size: 12px;
+    font-weight: 500;
+}
+
+/* Legenda del calendario */
+
+.booking-calendar-legend {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 24px;
+    margin-top: 16px;
+}
+
+.booking-legend-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+}
+
+.booking-legend-color {
+    width: 14px;
+    height: 14px;
+    border-radius: 4px;
+    border: 1px solid;
+}
+
+.booking-legend-color.booking-calendar-student {
+    background-color: #dcefe1;
+    border-color: #26834c;
+}
+
+.booking-legend-color.booking-calendar-teacher {
+    background-color: #dce9fa;
+    border-color: #3478c8;
+}

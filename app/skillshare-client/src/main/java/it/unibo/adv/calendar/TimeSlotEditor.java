@@ -221,7 +221,7 @@ public class TimeSlotEditor extends TimeSlotCalendar implements HasValue<List<Ti
      * @see TimeSlotCalendar#decorateBlock(FlowPanel, Label, int, TimeSlot)
      */
     @Override
-    void decorateBlock(FlowPanel block, Label body, int index, TimeSlot slot){
+    protected void decorateBlock(FlowPanel block, Label body, int index, TimeSlot slot){
         body.addMouseDownHandler(event -> startAdjust(DragMode.MOVE, index, slot, event));
 
         Label topHandle = new Label();

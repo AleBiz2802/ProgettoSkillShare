@@ -38,6 +38,65 @@ public class BookingGUI implements Page{
 
     private final FlowPanel contactErrors = new FlowPanel();
 
+    private final BookingCalendar calendar = new BookingCalendar();
+
+    private final Label weekLabel = new Label();
+
+
+    /** Creare la leggenda dei ruoli per il calendario */
+    private FlowPanel createCalendarLegend() {
+
+        FlowPanel legend = new FlowPanel();
+        legend.setStyleName("booking-calendar-legend");
+
+        for (BookingRole role : BookingRole.values()) {
+
+            FlowPanel item = new FlowPanel();
+            item.setStyleName("booking-legend-item");
+
+            Label color = new Label();
+            color.setStyleName("booking-legend-color");
+
+            color.addStyleName(role == BookingRole.STUDENT? "booking-calendar-student": "booking-calendar-teacher");
+
+            Label label = new Label(role.getLabel());
+
+            item.add(color);
+            item.add(label);
+
+            legend.add(item);
+        }
+
+        return legend;
+    }
+
+    /** Crea i controlli di navigazione del calendario. */
+    private FlowPanel createCalendarNavigation() {
+
+        FlowPanel navigation = new FlowPanel();
+        navigation.setStyleName("booking-calendar-navigation");
+
+        Button previousButton = new Button("‹");
+        Button nextButton = new Button("›");
+
+        weekLabel.setText(calendar.getWeekLabel());
+
+        previousButton.addClickHandler(event -> {
+            calendar.previousWeek();
+            weekLabel.setText(calendar.getWeekLabel());
+        });
+
+        nextButton.addClickHandler(event -> {
+            calendar.nextWeek();
+            weekLabel.setText(calendar.getWeekLabel());
+        });
+
+        navigation.add(previousButton);
+        navigation.add(weekLabel);
+        navigation.add(nextButton);
+
+        return navigation;
+    }
     /** Abilita o disabilita le azioni dei filtri. */
     private void setFilterActionsEnabled(boolean enabled) {
         applyButton.setEnabled(enabled);
@@ -165,6 +224,8 @@ public class BookingGUI implements Page{
 
         filterActions.add(resetButton);
         filterActions.add(applyButton);
+
+
 
         main.add(title);
         main.add(filterPanel);
