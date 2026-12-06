@@ -115,4 +115,11 @@ public interface ExchangeRequestService extends RemoteService {
      * {@link ExchangeRequestValidator#compatibleSkills}: il server ripete tutte le verifiche all'invio.
      */
     ExchangeRequest findBlockingRequest(String advertId) throws AuthException;
+
+    /**
+     * Restituisce tutte le richieste ricevute dall'insegnante autenticato, indipendentemente dal loro stato.
+     * @return le richieste ricevute con il titolo degli annunci associati; lista vuota se non ce ne sono
+     * @throws AuthException se l'utente non è autenticato
+     */
+    List<ReceivedExchangeRequest> getReceivedRequests() throws AuthException;
 }

@@ -105,7 +105,8 @@ class ExchangeRequestManagerTest {
 
     private ExchangeRequestManager managerAt(LocalDateTime now) {
         Clock clock = Clock.fixed(now.toInstant(ZoneOffset.UTC), ZoneOffset.UTC);
-        return new ExchangeRequestManager(requests, adverts, users, messages, new DatabaseTransactionRunner(), events, clock);
+
+        return new ExchangeRequestManager(requests, adverts, adverts, users, messages, new DatabaseTransactionRunner(), events, clock);
     }
 
     private void registerUser(String mail, String username, String... tagNames) {
@@ -1400,5 +1401,92 @@ class ExchangeRequestManagerTest {
         assertNotEquals(original.getId(), created.getId());
         assertEquals(WAITING, created.getStatus());
         assertEquals(ExchangeRequestStatus.RETREATED, requests.findRequestById(original.getId()).getStatus());
+    }
+
+    @Test
+    void getReceivedRequests_returnsOnlyReceivedRequestsInAllStatusesWithAdvertTitles() throws Exception {
+
+        Advert removed = advert();
+        removed.setId(OTHER_ADVERT_ID);
+        removed.setTitle("Annuncio rimosso");
+
+        adverts.saveAdvert(removed);
+        adverts.removeAdvert(removed);
+        DatabaseCore.commit();
+
+        List<ExchangeRequest> expected = new ArrayList<>();
+
+        for (ExchangeRequestStatus status : ExchangeRequestStatus.values()) {
+
+            ExchangeRequest request = existing(STUDENT, TEACHER, ADVERT_ID, status, SLOT, LESSON_DATE);
+
+            commit(request);
+            expected.add(request);
+        }
+
+        ExchangeRequest removedRequest = existing(STUDENT, TEACHER, OTHER_ADVERT_ID, REJECTED, SLOT, LESSON_DATE);
+
+        ExchangeRequest missingRequest = existing(STUDENT, TEACHER, "missing-advert", ExchangeRequestStatus.RETREATED, SLOT, LESSON_DATE);
+
+        commit(removedRequest);
+        commit(missingRequest);
+
+        expected.add(removedRequest);
+        expected.add(missingRequest);
+
+        // Richiesta inviata dall'insegnante nel ruolo di studente
+        commit(existing(TEACHER, OTHER, OTHER_ADVERT_ID, WAITING, SLOT, LESSON_DATE));
+
+        // Richiesta appartenente ad altri utenti
+        commit(existing(STUDENT, OTHER, OTHER_ADVERT_ID, WAITING, SLOT, LESSON_DATE));
+
+        List<ReceivedExchangeRequest> received = manager.getReceivedRequests(TEACHER_MAIL);
+
+        assertEquals(expected.size(), received.size());
+
+        assertEquals(expected.stream().map(ExchangeRequest::getId).collect(Collectors.toSet()), received.stream()
+                .map(item -> item.getRequest().getId())
+                .collect(Collectors.toSet()));
+
+        for (ReceivedExchangeRequest item : received) {
+
+            ExchangeRequest actual = item.getRequest();
+
+            ExchangeRequest original = expected.stream()
+                    .filter(r -> r.getId().equals(actual.getId()))
+                    .findFirst()
+                    .orElseThrow();
+
+            assertSameRequestData(original, actual);
+
+            if (ADVERT_ID.equals(actual.getAdvertId())) {
+                assertEquals("Ripetizioni", item.getAdvertTitle());
+            } else if (OTHER_ADVERT_ID.equals(actual.getAdvertId())) {
+                assertEquals("Annuncio rimosso", item.getAdvertTitle());
+            } else {
+                assertNull(item.getAdvertTitle());
+            }
+        }
+    }
+
+    @Test
+    void getReceivedRequests_withoutReceivedRequests_returnsEmptyList() throws Exception {
+
+        assertTrue(manager.getReceivedRequests(TEACHER_MAIL).isEmpty());
+
+        commit(existing(TEACHER, OTHER, OTHER_ADVERT_ID, WAITING, SLOT, LESSON_DATE));
+
+        assertTrue(manager.getReceivedRequests(TEACHER_MAIL).isEmpty());
+    }
+
+    @Test
+    void getReceivedRequests_unauthenticatedUser_throwsNotAuthenticated() {
+
+        for (String email : Arrays.asList(null, "sconosciuto@b.it")) {
+
+            AuthException thrown = assertThrows(AuthException.class, () -> manager.getReceivedRequests(email));
+
+            assertEquals(AuthError.NOT_AUTHENTICATED, thrown.getError());
+        }
     }
 }
