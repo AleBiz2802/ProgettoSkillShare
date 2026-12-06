@@ -140,14 +140,13 @@ public class BookingGUI implements Page{
     private void renderBookings() {
 
         bookingList.clear();
+        List<Booking> filteredBookings = BookingFilter.filter(allBookings, criteria);
+        calendar.setBookings(filteredBookings);
 
         if (allBookings.isEmpty()) {
             bookingList.add(new Label("Non hai ancora effettuato alcuna prenotazione."));
             return;
         }
-
-        List<Booking> filteredBookings =
-                BookingFilter.filter(allBookings, criteria);
 
         if (filteredBookings.isEmpty()) {
             bookingList.add(new Label("Nessuna prenotazione corrisponde ai filtri selezionati."));
@@ -155,7 +154,18 @@ public class BookingGUI implements Page{
         }
 
         for (Booking booking : filteredBookings) {
-            bookingList.add(new BookingCard(booking));
+
+            BookingCard card = new BookingCard(booking);
+
+            card.addSelectionHandler(event -> {
+                Booking selected = event.getSelectedItem();
+
+                calendar.showWeek(selected.getLessonDate());
+
+                weekLabel.setText(calendar.getWeekLabel());
+            });
+
+            bookingList.add(card);
         }
     }
 
@@ -225,6 +235,19 @@ public class BookingGUI implements Page{
         filterActions.add(resetButton);
         filterActions.add(applyButton);
 
+        FlowPanel calendarContainer = new FlowPanel();
+    calendarContainer.setStyleName("booking-calendar-container");
+
+    calendarContainer.add(createCalendarNavigation());
+    calendarContainer.add(calendar);
+    calendarContainer.add(createCalendarLegend());
+
+    FlowPanel bookingContent = new FlowPanel();
+    bookingContent.setStyleName("booking-content");
+
+    bookingContent.add(bookingList);
+    bookingContent.add(calendarContainer);
+
 
 
         main.add(title);
@@ -232,7 +255,7 @@ public class BookingGUI implements Page{
         main.add(contactErrors);
         main.add(filterErrors);
         main.add(filterActions);
-        main.add(bookingList);
+        main.add(bookingContent);
 
         container.setWidget(main);
 
