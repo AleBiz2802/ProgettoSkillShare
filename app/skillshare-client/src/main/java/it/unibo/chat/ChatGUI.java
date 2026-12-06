@@ -6,6 +6,7 @@ import com.google.gwt.user.client.ui.AcceptsOneWidget;
 import com.google.gwt.user.client.ui.Button;
 import com.google.gwt.user.client.ui.FlowPanel;
 import com.google.gwt.user.client.rpc.AsyncCallback;
+import com.google.gwt.core.client.Scheduler;
 
 import it.unibo.App;
 import it.unibo.AppCallback;
@@ -50,6 +51,7 @@ public class ChatGUI implements Page {
     private static final String PARAMETER_SEPARATOR = "/";
     private static final String CHOOSE_CHAT_TEXT = "Scegli una chat dall'elenco per vederne le richieste.";
     private static final String ADVERT_NOT_IN_CHAT_TEXT = "L'annuncio non è tra quelli di questa chat";
+    private static final String REQUEST_NOT_IN_CHAT_TEXT = "La richiesta non è disponibile in questa chat";
 
     static {
         StyleInjector.inject(ChatResources.INSTANCE.css().getText());
@@ -60,6 +62,7 @@ public class ChatGUI implements Page {
     private final User user;
     private final String counterpart;
     private final String advertId;
+    private final boolean requestTargetSpecified;
     private final String currentUsername;
     private final FlowPanel chatArea = new FlowPanel();
     private final FlowPanel side = new FlowPanel();
@@ -77,6 +80,7 @@ public class ChatGUI implements Page {
     private boolean chatShown;
     private boolean learningSelected = true;
     private String selectedAdvertId;
+    private String selectedRequestId;
     private int navigationId;
     private boolean operationPending;
     private ConfirmDialog confirmDialog;
@@ -93,14 +97,31 @@ public class ChatGUI implements Page {
         currentUsername = user.getUsername();
         String otherUsername = null;
         String selectedId = null;
+        String requestId = null;
+        boolean requestSpecified = false;
 
         if (parameter != null) {
-            int separator = parameter.indexOf(PARAMETER_SEPARATOR);
-            otherUsername = separator < 0 ? parameter : parameter.substring(0, separator);
-            selectedId = separator < 0 ? null : parameter.substring(separator + 1);
+            String[] parts = parameter.split(PARAMETER_SEPARATOR, -1);
+
+            otherUsername = parts[0];
+
+            if (parts.length >= 2) {
+                selectedId = parts[1];
+            }
+
+            requestSpecified = parts.length >= 3;
+
+            if (parts.length == 3 && !parts[2].isBlank()) {
+                requestId = parts[2];
+            }
         }
+
         counterpart = otherUsername == null || otherUsername.isEmpty() ? null : otherUsername;
+
         advertId = counterpart == null || selectedId == null || selectedId.isEmpty() ? null : selectedId;
+
+        requestTargetSpecified = requestSpecified;
+        selectedRequestId = requestId;
 
         chatArea.setStyleName("chat-open");
         side.setStyleName("chat-side");
@@ -109,13 +130,28 @@ public class ChatGUI implements Page {
     }
 
     /**
-     * Compone il parametro di {@link Route#CHAT}, da passare a {@link App#navigate(Route, String)}.
-     * @param username username dell'altro utente della chat
-     * @param advertId ID dell'annuncio da selezionare, {@code null} per nessuno
-     * @return lo username, seguito da {@code /} e dall'ID se c'è; il costruttore lo legge
+     * Compone il parametro della chat con l'annuncio facoltativo.
      */
     public static String parameter(String username, String advertId) {
-        return advertId == null || advertId.isEmpty() ? username : username + PARAMETER_SEPARATOR + advertId;
+        return parameter(username, advertId, null);
+    }
+
+    /**
+     * Compone il parametro della chat con annuncio e richiesta facoltativi.
+     */
+    public static String parameter(String username, String advertId, String requestId) {
+
+        if (username == null || username.isEmpty() || advertId == null || advertId.isEmpty()) {
+            return username;
+        }
+
+        String parameter = username + PARAMETER_SEPARATOR + advertId;
+
+        if (requestId != null && !requestId.isBlank()) {
+            parameter += PARAMETER_SEPARATOR + requestId;
+        }
+
+        return parameter;
     }
 
     /** Mostra il fallimento di un'operazione in un riquadro flottante */
@@ -139,6 +175,24 @@ public class ChatGUI implements Page {
             }
         }
         return null;
+    }
+
+    /**
+     * Verifica che la richiesta appartenga all'annuncio indicato.
+     */
+    private static boolean containsRequest(AdvertRequests entry, String requestId) {
+
+        if (entry == null || requestId == null) {
+            return false;
+        }
+
+        for (ExchangeRequest request : entry.getAllRequests()) {
+            if (requestId.equals(request.getId())) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -285,16 +339,42 @@ public class ChatGUI implements Page {
     }
 
     /**
-     * Sceglie scheda e annuncio selezionati all'apertura, secondo l'ID del parametro.
-     * @implNote Con un ID che non è tra gli annunci della chat mostra l'errore e lascia la scheda <i>Imparo</i>, senza
-     * annuncio selezionato.
+     * Seleziona scheda, annuncio ed eventuale richiesta all'apertura.
      */
     private void selectInitialAdvert() {
         learningSelected = true;
         selectedAdvertId = null;
+
+        if (requestTargetSpecified) {
+
+            learningSelected = false;
+
+            AdvertRequests entry = find(content.getTeaching(), advertId);
+
+            if (entry == null) {
+                selectedRequestId = null;
+                App.replaceCurrentParameter(Route.CHAT, parameter(counterpart, null));
+                showError(ADVERT_NOT_IN_CHAT_TEXT);
+                return;
+            }
+
+            selectedAdvertId = advertId;
+
+            if (!containsRequest(entry, selectedRequestId)) {
+                selectedRequestId = null;
+
+                App.replaceCurrentParameter(Route.CHAT, parameter(counterpart, selectedAdvertId));
+
+                showError(REQUEST_NOT_IN_CHAT_TEXT);
+            }
+
+            return;
+        }
+
         if (advertId == null) {
             return;
         }
+
         if (find(content.getLearning(), advertId) != null) {
             selectedAdvertId = advertId;
         } else if (find(content.getTeaching(), advertId) != null) {
@@ -328,7 +408,7 @@ public class ChatGUI implements Page {
         chatShown = true;
         renderTabs();
         renderAdverts();
-        renderDetail();
+        renderDetail(true);
 
         ChatUpdates.INSTANCE.setOpenChat(counterpart);
         ChatUpdates.INSTANCE.attach(updateObserver);
@@ -354,6 +434,16 @@ public class ChatGUI implements Page {
         }
 
         learningSelected = learning;
+
+        if (selectedRequestId != null) {
+            selectedRequestId = null;
+
+            if (find(currentEntries(), selectedAdvertId) == null) {
+                selectedAdvertId = null;
+            }
+
+            App.replaceCurrentParameter(Route.CHAT, parameter(counterpart, selectedAdvertId));
+        }
 
         renderTabs();
         renderAdverts();
@@ -410,6 +500,7 @@ public class ChatGUI implements Page {
             operationNotice.clear();
         }
 
+        selectedRequestId = null;
         selectedAdvertId = id;
 
         App.replaceCurrentParameter(Route.CHAT, parameter(counterpart, selectedAdvertId));
@@ -426,13 +517,33 @@ public class ChatGUI implements Page {
         }
     }
 
-    /** Mostra i riquadri <i>Annuncio</i> e <i>Richieste</i> dell'annuncio selezionato, nessuno se non ce n'è. */
+    /**
+     * Mostra i riquadri dell'annuncio selezionato.
+     */
     private void renderDetail() {
-        closeConfirmDialog();
+        renderDetail(false);
+    }
 
+    private void renderDetail(boolean scrollToSelection) {
+
+        closeConfirmDialog();
         detail.clear();
 
         AdvertRequests selected = find(currentEntries(), selectedAdvertId);
+
+        if (selectedRequestId != null && !containsRequest(selected, selectedRequestId)) {
+
+            selectedRequestId = null;
+
+            if (selected == null) {
+                selectedAdvertId = null;
+                markSelectedAdvert();
+            }
+
+            App.replaceCurrentParameter(Route.CHAT, parameter(counterpart, selectedAdvertId));
+
+            showError(REQUEST_NOT_IN_CHAT_TEXT);
+        }
 
         if (selected == null) {
             return;
@@ -440,7 +551,22 @@ public class ChatGUI implements Page {
 
         detail.add(new AdvertPanel(selected.getAdvert(), !learningSelected));
 
-        detail.add(new RequestsPanel(selected, learningSelected, user, parameter(counterpart, selectedAdvertId), operationPending, this::acceptRequest, this::rejectRequest, this::retreatRequest));
+        RequestsPanel panel = new RequestsPanel(selected, learningSelected, user, parameter(counterpart, selectedAdvertId), selectedRequestId, operationPending, this::acceptRequest, this::rejectRequest, this::retreatRequest);
+
+        detail.add(panel);
+
+        if (scrollToSelection && selectedRequestId != null) {
+
+            String requestId = selectedRequestId;
+
+            Scheduler.get().scheduleDeferred(() -> {
+
+                if (navigationId == App.getNavigationRequest() && requestId.equals(selectedRequestId) && panel.isAttached()) {
+
+                    panel.scrollToSelectedRequest();
+                }
+            });
+        }
     }
 
     private void acceptRequest(ExchangeRequest request) {
