@@ -8,6 +8,8 @@ import java.util.function.Consumer;
 
 import it.unibo.exchange.ExchangeRequestStatus;
 import it.unibo.exchange.ExchangeRequest;
+import it.unibo.exchange.Lesson;
+import it.unibo.exchange.LessonDates;
 import it.unibo.exchange.ModifyExchangeRequestGUI;
 import it.unibo.App;
 import it.unibo.profile.User;
@@ -31,9 +33,8 @@ class RequestsPanel extends Composite {
      * @param learning          true se è selezionata la scheda Imparo
      * @param user              utente autenticato
      * @param selectedRequestId ID della richiesta da evidenziare
-     * @param chatParameter     contesto della chat di origine
      */
-    RequestsPanel(AdvertRequests entry, boolean learning, User user, String chatParameter, String selectedRequestId, boolean operationPending, Consumer<ExchangeRequest> onAccept, Consumer<ExchangeRequest> onReject, Consumer<ExchangeRequest> onRetreat) {
+    RequestsPanel(AdvertRequests entry, boolean learning, User user, String selectedRequestId, boolean operationPending, Consumer<ExchangeRequest> onAccept, Consumer<ExchangeRequest> onReject, Consumer<ExchangeRequest> onRetreat) {
         FlowPanel panel = new FlowPanel();
         panel.setStyleName("chat-requests");
 
@@ -49,7 +50,7 @@ class RequestsPanel extends Composite {
 
                 if (learning && user.getUsername().equals(request.getStudentUsername())) {
 
-                    card.addAction("Modifica richiesta", () -> App.navigate(Route.MODIFY_EXCHANGE_REQUEST, ModifyExchangeRequestGUI.parameter(request.getId(), chatParameter)));
+                    card.addAction("Modifica richiesta", () -> App.navigate(Route.MODIFY_EXCHANGE_REQUEST, request.getId()));
 
                     card.addAction("Ritira richiesta", () -> onRetreat.accept(request));
                 } else if (!learning && user.getUsername().equals(request.getTeacherUsername())) {
