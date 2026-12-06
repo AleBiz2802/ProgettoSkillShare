@@ -2,6 +2,7 @@ package it.unibo.chat;
 
 import com.google.gwt.core.client.GWT;
 import com.google.gwt.dom.client.StyleInjector;
+import com.google.gwt.user.client.rpc.AsyncCallback;
 import com.google.gwt.user.client.ui.AcceptsOneWidget;
 import com.google.gwt.user.client.ui.Button;
 import com.google.gwt.user.client.ui.FlowPanel;
@@ -11,22 +12,17 @@ import com.google.gwt.core.client.Scheduler;
 import it.unibo.App;
 import it.unibo.AppCallback;
 import it.unibo.adv.Advert;
+import it.unibo.exchange.*;
 import it.unibo.notice.*;
 import it.unibo.profile.User;
 import it.unibo.routing.Page;
 import it.unibo.routing.Route;
-import it.unibo.exchange.ExchangeRequest;
-import it.unibo.exchange.ExchangeRequestService;
-import it.unibo.exchange.ExchangeRequestServiceAsync;
-import it.unibo.exchange.ExchangeRequestException;
-import it.unibo.exchange.ExchangeRequestError;
-import it.unibo.exchange.ExchangeFailures;
 
-import java.util.Objects;
-import java.util.function.Consumer;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.function.Consumer;
 
 /**
  * Pagina <i>Chat</i>: a sinistra l'elenco delle chat ({@link ChatList}) e, accanto, la chat aperta.
@@ -71,11 +67,11 @@ public class ChatGUI implements Page {
     private final FlowPanel advertList = new FlowPanel();
     private final FlowPanel detail = new FlowPanel();
     private final FlowPanel operationNotice = new FlowPanel();
-    private MessagesPanel messagesPanel;
     /** Pulsanti degli annunci della scheda mostrata, per ID dell'annuncio */
     private final Map<String,Button> advertItems = new LinkedHashMap<>();
-    /** Riceve i messaggi nuovi da {@link ChatUpdates} e li passa all'area dei messaggi */
-    private final ChatUpdateObserver updateObserver = update -> messagesPanel.addMessages(update.getMessages());
+    /** Riceve gli aggiornamenti da {@link ChatUpdates}: i messaggi nuovi vanno all'area dei messaggi */
+    private final ChatUpdateObserver updateObserver = this::onUpdate;
+    private MessagesPanel messagesPanel;
     private ChatContent content;
     private boolean chatShown;
     private boolean learningSelected = true;
@@ -102,24 +98,18 @@ public class ChatGUI implements Page {
 
         if (parameter != null) {
             String[] parts = parameter.split(PARAMETER_SEPARATOR, -1);
-
             otherUsername = parts[0];
 
             if (parts.length >= 2) {
                 selectedId = parts[1];
             }
-
             requestSpecified = parts.length >= 3;
-
             if (parts.length == 3 && !parts[2].isBlank()) {
                 requestId = parts[2];
             }
         }
-
         counterpart = otherUsername == null || otherUsername.isEmpty() ? null : otherUsername;
-
         advertId = counterpart == null || selectedId == null || selectedId.isEmpty() ? null : selectedId;
-
         requestTargetSpecified = requestSpecified;
         selectedRequestId = requestId;
 
@@ -130,15 +120,16 @@ public class ChatGUI implements Page {
     }
 
     /**
-     * Compone il parametro della chat con l'annuncio facoltativo.
+     * Compone il parametro di {@link Route#CHAT}, da passare a {@link App#navigate(Route, String)}.
+     * @param username username dell'altro utente della chat
+     * @param advertId ID dell'annuncio da selezionare, {@code null} per nessuno
+     * @return lo username, seguito da {@code /} e dall'ID se c'è; il costruttore lo legge
      */
     public static String parameter(String username, String advertId) {
         return parameter(username, advertId, null);
     }
 
-    /**
-     * Compone il parametro della chat con annuncio e richiesta facoltativi.
-     */
+    /** Compone il parametro della chat con annuncio e richiesta facoltativi. */
     public static String parameter(String username, String advertId, String requestId) {
 
         if (username == null || username.isEmpty() || advertId == null || advertId.isEmpty()) {
@@ -157,7 +148,7 @@ public class ChatGUI implements Page {
     /** Mostra il fallimento di un'operazione in un riquadro flottante */
     static void showFailure(Throwable caught) {
         showError(caught instanceof ChatException exception && exception.getError() != null ? exception.getError()
-                                                                                              .getMessage() : ErrorMessages.GENERIC_ERROR);
+                .getMessage() : ErrorMessages.GENERIC_ERROR);
     }
 
     private static void showError(String message) {
@@ -177,28 +168,23 @@ public class ChatGUI implements Page {
         return null;
     }
 
-    /**
-     * Verifica che la richiesta appartenga all'annuncio indicato.
-     */
+    /** Verifica che la richiesta appartenga all'annuncio indicato. */
     private static boolean containsRequest(AdvertRequests entry, String requestId) {
-
         if (entry == null || requestId == null) {
             return false;
         }
-
         for (ExchangeRequest request : entry.getAllRequests()) {
             if (requestId.equals(request.getId())) {
                 return true;
             }
         }
-
         return false;
     }
 
     /**
      * {@inheritDoc}
      * @implNote Quando la pagina viene staccata dal documento (cambio di pagina in {@code PageHost}) toglie
-     * l'osservatore da {@link ChatUpdates}, che senza osservatori non richiama il server.
+     * l'osservatore da {@link ChatUpdates}, che senza osservatori non richiama il server, e chiude la chat aperta.
      */
     @Override
     public void show(AcceptsOneWidget container) {
@@ -210,6 +196,9 @@ public class ChatGUI implements Page {
             if (!event.isAttached()) {
                 closeConfirmDialog();
                 ChatUpdates.INSTANCE.detach(updateObserver);
+                if (chatShown) {
+                    ChatUpdates.INSTANCE.setOpenChat(null);
+                }
             }
         }); // Prepara il distacco dall'observer al momento della rimozione della pagina dal documento
 
@@ -231,7 +220,6 @@ public class ChatGUI implements Page {
         if (counterpart != null) {
             return;
         }
-
         InlineNotice chooseChat = new InlineNotice(new SuccessBox(CHOOSE_CHAT_TEXT));
         chatArea.add(chooseChat);
         chooseChat.setShown(true); // a riquadro agganciato alla pagina: entra animato
@@ -257,20 +245,15 @@ public class ChatGUI implements Page {
     }
 
     private void load(Runnable afterLoad, Consumer<Throwable> onLoadError) {
-
         int currentLoad = ++loadRequest;
-
-        service.getChat(counterpart, new AppCallback<ChatContent>() {
+        service.getChat(counterpart, new AppCallback<>() {
 
             @Override
             public void onSuccess(ChatContent loaded) {
-
                 if (isOutdated() || currentLoad != loadRequest) {
                     return;
                 }
-
                 content = loaded;
-
                 if (chatShown) {
                     renderAdverts();
                     renderDetail();
@@ -278,7 +261,6 @@ public class ChatGUI implements Page {
                     selectInitialAdvert();
                     showChat();
                 }
-
                 if (afterLoad != null) {
                     afterLoad.run();
                 }
@@ -286,69 +268,50 @@ public class ChatGUI implements Page {
 
             @Override
             protected void onError(Throwable caught) {
-
                 if (currentLoad != loadRequest) {
                     return;
                 }
-
                 if (onLoadError != null) {
                     onLoadError.accept(caught);
                     return;
                 }
-
                 if (!chatShown) {
                     chatArea.clear();
                 }
-
                 showFailure(caught);
             }
         });
     }
 
     private void reloadAfterOperation(String originAdvert, boolean originLearning, String message) {
-
         if (navigationId != App.getNavigationRequest() || !operationPending) {
             return;
         }
-
         operationNotice.clear();
-
         load(() -> {
-
             operationPending = false;
-
             renderDetail();
 
             if (message != null && isCurrentSelection(originAdvert, originLearning)) {
-
                 showOperationNotice(message);
             }
         }, caught -> {
-
             operationNotice.clear();
-
             ErrorBox error = new ErrorBox("Impossibile aggiornare le richieste. Riprova.");
-
             error.addAction("Riprova", () -> reloadAfterOperation(originAdvert, originLearning, message));
-
             InlineNotice notice = new InlineNotice(error);
-
             operationNotice.add(notice);
             notice.setShown(true);
         });
     }
 
-    /**
-     * Seleziona scheda, annuncio ed eventuale richiesta all'apertura.
-     */
+    /** Seleziona scheda, annuncio ed eventuale richiesta all'apertura. */
     private void selectInitialAdvert() {
         learningSelected = true;
         selectedAdvertId = null;
 
         if (requestTargetSpecified) {
-
             learningSelected = false;
-
             AdvertRequests entry = find(content.getTeaching(), advertId);
 
             if (entry == null) {
@@ -357,24 +320,17 @@ public class ChatGUI implements Page {
                 showError(ADVERT_NOT_IN_CHAT_TEXT);
                 return;
             }
-
             selectedAdvertId = advertId;
-
             if (!containsRequest(entry, selectedRequestId)) {
                 selectedRequestId = null;
-
                 App.replaceCurrentParameter(Route.CHAT, parameter(counterpart, selectedAdvertId));
-
                 showError(REQUEST_NOT_IN_CHAT_TEXT);
             }
-
             return;
         }
-
         if (advertId == null) {
             return;
         }
-
         if (find(content.getLearning(), advertId) != null) {
             selectedAdvertId = advertId;
         } else if (find(content.getTeaching(), advertId) != null) {
@@ -410,8 +366,46 @@ public class ChatGUI implements Page {
         renderAdverts();
         renderDetail(true);
 
+        markRead();
         ChatUpdates.INSTANCE.setOpenChat(counterpart);
         ChatUpdates.INSTANCE.attach(updateObserver);
+    }
+
+    /**
+     * Aggiunge i messaggi nuovi; <br> se c'è un messaggio dell'altro utente segna la chat come letta.
+     * @implNote I messaggi scritti dall'utente stesso, che tornano con l'aggiornamento, non cambiano lo stato di
+     * lettura: segnarli sarebbe una chiamata inutile, che avvia un altro giro di aggiornamenti.
+     */
+    private void onUpdate(ChatUpdate update) {
+        messagesPanel.addMessages(update.getMessages());
+        if (hasMessageFromCounterpart(update)) {
+            markRead();
+        }
+    }
+
+    /** @return {@code true} se l'aggiornamento contiene almeno un messaggio scritto dall'altro utente della chat */
+    private boolean hasMessageFromCounterpart(ChatUpdate update) {
+        for (ChatMessage message : update.getMessages()) {
+            if (counterpart.equals(message.getSenderUsername())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Segna la chat aperta come letta. */
+    private void markRead() {
+        service.markRead(counterpart, new AppCallback<>() {
+            @Override
+            public void onSuccess(Void result) {
+                // Nulla da mostrare
+            }
+
+            @Override
+            protected void onError(Throwable caught) {
+                // Nessuna segnalazione per un'operazione in background
+            }
+        });
     }
 
     private Button createTab(String text, boolean learning) {
@@ -424,15 +418,12 @@ public class ChatGUI implements Page {
 
     /** Passa alla scheda indicata, con il suo elenco di annunci. */
     private void selectTab(boolean learning) {
-
         if (navigationId != App.getNavigationRequest() || learningSelected == learning) {
             return;
         }
-
         if (!operationPending) {
             operationNotice.clear();
         }
-
         learningSelected = learning;
 
         if (selectedRequestId != null) {
@@ -444,7 +435,6 @@ public class ChatGUI implements Page {
 
             App.replaceCurrentParameter(Route.CHAT, parameter(counterpart, selectedAdvertId));
         }
-
         renderTabs();
         renderAdverts();
         renderDetail();
@@ -491,18 +481,14 @@ public class ChatGUI implements Page {
 
     /** Seleziona un annuncio della scheda e ne mostra i riquadri. */
     private void selectAdvert(String id) {
-
         if (navigationId != App.getNavigationRequest()) {
             return;
         }
-
         if (!operationPending) {
             operationNotice.clear();
         }
-
         selectedRequestId = null;
         selectedAdvertId = id;
-
         App.replaceCurrentParameter(Route.CHAT, parameter(counterpart, selectedAdvertId));
 
         markSelectedAdvert();
@@ -517,52 +503,36 @@ public class ChatGUI implements Page {
         }
     }
 
-    /**
-     * Mostra i riquadri dell'annuncio selezionato.
-     */
+    /** Mostra i riquadri <i>Annuncio</i> e <i>Richieste</i> dell'annuncio selezionato, nessuno se non ce n'è. */
     private void renderDetail() {
         renderDetail(false);
     }
 
     private void renderDetail(boolean scrollToSelection) {
-
         closeConfirmDialog();
         detail.clear();
-
         AdvertRequests selected = find(currentEntries(), selectedAdvertId);
 
         if (selectedRequestId != null && !containsRequest(selected, selectedRequestId)) {
-
             selectedRequestId = null;
-
             if (selected == null) {
                 selectedAdvertId = null;
                 markSelectedAdvert();
             }
-
             App.replaceCurrentParameter(Route.CHAT, parameter(counterpart, selectedAdvertId));
-
             showError(REQUEST_NOT_IN_CHAT_TEXT);
         }
-
         if (selected == null) {
             return;
         }
-
         detail.add(new AdvertPanel(selected.getAdvert(), !learningSelected));
-
         RequestsPanel panel = new RequestsPanel(selected, learningSelected, user, parameter(counterpart, selectedAdvertId), selectedRequestId, operationPending, this::acceptRequest, this::rejectRequest, this::retreatRequest);
-
         detail.add(panel);
 
         if (scrollToSelection && selectedRequestId != null) {
-
             String requestId = selectedRequestId;
-
             Scheduler.get().scheduleDeferred(() -> {
-
                 if (navigationId == App.getNavigationRequest() && requestId.equals(selectedRequestId) && panel.isAttached()) {
-
                     panel.scrollToSelectedRequest();
                 }
             });
@@ -582,23 +552,18 @@ public class ChatGUI implements Page {
     }
 
     private void confirmOperation(ExchangeRequest request, String message, Runnable action) {
-
         if (operationPending || !isCurrentRequest(request)) {
             return;
         }
-
         String originAdvert = selectedAdvertId;
         boolean originLearning = learningSelected;
-
         closeConfirmDialog();
 
         confirmDialog = new ConfirmDialog(message, () -> {
             if (!operationPending && isCurrentSelection(originAdvert, originLearning) && isCurrentRequest(request)) {
-
                 action.run();
             }
         });
-
         confirmDialog.show();
     }
 
@@ -614,17 +579,13 @@ public class ChatGUI implements Page {
     }
 
     private boolean isCurrentRequest(ExchangeRequest request) {
-
         if (navigationId != App.getNavigationRequest() || content == null) {
             return false;
         }
-
         AdvertRequests selected = find(currentEntries(), selectedAdvertId);
-
         if (selected == null || selected.getOpenRequest() == null) {
             return false;
         }
-
         ExchangeRequest current = selected.getOpenRequest();
 
         return Objects.equals(current.getId(), request.getId()) && current.getStatus() == request.getStatus() && current.getStatus()
@@ -632,40 +593,33 @@ public class ChatGUI implements Page {
     }
 
     private void performOperation(ExchangeRequest request, boolean accepting, Consumer<AsyncCallback<ExchangeRequest>> operation) {
-
         if (operationPending || !isCurrentRequest(request)) {
             return;
         }
-
         String originAdvert = selectedAdvertId;
         boolean originLearning = learningSelected;
-
         operationPending = true;
 
         operationNotice.clear();
         renderDetail();
-
-        operation.accept(new AppCallback<ExchangeRequest>() {
+        operation.accept(new AppCallback<>() {
 
             @Override
             public void onSuccess(ExchangeRequest updated) {
                 if (isOutdated()) {
                     return;
                 }
-
                 reloadAfterOperation(originAdvert, originLearning, null);
             }
 
             @Override
             protected void onError(Throwable caught) {
-
                 String message = ExchangeFailures.message(caught);
 
                 if (accepting && isAcceptanceConflict(caught)) {
                     reloadAfterOperation(originAdvert, originLearning, message);
                     return;
                 }
-
                 operationPending = false;
                 renderDetail();
 
@@ -681,18 +635,13 @@ public class ChatGUI implements Page {
             return exception.getErrors().contains(ExchangeRequestError.TEACHER_BUSY) || exception.getErrors()
                     .contains(ExchangeRequestError.STUDENT_BUSY);
         }
-
         return false;
     }
 
     private void showOperationNotice(String message) {
-
         operationNotice.clear();
-
         InlineNotice notice = new InlineNotice(new ErrorBox(message));
-
         operationNotice.add(notice);
-
         notice.setShown(true);
     }
 }

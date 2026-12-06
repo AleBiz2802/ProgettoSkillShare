@@ -29,7 +29,6 @@ import java.time.ZoneOffset;
 import java.util.Date;
 import java.util.List;
 import java.util.Set;
-
 import static it.unibo.exchange.ExchangeRequestStatus.ACCEPTED;
 import static it.unibo.exchange.ExchangeRequestStatus.CANCELLED;
 import static it.unibo.exchange.ExchangeRequestStatus.REJECTED;
@@ -56,10 +55,10 @@ class ChatManagerTest {
     private static final Date NOW_DATE = Date.from(NOW.toInstant(ZoneOffset.UTC));
     /** Attesa breve: nei test senza messaggi nuovi la chiamata termina alla scadenza */
     private static final Duration SHORT_WAIT = Duration.ofMillis(50);
-    private static final Duration LONG_WAIT = Duration.ofSeconds(10);
 
     private ExchangeRequestRepository requests;
     private ChatMessageRepository messages;
+    private ChatReadRepository reads;
     private AdvRepository adverts;
     private UserRepository users;
     private ChatEvents events;
@@ -70,6 +69,7 @@ class ChatManagerTest {
         DatabaseCore.enableTestMode();
         requests = new ExchangeRequestRepository();
         messages = new ChatMessageRepository();
+        reads = new ChatReadRepository();
         adverts = new AdvRepository();
         users = new UserRepository();
         events = spy(new ChatEvents());
@@ -86,7 +86,7 @@ class ChatManagerTest {
     }
 
     private ChatManager managerWaiting(Duration waitTimeout) {
-        return new ChatManager(requests, messages, adverts, users, new DatabaseTransactionRunner(), events, waitTimeout, Clock.fixed(NOW.toInstant(ZoneOffset.UTC), ZoneOffset.UTC));
+        return new ChatManager(requests, messages, reads, adverts, users, new DatabaseTransactionRunner(), events, waitTimeout, Clock.fixed(NOW.toInstant(ZoneOffset.UTC), ZoneOffset.UTC));
     }
     private void registerUser(String mail, String username) {
         User profile = new User(mail);
@@ -146,6 +146,13 @@ class ChatManagerTest {
     }
     private static List<String> usernames(List<ChatSummary> chats) {
         return chats.stream().map(ChatSummary::getUsername).toList();
+    }
+    private static List<String> unreadUsernames(List<ChatSummary> chats) {
+        return chats.stream().filter(ChatSummary::isUnread).map(ChatSummary::getUsername).toList();
+    }
+    private void saveRead(String reader, String other, long readAt) {
+        reads.saveLastRead(reader, other, at(readAt));
+        DatabaseCore.commit();
     }
     private void saveChatWithLuca() {
         saveAdvert("adv-luca", LUCA);
@@ -322,6 +329,107 @@ class ChatManagerTest {
         assertEquals(List.of(MARCO, LUCA), usernames(manager.getChats(ANNA_MAIL)));
     }
     @Test
+    void getChats_neverReadChat_isUnread() throws Exception {
+        saveChatWithLuca();
+
+        assertEquals(List.of(LUCA), unreadUsernames(manager.getChats(ANNA_MAIL)));
+    }
+    @Test
+    void getChats_activityBeforeLastRead_isRead() throws Exception {
+        saveChatWithLuca();
+        save(message("m-1", LUCA, ANNA, 10));
+        saveRead(ANNA, LUCA, 100);
+
+        assertTrue(unreadUsernames(manager.getChats(ANNA_MAIL)).isEmpty());
+    }
+    @Test
+    void getChats_messageFromOtherUserAfterLastRead_isUnread() throws Exception {
+        saveChatWithLuca();
+        saveRead(ANNA, LUCA, 100);
+        save(message("m-1", LUCA, ANNA, 200));
+
+        assertEquals(List.of(LUCA), unreadUsernames(manager.getChats(ANNA_MAIL)));
+    }
+    @Test
+    void getChats_messageAtLastReadInstant_isRead() throws Exception {
+        saveChatWithLuca();
+        save(message("m-1", LUCA, ANNA, 100));
+        saveRead(ANNA, LUCA, 100);
+
+        assertTrue(unreadUsernames(manager.getChats(ANNA_MAIL)).isEmpty());
+    }
+    @Test
+    void getChats_ownMessageAfterLastRead_isRead() throws Exception {
+        saveChatWithLuca();
+        saveRead(ANNA, LUCA, 100);
+        save(message("m-1", ANNA, LUCA, 200));
+
+        assertTrue(unreadUsernames(manager.getChats(ANNA_MAIL)).isEmpty());
+    }
+    @Test
+    void getChats_severalChats_flagsOnlyTheUnreadOnes() throws Exception {
+        saveAdvert("adv-luca", LUCA);
+        saveAdvert("adv-marco", MARCO);
+        save(request("r-1", "adv-luca", ANNA, LUCA, WAITING, at(1), at(1)),
+                request("r-2", "adv-marco", ANNA, MARCO, WAITING, at(2), at(2)));
+        saveRead(ANNA, LUCA, 100);
+
+        assertEquals(List.of(MARCO), unreadUsernames(manager.getChats(ANNA_MAIL)));
+    }
+    @Test
+    void markRead_validChat_savesCurrentInstantAsLastRead() throws Exception {
+        saveChatWithLuca();
+        saveRead(ANNA, LUCA, 5);
+
+        manager.markRead(ANNA_MAIL, LUCA);
+
+        assertEquals(NOW_DATE, reads.findLastRead(ANNA, LUCA));
+    }
+    @Test
+    void markRead_unreadChat_makesItRead() throws Exception {
+        saveChatWithLuca();
+        save(message("m-1", LUCA, ANNA, 10));
+        assertEquals(List.of(LUCA), unreadUsernames(manager.getChats(ANNA_MAIL)));
+
+        manager.markRead(ANNA_MAIL, LUCA);
+
+        assertTrue(unreadUsernames(manager.getChats(ANNA_MAIL)).isEmpty());
+    }
+    @Test
+    void markRead_validChat_notifiesReader() throws Exception {
+        saveChatWithLuca();
+
+        manager.markRead(ANNA_MAIL, LUCA);
+
+        verify(events).notifyUsers(ANNA);
+    }
+    @Test
+    void markRead_noRequestsBetweenUsers_throwsChatNotAvailableAndSavesNothing() {
+        saveAdvert("adv-marco", MARCO);
+        save(request("r-1", "adv-marco", ANNA, MARCO, WAITING, at(1), at(1)));
+
+        ChatException thrown = assertThrows(ChatException.class, () -> manager.markRead(ANNA_MAIL, LUCA));
+
+        assertEquals(ChatError.CHAT_NOT_AVAILABLE, thrown.getError());
+        assertNull(reads.findLastRead(ANNA, LUCA));
+        verifyNoInteractions(events);
+    }
+    @Test
+    void markRead_nullUsername_throwsChatNotAvailable() {
+        saveChatWithLuca();
+
+        ChatException thrown = assertThrows(ChatException.class, () -> manager.markRead(ANNA_MAIL, null));
+
+        assertEquals(ChatError.CHAT_NOT_AVAILABLE, thrown.getError());
+        verifyNoInteractions(events);
+    }
+    @Test
+    void markRead_unauthenticatedUser_throwsNotAuthenticated() {
+        AuthException thrown = assertThrows(AuthException.class, () -> manager.markRead(null, LUCA));
+
+        assertEquals(AuthError.NOT_AUTHENTICATED, thrown.getError());
+    }
+    @Test
     void sendMessage_validText_returnsTrimmedMessageFromSender() throws Exception {
         saveChatWithLuca();
         ChatMessage sent = manager.sendMessage(ANNA_MAIL, LUCA, "  Ciao Luca \n");
@@ -428,5 +536,47 @@ class ChatManagerTest {
         AuthException thrown = assertThrows(AuthException.class, () -> manager.waitForUpdates(null, LUCA, null));
 
         assertEquals(AuthError.NOT_AUTHENTICATED, thrown.getError());
+    }
+    @Test
+    void waitForUpdates_nullUsernameAndNullSince_returnsAtOnceWithoutMessages() throws Exception {
+        saveChatWithLuca();
+        save(message("m-1", LUCA, ANNA, 10));
+
+        ChatUpdate update = manager.waitForUpdates(ANNA_MAIL, null, null);
+
+        assertTrue(update.getMessages().isEmpty());
+        assertEquals(NOW_DATE, update.getSince());
+    }
+    @Test
+    void waitForUpdates_nullUsernameWithoutNews_returnsNullAtTimeout() throws Exception {
+        saveChatWithLuca();
+
+        assertNull(manager.waitForUpdates(ANNA_MAIL, null, at(1000)));
+    }
+    @Test
+    void waitForUpdates_readNotBeforeSince_returnsAtOnce() throws Exception {
+        saveChatWithLuca();
+        saveRead(ANNA, LUCA, 1000);
+
+        ChatUpdate update = manager.waitForUpdates(ANNA_MAIL, LUCA, at(1000));
+
+        assertNotNull(update);
+        assertTrue(update.getMessages().isEmpty());
+    }
+    @Test
+    void waitForUpdates_neverReadChat_flagsUnread() throws Exception {
+        saveChatWithLuca();
+
+        assertTrue(manager.waitForUpdates(ANNA_MAIL, LUCA, null).isUnread());
+    }
+    @Test
+    void waitForUpdates_otherChatUnread_flagsUnreadWithTheOpenChatRead() throws Exception {
+        saveAdvert("adv-luca", LUCA);
+        saveAdvert("adv-marco", MARCO);
+        save(request("r-1", "adv-luca", ANNA, LUCA, WAITING, at(1), at(1)),
+                request("r-2", "adv-marco", ANNA, MARCO, WAITING, at(2), at(2)));
+        saveRead(ANNA, LUCA, 100);
+
+        assertTrue(manager.waitForUpdates(ANNA_MAIL, LUCA, null).isUnread());
     }
 }

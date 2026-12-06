@@ -27,8 +27,14 @@ public interface ChatServiceAsync {
     void sendMessage(String username, String text, AsyncCallback<ChatMessage> callback);
 
     /**
-     * Attende i messaggi nuovi della chat con un altro utente.
+     * Attende gli aggiornamenti dell'utente.
      * @see ChatService#waitForUpdates(String, Date)
      */
-    void waitForUpdates(String sender, Date since, AsyncCallback<ChatUpdate> callback);
+    void waitForUpdates(String username, Date since, AsyncCallback<ChatUpdate> callback);
+
+    /**
+     * Segna come letta la chat con un altro utente.
+     * @see ChatService#markRead(String)
+     */
+    void markRead(String username, AsyncCallback<Void> callback);
 }
