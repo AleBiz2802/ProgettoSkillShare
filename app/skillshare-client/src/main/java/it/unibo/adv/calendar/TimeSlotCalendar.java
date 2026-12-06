@@ -38,6 +38,8 @@ public class TimeSlotCalendar extends Composite implements TakesValue<List<TimeS
     /** Durata minima dell'intervallo mostrato dalla vista. */
     private static final int MIN_RANGE_MINUTES = 3 * 60;    // 3 ore
 
+    private final FlowPanel[] dayHeadings =new FlowPanel[DAYS.length];
+
     static {
         StyleInjector.inject(CalendarResources.INSTANCE.css().getText());
     }
@@ -82,8 +84,11 @@ public class TimeSlotCalendar extends Composite implements TakesValue<List<TimeS
         FlowPanel grid = new FlowPanel();
         grid.setStyleName("tsc-grid");
         grid.add(cornerCell);
-        for (Weekday day : DAYS)    // Produce l'intera prima riga, con le intestazioni dei giorni
-            grid.add(createDayName(day));
+        for (Weekday day : DAYS) {
+            dayHeadings[day.ordinal()] = createDayName(day);
+            grid.add(dayHeadings[day.ordinal()]);
+        }   // Produce l'intera prima riga, con le intestazioni dei giorni
+            
 
         hourAxis.setStyleName("tsc-hours");
         grid.add(hourAxis);
@@ -111,6 +116,25 @@ public class TimeSlotCalendar extends Composite implements TakesValue<List<TimeS
         name.add(inlineLabel("tsc-dayname-long", day.getShortName()));
         name.add(inlineLabel("tsc-dayname-short", day.getInitial()));
         return name;
+    }
+
+    /** Aggiorna l'intestazione del giorno con la relativa data. */
+    protected void setDayHeading(Weekday day, String date) {
+
+        FlowPanel heading = dayHeadings[day.ordinal()];
+        heading.clear();
+
+        heading.add(inlineLabel(
+            "tsc-dayname-long",
+            day.getShortName()
+        ));
+
+        heading.add(inlineLabel(
+            "tsc-dayname-short",
+            day.getInitial()
+        ));
+
+        heading.add(label("tsc-day-date", date));
     }
 
     /** Ordina le fasce di un giorno per orario di inizio, con le più lunghe prima a parità di inizio. */
@@ -211,7 +235,7 @@ public class TimeSlotCalendar extends Composite implements TakesValue<List<TimeS
      * @param index posizione della fascia nella lista che si sta disegnando
      * @param slot  la fascia
      */
-    void decorateBlock(FlowPanel block, Label body, int index, TimeSlot slot){
+    protected void decorateBlock(FlowPanel block, Label body, int index, TimeSlot slot){
     }
 
     /** @return la colonna del giorno indicato */
