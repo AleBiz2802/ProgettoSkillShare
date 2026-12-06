@@ -6,9 +6,10 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.util.Arrays;
+import java.util.Date;
 import java.util.List;
 import java.util.Set;
-import java.time.Instant;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -36,7 +37,11 @@ class ExchangeRequestRepositoryTest {
         ExchangeRequest request = new ExchangeRequest();
         request.setId(id);
         request.setAdvertId(advertId);
-        request.changeStatus(status, null);
+        UpdateReason reason = Arrays.stream(UpdateReason.values())
+                .filter(candidate -> candidate.getStatus() == status)
+                .findFirst()
+                .orElseThrow();
+        request.record(new ExchangeRequestUpdate(new Date(1000), reason));
 
         return request;
     }
@@ -197,24 +202,28 @@ class ExchangeRequestRepositoryTest {
     }
 
     @Test
-    void findHistoryByRequestId_requestWithoutModifications_returnsEmptyList() {
-        repository.saveRequest(request("request-1", "advert-1", ExchangeRequestStatus.WAITING));
+    void findRequestById_requestWithUpdates_returnsThemInOrderOfRecording() {
+        ExchangeRequest request = request("request-1", "advert-1", ExchangeRequestStatus.WAITING);
+        request.record(new ExchangeRequestUpdate(new Date(2000), UpdateReason.MODIFIED));
+        request.record(new ExchangeRequestUpdate(new Date(3000), UpdateReason.ACCEPTED));
+        repository.saveRequest(request);
 
-        assertTrue(repository.findHistoryByRequestId("request-1").isEmpty());
-        assertTrue(repository.findHistoryByRequestId("unknown").isEmpty());
-        assertTrue(repository.findHistoryByRequestId(null).isEmpty());
+        ExchangeRequest stored = repository.findRequestById("request-1");
+
+        assertEquals(List.of(UpdateReason.SENT, UpdateReason.MODIFIED, UpdateReason.ACCEPTED), stored.getUpdates()
+                .stream()
+                .map(ExchangeRequestUpdate::getReason)
+                .toList());
+        assertEquals(new Date(1000), stored.getSentAt());
+        assertEquals(new Date(3000), stored.getUpdatedAt());
+        assertEquals(ExchangeRequestStatus.ACCEPTED, stored.getStatus());
     }
 
     @Test
-    void updateRequest_failedTransaction_rollsBackRequestAndHistory() {
+    void updateRequest_failedTransaction_rollsBackRequestAndUpdates() {
         ExchangeRequest original = request("request-1", "advert-1", ExchangeRequestStatus.WAITING);
 
         original.setLessonDate("2026-12-07");
-
-        ExchangeRequestModification previousModification = new ExchangeRequestModification(Instant.parse("2026-12-01T10:00:00Z")
-                .toEpochMilli(), new ExchangeRequestSnapshot(original), new ExchangeRequestSnapshot(original));
-
-        original.setHistory(List.of(previousModification));
 
         repository.saveRequest(original);
         DatabaseCore.commit();
@@ -222,11 +231,7 @@ class ExchangeRequestRepositoryTest {
         ExchangeRequest modified = request("request-1", "advert-1", ExchangeRequestStatus.WAITING);
 
         modified.setLessonDate("2026-12-14");
-
-        ExchangeRequestModification newModification = new ExchangeRequestModification(Instant.parse("2026-12-02T10:00:00Z")
-                .toEpochMilli(), new ExchangeRequestSnapshot(original), new ExchangeRequestSnapshot(modified));
-
-        modified.setHistory(List.of(previousModification, newModification));
+        modified.record(new ExchangeRequestUpdate(new Date(2000), UpdateReason.MODIFIED));
 
         DatabaseTransactionRunner transactions = new DatabaseTransactionRunner();
 
@@ -238,11 +243,6 @@ class ExchangeRequestRepositoryTest {
         ExchangeRequest stored = repository.findRequestById("request-1");
 
         assertEquals("2026-12-07", stored.getLessonDate());
-
-        List<ExchangeRequestModification> history = repository.findHistoryByRequestId("request-1");
-
-        assertEquals(1, history.size());
-
-        assertEquals(Instant.parse("2026-12-01T10:00:00Z").toEpochMilli(), history.get(0).getModificationDate());
+        assertEquals(1, stored.getUpdates().size());
     }
 }

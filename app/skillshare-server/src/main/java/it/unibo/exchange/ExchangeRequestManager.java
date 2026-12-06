@@ -168,9 +168,7 @@ public class ExchangeRequestManager {
             created.setOfferedSkills(offered);
             created.setInitialMessage(form.getInitialMessage());
 
-            long sentAt = clock.millis();
-            created.setSentAt(new Date(sentAt));
-            created.changeStatus(ExchangeRequestStatus.WAITING, new Date(sentAt));
+            created.record(new ExchangeRequestUpdate(new Date(clock.millis()), UpdateReason.SENT));
             requests.saveRequest(created);
             messages.saveMessage(new ChatMessage(UUID.randomUUID()
                     .toString(), created.getStudentUsername(), created.getTeacherUsername(), created.getInitialMessage(), created.getSentAt()));
@@ -184,21 +182,17 @@ public class ExchangeRequestManager {
      * Recupera una richiesta appartenente allo studente e verifica che si trovi in uno stato modificabile.
      */
     private ExchangeRequest requireEditableRequest(String requestId, User student) throws ExchangeRequestException {
-
         if (requestId == null || requestId.isBlank()) {
             throw new ExchangeRequestException(ExchangeRequestError.REQUEST_NOT_AVAILABLE);
         }
-
         ExchangeRequest request = requests.findRequestById(requestId);
 
         if (request == null || !Objects.equals(student.getUsername(), request.getStudentUsername())) {
             throw new ExchangeRequestException(ExchangeRequestError.REQUEST_NOT_AVAILABLE);
         }
-
         if (request.getStatus() == null || !request.getStatus().isEditable()) {
             throw new ExchangeRequestException(ExchangeRequestError.REQUEST_NOT_EDITABLE);
         }
-
         return request;
     }
 
@@ -233,10 +227,10 @@ public class ExchangeRequestManager {
      *                                  {@link ExchangeRequestValidator#validate(ExchangeRequest)} o con il primo errore
      *                                  riscontrato, nell'ordine di {@link #createRequest(ExchangeRequest, String)} per
      *                                  la lezione
-     * @implNote Aggiorna la richiesta letta, senza crearne una nuova: i campi non modificabili, compresi {@code sentAt}
-     * e lo storico, restano quelli salvati. <br> Riporta lo stato a WAITING con {@link ExchangeRequest#changeStatus},
-     * che aggiorna {@code updatedAt} solo se lo stato cambia, e aggiunge la modifica allo storico. Lettura, validazione
-     * e salvataggio avvengono nella stessa <b>transazione</b>.
+     * @implNote Aggiorna la richiesta letta, senza crearne una nuova: i campi non modificabili, compresi gli
+     * aggiornamenti già registrati, restano quelli salvati. <br> Registra l'aggiornamento
+     * {@link UpdateReason#MODIFIED}, anche se la richiesta era già in attesa. Lettura, validazione e salvataggio
+     * avvengono nella stessa <b>transazione</b>.
      */
     public ExchangeRequest updateRequest(String requestId, ExchangeRequest request, String email) throws AuthException, ExchangeRequestException {
         return transactions.<ExchangeRequest,AuthException,ExchangeRequestException>call(() -> {
@@ -245,7 +239,6 @@ public class ExchangeRequestManager {
             if (request == null) {
                 throw new ExchangeRequestException(ExchangeRequestError.INVALID_REQUEST);
             }
-            ExchangeRequestSnapshot previous = new ExchangeRequestSnapshot(stored);
             stored.setTimeSlot(request.getTimeSlot());
             stored.setLessonDate(request.getLessonDate());
             stored.setInterestedSkills(request.getInterestedSkills());
@@ -258,13 +251,7 @@ public class ExchangeRequestManager {
             stored.setTimeSlot(lesson.getSlot());
             stored.setLessonDate(lesson.getDate());
             stored.setInterestedSkills(interests);
-
-            long modifiedAt = clock.millis();
-            stored.changeStatus(ExchangeRequestStatus.WAITING, new Date(modifiedAt));
-
-            List<ExchangeRequestModification> history = new ArrayList<>(stored.getHistory());
-            history.add(new ExchangeRequestModification(modifiedAt, previous, new ExchangeRequestSnapshot(stored)));
-            stored.setHistory(history);
+            stored.record(new ExchangeRequestUpdate(new Date(clock.millis()), UpdateReason.MODIFIED));
 
             requests.updateRequest(stored);
             return stored;
@@ -282,6 +269,7 @@ public class ExchangeRequestManager {
         AcceptanceResult result = transactions.<AcceptanceResult,AuthException,ExchangeRequestException>call(() -> {
             User teacher = users.requireProfile(email);
             ExchangeRequest request = requests.findRequestById(requestId);
+
             if (request == null || !Objects.equals(teacher.getUsername(), request.getTeacherUsername())) {
                 throw new ExchangeRequestException(ExchangeRequestError.REQUEST_NOT_AVAILABLE);
             }
@@ -297,16 +285,17 @@ public class ExchangeRequestManager {
                 throw new ExchangeRequestException(ExchangeRequestError.INVALID_LESSON_DATE);
             }
             requireNotStarted(lesson);
-
             ExchangeRequestError conflict = null;
+            UpdateReason reason = UpdateReason.ACCEPTED;
+
             if (!acceptedOverlapping(request.getTeacherUsername(), lesson).isEmpty()) {
                 conflict = ExchangeRequestError.TEACHER_BUSY;
+                reason = UpdateReason.TEACHER_BUSY;
             } else if (!acceptedOverlapping(request.getStudentUsername(), lesson).isEmpty()) {
                 conflict = ExchangeRequestError.STUDENT_BUSY;
+                reason = UpdateReason.STUDENT_BUSY;
             }
-
-            ExchangeRequestStatus status = conflict == null ? ExchangeRequestStatus.ACCEPTED : ExchangeRequestStatus.INVALIDATED;
-            request.changeStatus(status, new Date(clock.millis()));
+            request.record(new ExchangeRequestUpdate(new Date(clock.millis()), reason));
             requests.updateRequest(request);
             return new AcceptanceResult(request, conflict);
         });
@@ -321,43 +310,36 @@ public class ExchangeRequestManager {
      * Rifiuta una richiesta aperta destinata all'insegnante autenticato.
      */
     public ExchangeRequest reject(String requestId, String email) throws AuthException, ExchangeRequestException {
-
-        return closePendingRequest(requestId, email, ExchangeRequest::getTeacherUsername, ExchangeRequestStatus.REJECTED);
+        return closePendingRequest(requestId, email, ExchangeRequest::getTeacherUsername, UpdateReason.REJECTED);
     }
 
     /**
      * Ritira una richiesta aperta dello studente autenticato.
      */
     public ExchangeRequest retreat(String requestId, String email) throws AuthException, ExchangeRequestException {
-
-        return closePendingRequest(requestId, email, ExchangeRequest::getStudentUsername, ExchangeRequestStatus.RETREATED);
+        return closePendingRequest(requestId, email, ExchangeRequest::getStudentUsername, UpdateReason.RETREATED);
     }
 
     /**
      * Chiude una richiesta in attesa o invalidata, verificando l'autorizzazione dell'utente nella stessa transazione.
      */
-    private ExchangeRequest closePendingRequest(String requestId, String email, Function<ExchangeRequest,String> ownerUsername, ExchangeRequestStatus targetStatus) throws AuthException, ExchangeRequestException {
+    private ExchangeRequest closePendingRequest(String requestId, String email, Function<ExchangeRequest,String> ownerUsername, UpdateReason reason) throws AuthException, ExchangeRequestException {
 
         return transactions.<ExchangeRequest,AuthException,ExchangeRequestException>call(() -> {
-
             User user = users.requireProfile(email);
 
             if (requestId == null || requestId.isBlank()) {
                 throw new ExchangeRequestException(ExchangeRequestError.REQUEST_NOT_AVAILABLE);
             }
-
             ExchangeRequest request = requests.findRequestById(requestId);
 
-            if (request == null || !Objects.equals(user.getUsername(), ownerUsername.apply(request)) || request.getStatus() == null || !request.getStatus()
-                    .isEditable()) {
-
+            if (request == null || !Objects.equals(user.getUsername(),
+                    ownerUsername.apply(request)) || request.getStatus() == null || !request.getStatus().isEditable()
+            ) {
                 throw new ExchangeRequestException(ExchangeRequestError.REQUEST_NOT_AVAILABLE);
             }
-
-            request.changeStatus(targetStatus, new Date(clock.millis()));
-
+            request.record(new ExchangeRequestUpdate(new Date(clock.millis()), reason));
             requests.updateRequest(request);
-
             return request;
         });
     }

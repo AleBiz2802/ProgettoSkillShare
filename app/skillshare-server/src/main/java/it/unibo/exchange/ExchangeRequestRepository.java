@@ -37,17 +37,6 @@ public class ExchangeRequestRepository {
         return requests().get(id);
     }
 
-    /**
-     * Restituisce lo storico delle modifiche associate a una richiesta.
-     * @param requestId identificativo della richiesta
-     * @return lo storico delle modifiche, vuoto se la richiesta non esiste o non è mai stata modificata
-     */
-    public List<ExchangeRequestModification> findHistoryByRequestId(String requestId) {
-        ExchangeRequest request = findRequestById(requestId);
-
-        return request == null ? new ArrayList<>() : request.getHistory();
-    }
-
     /** Aggiorna una richiesta esistente, incluso il suo stato. */
     public void updateRequest(ExchangeRequest request) {
         validateRequestId(request);
