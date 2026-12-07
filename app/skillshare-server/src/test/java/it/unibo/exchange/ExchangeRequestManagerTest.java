@@ -27,7 +27,9 @@ import org.junit.jupiter.params.provider.MethodSource;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -68,6 +70,8 @@ class ExchangeRequestManagerTest {
     private static final String TUESDAY = "2026-12-08";
     private static final LocalDateTime NOW = LocalDateTime.of(2026, 12, 1, 10, 0);   // martedì
     private static final TimeSlot SLOT = new TimeSlot(Weekday.MONDAY, 15 * 60, 18 * 60);
+    private static final TimeSlot OVERLAPPING_SLOT = new TimeSlot(Weekday.MONDAY, 17 * 60, 19 * 60);
+    private static final Date LESSON_START = Date.from(LocalDateTime.of(2026, 12, 7, 15, 0).toInstant(ZoneOffset.UTC));
     /** Campi di ExchangeRequest che updateRequest modifica: tutti gli altri devono restare quelli salvati */
     private static final Set<String> CHANGED_BY_UPDATE = Set.of("timeSlot", "lessonDate", "interestedSkills", "updates");
     private static final Date NOW_DATE = Date.from(NOW.toInstant(ZoneOffset.UTC));
@@ -104,8 +108,9 @@ class ExchangeRequestManagerTest {
         return Stream.of(WAITING, INVALIDATED, ACCEPTED);
     }
     private ExchangeRequestManager managerAt(LocalDateTime now) {
-        Clock clock = Clock.fixed(now.toInstant(ZoneOffset.UTC), ZoneOffset.UTC);
-
+        return managerWith(Clock.fixed(now.toInstant(ZoneOffset.UTC), ZoneOffset.UTC));
+    }
+    private ExchangeRequestManager managerWith(Clock clock) {
         return new ExchangeRequestManager(requests, adverts, adverts, users, messages, new DatabaseTransactionRunner(), events, clock);
     }
     private void registerUser(String mail, String username, String... tagNames) {
@@ -1009,8 +1014,132 @@ class ExchangeRequestManagerTest {
 
         assertAcceptError(request.getId(), TEACHER_MAIL, ExchangeRequestError.LESSON_ALREADY_STARTED);
         ExchangeRequest stored = requests.findRequestById(request.getId());
-        assertEquals(WAITING, stored.getStatus());
-        assertEquals(List.of(UpdateReason.SENT), reasons(stored));
+        assertEquals(INVALIDATED, stored.getStatus());
+        assertEquals(UpdateReason.LESSON_STARTED, lastUpdate(stored).getReason());
+    }
+    @Test
+    void accept_afterLessonStart_recordsLessonStartedAtLessonStartAndKeepsItAfterCommit() {
+        ExchangeRequest request = existing(STUDENT, TEACHER, ADVERT_ID, WAITING, SLOT, LESSON_DATE);
+        commit(request);
+        manager = managerAt(LocalDateTime.of(2026, 12, 7, 16, 30));
+
+        assertAcceptError(request.getId(), TEACHER_MAIL, ExchangeRequestError.LESSON_ALREADY_STARTED);
+
+        DatabaseCore.getDB().rollback();
+        ExchangeRequest stored = requests.findRequestById(request.getId());
+        assertEquals(INVALIDATED, stored.getStatus());
+        assertEquals(List.of(UpdateReason.SENT, UpdateReason.LESSON_STARTED), reasons(stored));
+        ExchangeRequestUpdate update = lastUpdate(stored);
+        assertEquals(LESSON_START, update.getAt());
+        assertEquals(UpdateAuthor.SYSTEM, update.getAuthor());
+        assertEquals(INVALIDATED, update.getStatus());
+    }
+    @ParameterizedTest
+    @CsvSource( {"altro,docente,TEACHER_BUSY", "docente,altro,STUDENT_BUSY", "studente,altro,STUDENT_BUSY", "altro,studente,TEACHER_BUSY"})
+    void accept_overlappingWaitingRequest_invalidatesItByRoleAtAcceptanceInstant(String otherStudent, String otherTeacher, UpdateReason expectedReason) throws Exception {
+        ExchangeRequest request = existing(STUDENT, TEACHER, ADVERT_ID, WAITING, SLOT, LESSON_DATE);
+        ExchangeRequest overlapping = existing(otherStudent, otherTeacher, OTHER_ADVERT_ID, WAITING, OVERLAPPING_SLOT, LESSON_DATE);
+        commit(request);
+        commit(overlapping);
+        LocalDateTime acceptanceTime = NOW.plusHours(1);
+        manager = managerAt(acceptanceTime);
+
+        manager.accept(request.getId(), TEACHER_MAIL);
+
+        DatabaseCore.getDB().rollback();
+        ExchangeRequest stored = requests.findRequestById(overlapping.getId());
+        assertEquals(INVALIDATED, stored.getStatus());
+        assertEquals(List.of(UpdateReason.SENT, expectedReason), reasons(stored));
+        ExchangeRequestUpdate update = lastUpdate(stored);
+        assertEquals(Date.from(acceptanceTime.toInstant(ZoneOffset.UTC)), update.getAt());
+        assertEquals(UpdateAuthor.SYSTEM, update.getAuthor());
+        assertEquals(INVALIDATED, update.getStatus());
+    }
+    @Test
+    void accept_overlappingWaitingRequestBetweenSameUsers_invalidatesItOnce() throws Exception {
+        ExchangeRequest request = existing(STUDENT, TEACHER, ADVERT_ID, WAITING, SLOT, LESSON_DATE);
+        ExchangeRequest overlapping = existing(STUDENT, TEACHER, OTHER_ADVERT_ID, WAITING, OVERLAPPING_SLOT, LESSON_DATE);
+        commit(request);
+        commit(overlapping);
+
+        manager.accept(request.getId(), TEACHER_MAIL);
+
+        assertEquals(List.of(UpdateReason.SENT, UpdateReason.TEACHER_BUSY), reasons(requests.findRequestById(overlapping.getId())));
+    }
+    @Test
+    void accept_requestInvalidatedByConflict_doesNotInvalidateOtherRequests() {
+        ExchangeRequest request = existing(STUDENT, TEACHER, ADVERT_ID, WAITING, SLOT, LESSON_DATE);
+        ExchangeRequest overlapping = existing(OTHER, TEACHER, OTHER_ADVERT_ID, WAITING, OVERLAPPING_SLOT, LESSON_DATE);
+        commit(request);
+        commit(overlapping);
+        commit(existing("terzo", TEACHER, "advert-3", ACCEPTED, SLOT, LESSON_DATE));
+
+        assertAcceptError(request.getId(), TEACHER_MAIL, ExchangeRequestError.TEACHER_BUSY);
+
+        assertEquals(WAITING, requests.findRequestById(overlapping.getId()).getStatus());
+    }
+    @Test
+    void invalidateStartedLessons_severalRequests_invalidatesOnlyThoseWithStartedLesson() {
+        ExchangeRequest started = existing(STUDENT, TEACHER, ADVERT_ID, WAITING, SLOT, LESSON_DATE);
+        ExchangeRequest otherStarted = existing(OTHER, TEACHER, OTHER_ADVERT_ID, WAITING, SLOT, CONCLUDED_DATE);
+        ExchangeRequest notStarted = existing(STUDENT, TEACHER, OTHER_ADVERT_ID, WAITING, SLOT, LATER_DATE);
+        commit(started);
+        commit(otherStarted);
+        commit(notStarted);
+        manager = managerAt(LocalDateTime.of(2026, 12, 7, 16, 0));
+
+        manager.invalidateStartedLessons();
+
+        assertEquals(INVALIDATED, requests.findRequestById(started.getId()).getStatus());
+        assertEquals(INVALIDATED, requests.findRequestById(otherStarted.getId()).getStatus());
+        assertEquals(WAITING, requests.findRequestById(notStarted.getId()).getStatus());
+        assertEquals(1, requests.findRequestById(notStarted.getId()).getUpdates().size());
+    }
+    @Test
+    void invalidateStartedLessons_startedLessonOfNotWaitingRequest_leavesRequestUnchanged() {
+        ExchangeRequest request = existing(STUDENT, TEACHER, ADVERT_ID, ACCEPTED, SLOT, LESSON_DATE);
+        commit(request);
+        manager = managerAt(LocalDateTime.of(2026, 12, 7, 16, 0));
+
+        manager.invalidateStartedLessons();
+        ExchangeRequest stored = requests.findRequestById(request.getId());
+
+        assertEquals(ACCEPTED, stored.getStatus());
+        assertEquals(1, stored.getUpdates().size());
+    }
+    @Test
+    void invalidateStartedLessons_requestWithoutValidLesson_skipsIt() {
+        ExchangeRequest request = existing(STUDENT, TEACHER, ADVERT_ID, WAITING, SLOT, null);
+        commit(request);
+        manager = managerAt(LocalDateTime.of(2026, 12, 7, 16, 0));
+
+        assertDoesNotThrow(manager::invalidateStartedLessons);
+
+        assertEquals(WAITING, requests.findRequestById(request.getId()).getStatus());
+    }
+    @Test
+    void invalidateStartedLessons_calledTwice_recordsLessonStartedOnce() {
+        ExchangeRequest request = existing(STUDENT, TEACHER, ADVERT_ID, WAITING, SLOT, LESSON_DATE);
+        commit(request);
+        manager = managerAt(LocalDateTime.of(2026, 12, 7, 16, 0));
+
+        manager.invalidateStartedLessons();
+        manager.invalidateStartedLessons();
+
+        assertEquals(List.of(UpdateReason.SENT, UpdateReason.LESSON_STARTED), reasons(requests.findRequestById(request.getId())));
+    }
+    @Test
+    void invalidateStartedLessons_clockInAnotherZone_recordsLessonStartInThatZone() {
+        ExchangeRequest request = existing(STUDENT, TEACHER, ADVERT_ID, WAITING, SLOT, LESSON_DATE);
+        commit(request);
+        // 16:30 a Roma: la lezione delle 15:00 è iniziata alle 14:00 UTC
+        manager = managerWith(Clock.fixed(Instant.parse("2026-12-07T15:30:00Z"), ZoneId.of("Europe/Rome")));
+
+        manager.invalidateStartedLessons();
+
+        ExchangeRequest stored = requests.findRequestById(request.getId());
+        assertEquals(INVALIDATED, stored.getStatus());
+        assertEquals(Date.from(Instant.parse("2026-12-07T14:00:00Z")), lastUpdate(stored).getAt());
     }
     @ParameterizedTest
     @CsvSource( {"altro,docente,TEACHER_BUSY,TEACHER_BUSY", "docente,altro,TEACHER_BUSY,TEACHER_BUSY", "altro,studente,STUDENT_BUSY,STUDENT_BUSY", "studente,altro,STUDENT_BUSY,STUDENT_BUSY"})
@@ -1068,7 +1197,10 @@ class ExchangeRequestManagerTest {
             Future<List<ExchangeRequestError>> secondResult = executor.submit(() -> acceptAfter(start, otherManager, second));
             start.countDown();
 
-            assertEquals(Set.of(List.of(), List.of(ExchangeRequestError.TEACHER_BUSY)), Set.of(firstResult.get(5, TimeUnit.SECONDS), secondResult.get(5, TimeUnit.SECONDS)));
+            assertEquals(
+                    Set.of(List.of(), List.of(ExchangeRequestError.REQUEST_INVALIDATED)),
+                    Set.of(firstResult.get(5, TimeUnit.SECONDS), secondResult.get(5, TimeUnit.SECONDS))
+            );
             assertEquals(Set.of(ACCEPTED, INVALIDATED), Set.of(requests.findRequestById(first.getId())
                     .getStatus(), requests.findRequestById(second.getId()).getStatus()));
         } finally {
