@@ -3,22 +3,33 @@ package it.unibo.profile;
 import it.unibo.adv.AdvRepository;
 import it.unibo.adv.Advert;
 import it.unibo.database.TransactionRunner;
+import it.unibo.exchange.ExchangeRequest;
+import it.unibo.exchange.ExchangeRequestManager;
+import it.unibo.exchange.ExchangeRequestRepository;
+import it.unibo.exchange.ExchangeRequestStatus;
 import it.unibo.skill.*;
 
+import java.time.Clock;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
+import java.util.Objects;
 
 public class PersonalizationManager {
     private final UserRepository userRepository;
     private final TagRepository tagRepository;
     private final AdvRepository advRepository;
+    private final ExchangeRequestRepository exchangeRequests;
     private final TransactionRunner transactions;
+    private final Clock clock;                  // Orologio per l'istante degli aggiornamenti delle richieste
 
-    public PersonalizationManager(UserRepository userRepository, TagRepository tagRepository, AdvRepository advRepository, TransactionRunner transactions) {
+    public PersonalizationManager(UserRepository userRepository, TagRepository tagRepository, AdvRepository advRepository, ExchangeRequestRepository exchangeRequests, TransactionRunner transactions, Clock clock) {
         this.userRepository = userRepository;
         this.tagRepository = tagRepository;
         this.advRepository = advRepository;
+        this.exchangeRequests = exchangeRequests;
         this.transactions = transactions;
+        this.clock = clock;
     }
 
     /**
@@ -54,8 +65,8 @@ public class PersonalizationManager {
      * @throws ProfileException se i dati del profilo non sono validi
      * @throws TagException     se uno dei tag non è valido oppure si rimuove un tag usato in un annuncio dell'utente
      * @implNote I controlli sul formato precedono la transazione. <br> Nella transazione vengono letti profilo e
-     * annunci per verificare i tag rimossi, si creano i tag nuovi nel catalogo e si aggiorna il profilo. <br> Se
-     * l'aggiornamento fallisce non resta alcun tag nuovo
+     * annunci per verificare i tag rimossi, si creano i tag nuovi nel catalogo e si aggiorna il profilo. <br> Per le
+     * <i>studente</i> si ricalcolano le competenze offerte con i nuovi tag
      */
     public User updateProfile(String email, String bio, List<Tag> tags) throws AuthException, ProfileException, TagException {
         userRepository.requireProfile(email);
@@ -99,8 +110,34 @@ public class PersonalizationManager {
             if (updated == null) {
                 throw new AuthException(AuthError.NOT_AUTHENTICATED);
             }
+            refreshStudentRequests(profile.getUsername(), savedTags);
             return updated;
         });
+    }
+
+    /**
+     * Applica i nuovi tag del profilo alle richieste modificabili dello studente con
+     * {@link ExchangeRequestManager#refreshOfferedSkills}.
+     * @param student username dello studente
+     * @param skills  i tag salvati nel profilo dello studente
+     * @implNote Le richieste con annuncio inesistente non vengono modificate.
+     */
+    private void refreshStudentRequests(String student, List<Tag> skills) {
+        Date at = new Date(clock.millis());
+
+        for (ExchangeRequest request : exchangeRequests.findRequestsByUser(student)) {
+            ExchangeRequestStatus status = request.getStatus();
+
+            if (!Objects.equals(student, request.getStudentUsername()) || status == null || !status.isEditable()) {
+                continue;
+            }
+            Advert advert = advRepository.searchAnyAdvertById(request.getAdvertId());
+            if (advert == null) {
+                continue;
+            }
+            ExchangeRequestManager.refreshOfferedSkills(request, skills, advert.getRequestedSkills(), at);
+            exchangeRequests.updateRequest(request);
+        }
     }
 
     /**
