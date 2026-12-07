@@ -46,6 +46,7 @@ public final class AdvertSearchPanel extends Composite {
         // Costruisce il pannello grafico
         FlowPanel panel = new FlowPanel();
         panel.setStyleName("advert-search-panel");
+        panel.addStyleName("filter-panel");
 
         header.setStyleName("advert-search-header");
 

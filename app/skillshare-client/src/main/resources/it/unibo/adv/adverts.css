@@ -1,4 +1,3 @@
-
 /* =========================================
    PAGINA ANNUNCI
    ========================================= */
@@ -25,7 +24,6 @@
 	font-size: 28px;
 	font-weight: 700;
 }
-
 
 /* =========================================
    LAYOUT: FILTRI A SINISTRA
@@ -57,7 +55,6 @@ Se non ci stanno nell'altezza della finestra, scorrono per conto loro.
 	min-width: 0;
 }
 
-
 /* =========================================
    PANNELLO RICERCA
    ========================================= */
@@ -72,9 +69,6 @@ Se non ci stanno nell'altezza della finestra, scorrono per conto loro.
 	padding: 20px;
 	box-sizing: border-box;
 
-	background: #ffffff;
-	border: 1px solid #e5e7eb;
-	border-radius: 12px;
 }
 
 .advert-search-heading {
@@ -97,7 +91,6 @@ Se non ci stanno nell'altezza della finestra, scorrono per conto loro.
 	font-weight: 600;
 }
 
-
 /* =========================================
    TITOLO E GIORNO
    CAMPO + PULSANTE X
@@ -111,7 +104,6 @@ Se non ci stanno nell'altezza della finestra, scorrono per conto loro.
 	width: 100%;
 	min-width: 0;
 }
-
 
 /* =========================================
    FASCIA ORARIA
@@ -137,47 +129,24 @@ Se non ci stanno nell'altezza della finestra, scorrono per conto loro.
 	font-size: 13px;
 }
 
-
 /* =========================================
    CAMPI INPUT E SELECT
    ========================================= */
 
-.advert-search-panel input,
+.advert-search-panel input[type="text"],
+.advert-search-panel input[type="time"],
 .advert-search-panel select {
 	display: block;
 	width: 100%;
 	min-width: 0;
 	height: 38px;
 	box-sizing: border-box;
-
 	padding: 7px 10px;
-
-	color: #1f2937;
-	background: #ffffff;
-	border: 1px solid #d1d5db;
-	border-radius: 7px;
-
-	font-family: inherit;
-	font-size: 13px;
 }
 
 .advert-search-panel input::placeholder {
-	color: #9ca3af;
+	color: var(--color-text-muted);
 }
-
-.advert-search-panel input:hover,
-.advert-search-panel select:hover {
-	border-color: #9ca3af;
-}
-
-.advert-search-panel input:focus,
-.advert-search-panel select:focus {
-	outline: none;
-	border-color: #438d67;
-	box-shadow: 0 0 0 2px rgba(67, 141, 103, 0.12);
-}
-
-
 /* =========================================
    PULSANTI X E AZZERA
    ========================================= */
@@ -226,7 +195,6 @@ Se non ci stanno nell'altezza della finestra, scorrono per conto loro.
 	outline-offset: 2px;
 }
 
-
 /* =========================================
    MESSAGGI DI ERRORE
    ========================================= */
@@ -237,7 +205,6 @@ Se non ci stanno nell'altezza della finestra, scorrono per conto loro.
 	line-height: 1.4;
 	margin-top: 3px;
 }
-
 
 /* =========================================
    ELENCO ANNUNCI
@@ -260,7 +227,6 @@ Se non ci stanno nell'altezza della finestra, scorrono per conto loro.
 	min-width: 0;
 	margin-top: 0;
 }
-
 
 /* =========================================
    RESPONSIVE
@@ -357,9 +323,9 @@ Se non ci stanno nell'altezza della finestra, scorrono per conto loro.
 .advert-search-compatibility-box {
 	margin-top: 12px;
 	padding: 12px;
-	border: 1px solid #dce5f0;
+	border: 1px solid var(--color-light-green);
 	border-radius: 12px;
-	background: #f7faff;
+	background: var(--color-surface);
 }
 
 /* Checkbox visualizzata come interruttore */
@@ -400,7 +366,7 @@ Se non ci stanno nell'altezza della finestra, scorrono per conto loro.
 }
 
 .advert-search-compatible input:checked {
-	background: #2563eb;
+	background: var(--color-primary-green);
 }
 
 .advert-search-compatible input:checked::before {
@@ -408,7 +374,7 @@ Se non ci stanno nell'altezza della finestra, scorrono per conto loro.
 }
 
 .advert-search-compatible input:focus-visible {
-	outline: 2px solid #2563eb;
+	outline: 2px solid var(--color-primary-green);
 	outline-offset: 3px;
 }
 
@@ -442,7 +408,9 @@ Se non ci stanno nell'altezza della finestra, scorrono per conto loro.
 	align-items: center;
 	justify-content: space-between;
 	gap: 8px;
-	margin-bottom: 14px;
+	margin-bottom: 0;
+	padding-bottom: 12px;
+	border-bottom: 1px solid var(--color-primary-green);
 }
 
 .advert-search-header .advert-search-heading {
@@ -467,17 +435,6 @@ Se non ci stanno nell'altezza della finestra, scorrono per conto loro.
 	font-weight: 600;
 	line-height: 1.2;
 	border-radius: 7px;
-}
-
-.advert-search-actions .btn:first-child {
-	background: #2563eb;
-	border: 1px solid #2563eb;
-	color: white;
-}
-
-.advert-search-actions .btn:first-child:disabled {
-	opacity: 0.5;
-	cursor: not-allowed;
 }
 
 /* Pulsante per azzerare tutti i filtri */
@@ -514,4 +471,56 @@ Se non ci stanno nell'altezza della finestra, scorrono per conto loro.
 	flex-shrink: 0;
 	margin: 0;
 	padding: 0;
+}
+
+/* =========================================
+   ORDINAMENTO DEGLI ANNUNCI
+   ========================================= */
+
+.adverts-sort-panel {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 12px;
+	margin-bottom: 16px;
+	color: var(--color-dark-green);
+	font-size: 13px;
+	font-weight: 600;
+}
+
+.adverts-sort-buttons {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	padding: 3px;
+	background: var(--color-grid-light);
+	border-radius: 30px;
+}
+
+.adverts-sort-button {
+	padding: 7px 14px;
+	border: none;
+	border-radius: 30px;
+	background: transparent;
+	color: var(--color-secondary-green);
+	font-family: inherit;
+	font-size: 13px;
+	font-weight: 500;
+	cursor: pointer;
+	transition: background 0.15s, color 0.15s;
+}
+
+.adverts-sort-button:hover {
+	background: var(--color-light-green);
+	color: var(--color-dark-green);
+}
+
+.adverts-sort-button.adverts-sort-selected {
+	background: var(--color-primary-green);
+	color: var(--color-on-primary);
+}
+
+.adverts-sort-button:focus-visible {
+	outline: 2px solid var(--color-primary-green);
+	outline-offset: 2px;
 }

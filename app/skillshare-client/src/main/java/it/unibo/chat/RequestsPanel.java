@@ -3,6 +3,7 @@ package it.unibo.chat;
 import com.google.gwt.user.client.ui.Composite;
 import com.google.gwt.user.client.ui.FlowPanel;
 import com.google.gwt.user.client.ui.Label;
+import com.google.gwt.user.client.ui.Button;
 
 import java.util.function.Consumer;
 
@@ -63,8 +64,14 @@ class RequestsPanel extends Composite {
             open.add(card);
             panel.add(open);
         }
-        FlowPanel history = createSection(HISTORY_TITLE_TEXT);
+        FlowPanel history = new FlowPanel();
+        history.setStyleName("chat-panel");
         history.addStyleName("chat-history");
+
+        Button historyToggle = new Button();
+        historyToggle.setStyleName("chat-history-toggle");
+
+        history.add(historyToggle);
 
         FlowPanel list = new FlowPanel();
         list.setStyleName("chat-history-list");
@@ -80,9 +87,27 @@ class RequestsPanel extends Composite {
 
         if (list.getWidgetCount() > 0) {
             history.add(list);
+
+            boolean initiallyExpanded = selectedCard != null && selectedCard.getParent() == list;
+
+            setHistoryExpanded(history, list, historyToggle, initiallyExpanded);
+
+            historyToggle.addClickHandler(event -> setHistoryExpanded(history, list, historyToggle, !list.isVisible()));
+
             panel.add(history);
         }
         initWidget(panel);
+    }
+
+    private void setHistoryExpanded(FlowPanel history, FlowPanel list, Button toggle, boolean expanded) {
+
+        list.setVisible(expanded);
+
+        history.setStyleName("chat-history-expanded", expanded);
+
+        toggle.setText(HISTORY_TITLE_TEXT + " (" + list.getWidgetCount() + ")");
+
+        toggle.getElement().setAttribute("aria-expanded", String.valueOf(expanded));
     }
 
     /** Evidenzia la scheda della richiesta selezionata. */

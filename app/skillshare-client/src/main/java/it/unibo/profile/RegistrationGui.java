@@ -2,6 +2,7 @@ package it.unibo.profile;
 
 import com.google.gwt.core.client.GWT;
 import com.google.gwt.user.client.ui.*;
+
 import it.unibo.App;
 import it.unibo.AppCallback;
 import it.unibo.routing.Page;
@@ -9,6 +10,8 @@ import it.unibo.routing.Route;
 import it.unibo.form.ErrorList;
 import it.unibo.form.FieldSection;
 import it.unibo.form.FormErrors;
+import it.unibo.notice.SuccessBox;
+import it.unibo.notice.ErrorBox;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -16,12 +19,12 @@ import java.util.List;
 /**
  * Gestisce la schermata registrazione dell'utente
  * <p>
- * La classe si occupa della creazione del form, e della validazione delle credenziali lato client
- * e dell'invio della richiesta di registrazione al server tramite AuthService
+ * La classe si occupa della creazione del form, e della validazione delle credenziali lato client e dell'invio della
+ * richiesta di registrazione al server tramite AuthService
  * </p>
  * <p>Gli errori sono mostrati sotto il campo a cui si riferiscono.</p>
  */
-public class RegistrationGui implements Page{
+public class RegistrationGui implements Page {
     private static final String GENERIC_ERROR = "Registrazione fallita: si è verificato un errore, riprova più tardi";
     private static final String PASSWORDS_MISMATCH = "Le password non coincidono";
 
@@ -36,21 +39,22 @@ public class RegistrationGui implements Page{
     private final FieldSection passwordSection = new FieldSection("Password", passwordField, "La password deve avere almeno 8 caratteri e contenere almeno un carattere speciale.").inline();
     private final FieldSection confirmPasswordSection = new FieldSection("Conferma password", confirmPasswordField).inline();
     private final ErrorList generalErrors = new ErrorList();
-    private final FormErrors<AuthError> formErrors = new FormErrors<>(generalErrors, (error) -> switch (error){
+    private final FormErrors<AuthError> formErrors = new FormErrors<>(generalErrors, (error) -> switch (error) {
         case INVALID_EMAIL, EMAIL_ALREADY_USED -> emailSection;
         case INVALID_USERNAME, USERNAME_ALREADY_USED -> usernameSection;
         case INVALID_PASSWORD -> passwordSection;
         default -> null;
     }, AuthError::getMessage);
     /** Esito della registrazione */
-    private final Label resultMessage = new Label();
+    private final SuccessBox resultMessage = new SuccessBox("Registrazione in corso...");
+    private final FlowPanel successMessage = new FlowPanel();
     private final Button registerButton = new Button("Registrati");
 
     @Override
-    public void show(AcceptsOneWidget container){
+    public void show(AcceptsOneWidget container) {
         // A ogni modifica: stato di "Registrati";
         // l'errore della conferma si toglie appena le password coincidono
-        for (TextBox field : List.of(emailField, usernameField, passwordField, confirmPasswordField)){
+        for (TextBox field : List.of(emailField, usernameField, passwordField, confirmPasswordField)) {
             field.addKeyUpHandler(event -> onInput());
             field.addValueChangeHandler(event -> onInput());
         }
@@ -80,14 +84,21 @@ public class RegistrationGui implements Page{
         form.add(confirmPasswordSection);
         form.add(actions);
         form.add(generalErrors);
+
+        resultMessage.addStyleName("registration-success");
+        resultMessage.getElement().setAttribute("role", "status");
+        resultMessage.setVisible(false);
+
         form.add(resultMessage);
+        form.add(successMessage);
 
         container.setWidget(form);
     }
 
     /** Gestisce il tentativo di registrazione: valida le credenziali e, se conformi, le invia al server. */
-    private void register(){
-        resultMessage.setText("");
+    private void register() {
+        resultMessage.setVisible(false);
+        successMessage.clear();
         String email = emailField.getText();
         String username = usernameField.getText();
         String password = passwordField.getText();
@@ -95,55 +106,73 @@ public class RegistrationGui implements Page{
         List<AuthError> errors = validate(email, username, password);
         formErrors.show(errors);
         boolean passwordsMatch = passwordsMatch();
-        if (!passwordsMatch) formErrors.showError(confirmPasswordSection, PASSWORDS_MISMATCH);
+        if (!passwordsMatch) {
+            formErrors.showError(confirmPasswordSection, PASSWORDS_MISMATCH);
+        }
         // Se i dati non sono validi, interrompe la registrazione
-        if (!errors.isEmpty() || !passwordsMatch) return;
+        if (!errors.isEmpty() || !passwordsMatch) {
+            return;
+        }
 
         registerButton.setEnabled(false);
-        resultMessage.setText("Registrazione in corso...");
 
-        authService.register(email, password, username, new AppCallback<>(){
+        resultMessage.setVisible(true);
+
+        authService.register(email, password, username, new AppCallback<>() {
             @Override
-            protected void onError(Throwable caught){
+            protected void onError(Throwable caught) {
                 updateRegisterButton();
-                resultMessage.setText("");
+                resultMessage.setVisible(false);
 
-                if (caught instanceof AuthException authException)
+                if (caught instanceof AuthException authException) {
                     formErrors.show(List.of(authException.getError()));
-                else generalErrors.show(GENERIC_ERROR);
+                } else {
+                    ErrorBox error = new ErrorBox(GENERIC_ERROR);
+                    error.addStyleName("registration-error");
+                    successMessage.add(error);
+                }
             }
 
             @Override
-            public void onSuccess(User user){
-                resultMessage.setText("Registrazione riuscita: " + user.getEmail());
+            public void onSuccess(User user) {
+                resultMessage.setVisible(false);
+
+                SuccessBox success = new SuccessBox("Registrazione riuscita: " + user.getEmail());
+                success.addStyleName("registration-success");
+                successMessage.add(success);
             }
         });
     }
 
-    /** Aggiorna il modulo mentre l'utente scrive: toglie l'errore della conferma se le password ora coincidono e aggiorna "Registrati". */
-    private void onInput(){
-        if (passwordsMatch()) confirmPasswordSection.clearErrors();
+    /**
+     * Aggiorna il modulo mentre l'utente scrive: toglie l'errore della conferma se le password ora coincidono e
+     * aggiorna "Registrati".
+     */
+    private void onInput() {
+        if (passwordsMatch()) {
+            confirmPasswordSection.clearErrors();
+        }
         updateRegisterButton();
     }
 
     /** Mostra l'errore della conferma se è compilata e non coincide con la password. */
-    private void checkPasswordsMatch(){
+    private void checkPasswordsMatch() {
         confirmPasswordSection.clearErrors();
-        if (!confirmPasswordField.getText().isEmpty() && !passwordsMatch())
+        if (!confirmPasswordField.getText().isEmpty() && !passwordsMatch()) {
             formErrors.showError(confirmPasswordSection, PASSWORDS_MISMATCH);
+        }
     }
 
     /** Attiva "Registrati" solo quando tutti i campi sono compilati e le password coincidono. */
-    private void updateRegisterButton(){
-        registerButton.setEnabled(!emailField.getText().trim().isEmpty() &&
-                !usernameField.getText().trim().isEmpty() &&
-                !passwordField.getText().isEmpty() &&
-                !confirmPasswordField.getText().isEmpty() &&
-                passwordsMatch());
+    private void updateRegisterButton() {
+        registerButton.setEnabled(!emailField.getText().trim().isEmpty() && !usernameField.getText()
+                .trim()
+                .isEmpty() && !passwordField.getText().isEmpty() && !confirmPasswordField.getText()
+                .isEmpty() && passwordsMatch());
     }
 
     /** @return {@code true} se la password e la sua conferma coincidono */
-    private boolean passwordsMatch(){
+    private boolean passwordsMatch() {
         return CredentialValidator.passwordsMatch(passwordField.getText(), confirmPasswordField.getText());
     }
 
@@ -151,11 +180,17 @@ public class RegistrationGui implements Page{
      * Controlla il formato delle credenziali con le regole condivise con il server.
      * @return gli errori riscontrati; vuota se le credenziali sono conformi
      */
-    private List<AuthError> validate(String email, String username, String password){
+    private List<AuthError> validate(String email, String username, String password) {
         List<AuthError> errors = new ArrayList<>();
-        if (!CredentialValidator.isValidEmail(email)) errors.add(AuthError.INVALID_EMAIL);
-        if (!CredentialValidator.isValidUsername(username)) errors.add(AuthError.INVALID_USERNAME);
-        if (!CredentialValidator.isCompliantPassword(password)) errors.add(AuthError.INVALID_PASSWORD);
+        if (!CredentialValidator.isValidEmail(email)) {
+            errors.add(AuthError.INVALID_EMAIL);
+        }
+        if (!CredentialValidator.isValidUsername(username)) {
+            errors.add(AuthError.INVALID_USERNAME);
+        }
+        if (!CredentialValidator.isCompliantPassword(password)) {
+            errors.add(AuthError.INVALID_PASSWORD);
+        }
         return errors;
     }
 }

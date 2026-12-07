@@ -103,6 +103,7 @@ public class AdvertsGUI implements Page {
         searchActions.setStyleName("advert-search-actions");
         searchButton = new Button("Cerca");
         searchButton.setStyleName("btn");
+        searchButton.addStyleName("btn-primary");
         searchButton.setEnabled(false);
 
         Button clearFiltersButton = new Button("↺");
@@ -157,10 +158,17 @@ public class AdvertsGUI implements Page {
         Label sortLabel = new Label("Ordina per:");
         sortPanel.add(sortLabel);
 
+        FlowPanel sortButtons = new FlowPanel();
+        sortButtons.setStyleName("adverts-sort-buttons");
+
         titleSortButton.setStyleName("adverts-sort-button");
         dateSortButton.setStyleName("adverts-sort-button");
-        sortPanel.add(titleSortButton);
-        sortPanel.add(dateSortButton);
+
+        sortButtons.add(titleSortButton);
+        sortButtons.add(dateSortButton);
+
+        sortPanel.add(sortButtons);
+
         updateSortIndicators();
 
         content.add(sortPanel);
@@ -203,9 +211,18 @@ public class AdvertsGUI implements Page {
     /** Aggiorna le frecce accanto al criterio di ordinamento selezionato. */
     private void updateSortIndicators() {
         String arrow = ascending ? " ↑" : " ↓";
-        titleSortButton.setText("Titolo" + (sortingField == SortField.TITLE ? arrow : ""));
-        dateSortButton.setText("Data di pubblicazione"
-                + (sortingField == SortField.PUBLICATION_DATE ? arrow : ""));
+
+        boolean titleSelected = sortingField == SortField.TITLE;
+        boolean dateSelected = sortingField == SortField.PUBLICATION_DATE;
+
+        titleSortButton.setText("Titolo" + (titleSelected ? arrow : ""));
+        dateSortButton.setText("Data di pubblicazione" + (dateSelected ? arrow : ""));
+
+        titleSortButton.setStyleName("adverts-sort-selected", titleSelected);
+        dateSortButton.setStyleName("adverts-sort-selected", dateSelected);
+
+        titleSortButton.getElement().setAttribute("aria-pressed", String.valueOf(titleSelected));
+        dateSortButton.getElement().setAttribute("aria-pressed", String.valueOf(dateSelected));
     }
 
     /**

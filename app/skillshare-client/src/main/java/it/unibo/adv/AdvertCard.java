@@ -2,6 +2,8 @@ package it.unibo.adv;
 
 import com.google.gwt.dom.client.StyleInjector;
 import com.google.gwt.user.client.ui.*;
+import com.google.gwt.i18n.client.DateTimeFormat;
+
 import it.unibo.App;
 import it.unibo.routing.Route;
 import it.unibo.control.ActionLink;
@@ -39,7 +41,13 @@ public class AdvertCard extends Composite {
             FlowPanel author = new FlowPanel();
             author.setStyleName("advert-card-author");
             author.add(new InlineLabel("Annuncio di "));
-            author.add(new ActionLink(advert.getAuthor(), () -> App.navigate(Route.VIEW_AUTHOR, advert.getAuthor()))); // Solo lo username è cliccabile
+            author.add(new ActionLink(advert.getAuthor(), () -> App.navigate(Route.VIEW_AUTHOR, advert.getAuthor())));
+
+            if (advert.getPublicationDate() != null) {
+                String date = DateTimeFormat.getFormat("dd/MM/yyyy").format(advert.getPublicationDate());
+                author.add(new InlineLabel(" · Pubblicato il " + date));
+            }
+
             heading.add(author);
         }
 
