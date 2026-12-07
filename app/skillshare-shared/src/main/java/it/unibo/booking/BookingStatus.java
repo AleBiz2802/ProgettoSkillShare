@@ -3,8 +3,8 @@ package it.unibo.booking;
 /** Rappresenta lo stato di uno scambio. */
 public enum BookingStatus {
 
-    ACCEPTED("accettato"),
-    COMPLETED("concluso");
+    ACCEPTED("Accettato"),
+    COMPLETED("Concluso");
 
     private final String label;
 

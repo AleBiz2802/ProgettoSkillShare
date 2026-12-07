@@ -195,3 +195,43 @@ button.gwt-Button:disabled {
 	color: var(--color-on-disabled);
 	cursor: not-allowed;
 }
+
+/*-------- PANNELLI FILTRI --------*/
+
+.filter-panel {
+	background: var(--color-surface);
+	border: 1px solid var(--color-primary-green);
+	border-radius: 12px;
+}
+
+.filter-panel input[type="text"],
+.filter-panel input[type="time"],
+.filter-panel input[type="date"],
+.filter-panel select {
+	color: var(--color-text);
+	background: var(--color-surface);
+	border: 1px solid var(--color-field-line);
+	border-radius: 7px;
+	font-family: inherit;
+	font-size: 13px;
+}
+
+.filter-panel input[type="text"]:hover,
+.filter-panel input[type="time"]:hover,
+.filter-panel input[type="date"]:hover,
+.filter-panel select:hover {
+	border-color: var(--color-primary-green);
+}
+
+.filter-panel input[type="text"]:focus,
+.filter-panel input[type="time"]:focus,
+.filter-panel input[type="date"]:focus,
+.filter-panel select:focus {
+	outline: none;
+	border-color: var(--color-primary-green);
+	box-shadow: 0 0 0 1px var(--color-primary-green);
+}
+
+.filter-panel input[type="checkbox"] {
+	accent-color: var(--color-primary-green);
+}

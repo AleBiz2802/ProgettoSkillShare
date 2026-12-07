@@ -17,22 +17,19 @@ import it.unibo.exchange.Lesson;
 import it.unibo.exchange.LessonDates;
 import it.unibo.routing.Route;
 
-public class BookingCard extends Composite implements HasSelectionHandlers<Booking>{
+public class BookingCard extends Composite implements HasSelectionHandlers<Booking> {
     static {
         StyleInjector.inject(BookingResources.INSTANCE.css().getText());
     }
 
+    private final FlowPanel card = new FlowPanel();
+
     /** Apre la chat associata alla prenotazione. */
     private void openChat(Booking booking) {
-
-        App.navigate(Route.CHAT,ChatGUI.parameter(
-                booking.getCounterpartyUsername(),booking.getAdvertId()));
+        App.navigate(Route.CHAT, ChatGUI.parameter(booking.getCounterpartyUsername(), booking.getAdvertId()));
     }
 
-     private final FlowPanel card = new FlowPanel();
-
-
-     public BookingCard(Booking booking){
+    public BookingCard(Booking booking) {
         card.setStyleName("booking-card");
         Label title = new Label(booking.getAdvertTitle());
         title.setStyleName("booking-card-title");
@@ -41,7 +38,7 @@ public class BookingCard extends Composite implements HasSelectionHandlers<Booki
         heading.add(title);
         Label status = new Label(booking.getStatus().getLabel());
         status.setStyleName("booking-card-status");
-        status.addStyleName(booking.getStatus() == BookingStatus.ACCEPTED? "booking-accepted": "booking-completed");
+        status.addStyleName(booking.getStatus() == BookingStatus.ACCEPTED ? "booking-accepted" : "booking-completed");
         heading.add(status);
 
         card.add(heading);
@@ -49,14 +46,16 @@ public class BookingCard extends Composite implements HasSelectionHandlers<Booki
         card.add(counterparty);
         Label role = new Label("Ruolo: " + booking.getRole().getLabel());
         card.add(role);
-       Lesson lesson = Lesson.parse(booking.getTimeSlot(),booking.getLessonDate());
+        Lesson lesson = Lesson.parse(booking.getTimeSlot(), booking.getLessonDate());
+
+        FlowPanel lessonRow = new FlowPanel();
+        lessonRow.setStyleName("booking-lesson-row");
 
         if (lesson != null) {
             Label lessonLabel = new Label("Lezione: " + LessonDates.toText(lesson));
-            card.add(lessonLabel);
-        }
-        else {
-            card.add(new Label("Data e orario non disponibili"));
+            lessonRow.add(lessonLabel);
+        } else {
+            lessonRow.add(new Label("Data e orario non disponibili"));
         }
 
         Button chatButton = new Button("Apri chat");
@@ -64,19 +63,17 @@ public class BookingCard extends Composite implements HasSelectionHandlers<Booki
         chatButton.addStyleName("booking-chat-button");
         chatButton.addClickHandler(event -> {
             event.stopPropagation();
-            openChat(booking); 
+            openChat(booking);
         });
 
-        card.add(chatButton);
+        lessonRow.add(chatButton);
+        card.add(lessonRow);
         initWidget(card);
-        card.addDomHandler( event -> SelectionEvent.fire(this, booking),ClickEvent.getType());
-
-     }
-
+        card.addDomHandler(event -> SelectionEvent.fire(this, booking), ClickEvent.getType());
+    }
 
     @Override
     public HandlerRegistration addSelectionHandler(SelectionHandler<Booking> handler) {
         return addHandler(handler, SelectionEvent.getType());
     }
-        
 }
