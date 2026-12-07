@@ -1,5 +1,9 @@
 package it.unibo.chat;
 
+import com.google.gwt.dom.client.Element;
+import com.google.gwt.event.dom.client.ClickEvent;
+import com.google.gwt.event.dom.client.KeyCodes;
+import com.google.gwt.event.dom.client.KeyDownEvent;
 import com.google.gwt.user.client.ui.Composite;
 import com.google.gwt.user.client.ui.FlowPanel;
 import com.google.gwt.user.client.ui.Label;
@@ -21,6 +25,8 @@ import java.util.List;
  * stato ({@link ExchangeRequestStatus#getLabel()}) è in un badge in alto a destra, del colore dello stato.
  * </p>
  * <p>La <i>Richiesta aperta</i> è evidenziata; le azioni si aggiungono con {@link #addAction(String, Runnable)}.</p>
+ * <p>La scheda si può rendere selezionabile con {@link #setOnSelect(Runnable)}: la richiesta selezionata mostra i suoi
+ * aggiornamenti in {@link RequestUpdatesPanel}.</p>
  */
 class RequestCard extends Composite {
     private static final String STATUS_STYLE_PREFIX = "request-status-";
@@ -28,6 +34,7 @@ class RequestCard extends Composite {
 
     private final FlowPanel card = new FlowPanel();
     private FlowPanel actions;
+    private boolean selectable;
 
     /**
      * Crea la scheda.
@@ -37,7 +44,7 @@ class RequestCard extends Composite {
     RequestCard(ExchangeRequest request, boolean open) {
         ExchangeRequestStatus status = request.getStatus();
         card.setStyleName("chat-request");
-        card.addStyleName(STATUS_STYLE_PREFIX + status.name().toLowerCase());
+        card.addStyleName(statusStyle(status));
         card.setStyleName("chat-request-open", open);
 
         FlowPanel header = new FlowPanel();
@@ -46,9 +53,7 @@ class RequestCard extends Composite {
         if (lesson != null) {
             header.add(createRow("Lezione", new Label(LessonDates.toText(lesson))));
         }
-        Label badge = new Label(status.getLabel());
-        badge.setStyleName("chat-request-badge");
-        header.add(badge);
+        header.add(createBadge(status));
         card.add(header);
 
         card.add(createRow("Competenze di interesse", createTags(request.getInterestedSkills())));
@@ -56,9 +61,16 @@ class RequestCard extends Composite {
         initWidget(card);
     }
 
-    /** Evidenzia la richiesta selezionata dalla navigazione. */
-    void setSelected(boolean selected) {
-        card.setStyleName("chat-request-selected", selected);
+    /** @return lo stile che dà ai suoi elementi i colori dello stato */
+    static String statusStyle(ExchangeRequestStatus status) {
+        return STATUS_STYLE_PREFIX + status.name().toLowerCase();
+    }
+
+    /** @return il badge dello stato, del colore dello stato se l'elemento che lo contiene ha {@link #statusStyle} */
+    static Label createBadge(ExchangeRequestStatus status) {
+        Label badge = new Label(status.getLabel());
+        badge.setStyleName("chat-request-badge");
+        return badge;
     }
 
     /** Crea una riga della scheda: una didascalia con sotto il contenuto. */
@@ -75,6 +87,38 @@ class RequestCard extends Composite {
     /** Crea i tag come chip; senza tag mostra «Nessuna». */
     private static Widget createTags(List<Tag> tags) {
         return tags == null || tags.isEmpty() ? new Label(NONE_TEXT) : new TagChips(tags);
+    }
+
+    /** Evidenzia la richiesta selezionata: dalla navigazione o dall'utente. */
+    void setSelected(boolean selected) {
+        card.setStyleName("chat-request-selected", selected);
+    }
+
+    /**
+     * Rende la scheda selezionabile con il clic o con <i>Invio</i> dopo averla raggiunta con {@code Tab}
+     * @param onSelect l'azione eseguita alla selezione
+     */
+    void setOnSelect(Runnable onSelect) {
+        selectable = true;
+        card.addStyleName("chat-request-selectable");
+        card.getElement().setTabIndex(0);
+
+        card.addDomHandler(event -> {
+            Element target = Element.as(event.getNativeEvent().getEventTarget());
+
+            if (actions == null || !actions.getElement().isOrHasChild(target)) {
+                onSelect.run(); // clic sulla scheda, solo se non è sulle azioni
+            }
+        }, ClickEvent.getType());
+
+        card.addDomHandler(event -> {
+            int key = event.getNativeKeyCode();
+            boolean onCard = Element.as(event.getNativeEvent().getEventTarget()) == card.getElement();
+
+            if (onCard && (key == KeyCodes.KEY_ENTER)) {
+                onSelect.run();
+            }
+        }, KeyDownEvent.getType());
     }
 
     /**
