@@ -4,9 +4,11 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Clock;
 
 import it.unibo.database.DatabaseTransactionRunner;
 import it.unibo.adv.AdvRepository;
+import it.unibo.exchange.ExchangeRequestRepository;
 import it.unibo.skill.TagRepository;
 
 import jakarta.servlet.ServletException;
@@ -38,7 +40,9 @@ public class PhotoUploadServlet extends HttpServlet {
 						userRepository,
 						new TagRepository(),
 						new AdvRepository(),
-						new DatabaseTransactionRunner()
+						new ExchangeRequestRepository(),
+						new DatabaseTransactionRunner(),
+						Clock.systemDefaultZone()
 				),
 				userRepository
 		);
@@ -158,10 +162,8 @@ public class PhotoUploadServlet extends HttpServlet {
 	/**
 	 * Recupera la foto profilo dell'utente autenticato
 	 * oppure dell'utente identificato dal parametro username.
-	 *
 	 * Se la foto esiste, la invia al client tramite
 	 * {@link PhotoStorage}.
-	 *
 	 * L'accesso è consentito esclusivamente agli utenti autenticati.
 	 */
 	@Override
