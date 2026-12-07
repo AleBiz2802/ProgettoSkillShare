@@ -17,7 +17,9 @@ public enum UpdateReason {
     /** La lezione si sovrappone a uno scambio accettato dello studente. */
     STUDENT_BUSY(UpdateAuthor.SYSTEM, ExchangeRequestStatus.INVALIDATED, "Si sovrappone ad uno scambio accettato dello studente"),
     /** La fascia oraria della richiesta è stata modificata o rimossa dall'annuncio. */
-    SLOT_REMOVED(UpdateAuthor.SYSTEM, ExchangeRequestStatus.INVALIDATED, "Fascia oraria modificata o rimossa dall'annuncio");
+    SLOT_REMOVED(UpdateAuthor.SYSTEM, ExchangeRequestStatus.INVALIDATED, "Fascia oraria modificata o rimossa dall'annuncio"),
+    /** La lezione è iniziata senza che la richiesta fosse accettata. */
+    LESSON_STARTED(UpdateAuthor.SYSTEM, ExchangeRequestStatus.INVALIDATED, "Orario di inizio superato");
 
     private final UpdateAuthor author;
     private final ExchangeRequestStatus status;

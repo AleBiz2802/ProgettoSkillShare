@@ -8,6 +8,11 @@
     <welcome-file>index.html</welcome-file>
   </welcome-file-list>
 
+  <!-- Invalida le richieste in attesa la cui lezione è iniziata -->
+  <listener>
+    <listener-class>it.unibo.exchange.StartedLessonsListener</listener-class>
+  </listener>
+
   <servlet>
     <servlet-name>authServlet</servlet-name>
     <servlet-class>it.unibo.profile.AuthServiceImpl</servlet-class>

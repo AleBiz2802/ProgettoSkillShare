@@ -76,6 +76,17 @@ public class ExchangeRequestRepository {
     }
 
     /**
+     * @param status lo stato delle richieste
+     * @return le richieste con quello stato, di qualunque annuncio; lista vuota se lo stato è {@code null}
+     */
+    public List<ExchangeRequest> findRequestsByStatus(ExchangeRequestStatus status) {
+        return status == null ? new ArrayList<>() : requests().values()
+                .stream()
+                .filter(request -> request.getStatus() == status)
+                .collect(Collectors.toCollection(ArrayList::new));
+    }
+
+    /**
      * @return le richieste {@link ExchangeRequestStatus#ACCEPTED} in cui l'utente è <i>studente</i> o <i>insegnante</i>
      * (in qualunque ruolo).
      */

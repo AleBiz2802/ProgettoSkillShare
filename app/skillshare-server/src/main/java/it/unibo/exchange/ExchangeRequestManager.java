@@ -1,5 +1,6 @@
 package it.unibo.exchange;
 
+import it.unibo.adv.AdvArchiveInterface;
 import it.unibo.adv.AdvInterface;
 import it.unibo.adv.Advert;
 import it.unibo.adv.TimeSlot;
@@ -13,7 +14,6 @@ import it.unibo.profile.AuthenticationInterface;
 import it.unibo.profile.User;
 import it.unibo.skill.Tag;
 import it.unibo.skill.TagValidator;
-import it.unibo.adv.AdvArchiveInterface;
 
 import java.time.Clock;
 import java.time.LocalDate;
@@ -118,6 +118,14 @@ public class ExchangeRequestManager {
         }
         Lesson lesson = request.getLesson();
         return lesson == null || !lesson.hasEnded(now.toLocalDate().toString(), minuteOfDay(now));
+    }
+
+    /** @return l'istante d'inizio della lezione, nel fuso di {@link #clock} */
+    private Date startOf(Lesson lesson) {
+        LocalDateTime start = LocalDate.parse(lesson.getDate())
+                .atStartOfDay()
+                .plusMinutes(lesson.getSlot().getStartTime());
+        return Date.from(start.atZone(clock.getZone()).toInstant());
     }
 
     /**
@@ -258,12 +266,27 @@ public class ExchangeRequestManager {
         });
     }
 
-    private record AcceptanceResult(ExchangeRequest request, ExchangeRequestError conflict) {
+    /** Invalida le richieste {@link ExchangeRequestStatus#WAITING} la cui lezione è già iniziata */
+    public void invalidateStartedLessons() {
+        transactions.<Void,RuntimeException,RuntimeException>call(() -> {
+            for (ExchangeRequest request : requests.findRequestsByStatus(ExchangeRequestStatus.WAITING)) {
+                Lesson lesson = request.getLesson();
+                if (lesson != null && hasStarted(lesson)) {
+                    request.record(new ExchangeRequestUpdate(startOf(lesson), UpdateReason.LESSON_STARTED));
+                    requests.updateRequest(request);
+                }
+            }
+            return null;
+        });
     }
 
     /**
-     * Accetta una richiesta in attesa destinata all'insegnante autenticato. L'eventuale invalidazione per
-     * sovrapposizione viene confermata prima di notificare l'errore.
+     * Accetta una richiesta in attesa destinata all'insegnante autenticato. L'eventuale invalidazione per lezione già
+     * iniziata o per sovrapposizione viene confermata prima di notificare l'errore.
+     * @implNote Se la lezione è iniziata registra {@link UpdateReason#LESSON_STARTED} all'istante d'inizio della
+     * lezione e dopo il commit lancia {@link ExchangeRequestError#LESSON_ALREADY_STARTED}. <br> Dopo
+     * {@link UpdateReason#ACCEPTED}, le altre richieste in attesa dell'insegnante e dello studente, in qualunque ruolo,
+     * con la lezione sovrapposta sono invalidate allo stesso istante.
      */
     public ExchangeRequest accept(String requestId, String email) throws AuthException, ExchangeRequestException {
         AcceptanceResult result = transactions.<AcceptanceResult,AuthException,ExchangeRequestException>call(() -> {
@@ -284,19 +307,27 @@ public class ExchangeRequestManager {
             if (lesson == null) {
                 throw new ExchangeRequestException(ExchangeRequestError.INVALID_LESSON_DATE);
             }
-            requireNotStarted(lesson);
+            Date at = new Date(clock.millis());
             ExchangeRequestError conflict = null;
             UpdateReason reason = UpdateReason.ACCEPTED;
 
-            if (!acceptedOverlapping(request.getTeacherUsername(), lesson).isEmpty()) {
+            if (hasStarted(lesson)) {
+                conflict = ExchangeRequestError.LESSON_ALREADY_STARTED;
+                reason = UpdateReason.LESSON_STARTED;
+                at = startOf(lesson);
+            } else if (!acceptedOverlapping(request.getTeacherUsername(), lesson).isEmpty()) {
                 conflict = ExchangeRequestError.TEACHER_BUSY;
                 reason = UpdateReason.TEACHER_BUSY;
             } else if (!acceptedOverlapping(request.getStudentUsername(), lesson).isEmpty()) {
                 conflict = ExchangeRequestError.STUDENT_BUSY;
                 reason = UpdateReason.STUDENT_BUSY;
             }
-            request.record(new ExchangeRequestUpdate(new Date(clock.millis()), reason));
+            request.record(new ExchangeRequestUpdate(at, reason));
             requests.updateRequest(request);
+
+            if (reason == UpdateReason.ACCEPTED) {
+                invalidateOverlappingWaiting(request, lesson, at);
+            }
             return new AcceptanceResult(request, conflict);
         });
 
@@ -307,22 +338,41 @@ public class ExchangeRequestManager {
     }
 
     /**
-     * Rifiuta una richiesta aperta destinata all'insegnante autenticato.
+     * Invalida le altre richieste {@link ExchangeRequestStatus#WAITING}, per qualunque ruolo, le cui lezioni si
+     * sovrappongono a quella accettata.
+     * @param accepted la richiesta appena accettata
+     * @param lesson   la lezione della richiesta accettata
+     * @param at       l'istante dell'invalidazione, pari a quello dell'accettazione
+     * @implNote Una richiesta fra i due utenti compare in entrambe le letture: la seconda volta è già
+     * {@link ExchangeRequestStatus#INVALIDATED} e viene saltata, come la richiesta accettata.
      */
+    private void invalidateOverlappingWaiting(ExchangeRequest accepted, Lesson lesson, Date at) {
+        for (String username : List.of(accepted.getTeacherUsername(), accepted.getStudentUsername())) {
+            for (ExchangeRequest other : requests.findRequestsByUser(username)) {
+                Lesson otherLesson = other.getLesson();
+                if (other.getStatus() == ExchangeRequestStatus.WAITING && otherLesson != null && lesson.overlaps(otherLesson)) {
+
+                    boolean teacherBusy = Objects.equals(other.getTeacherUsername(), accepted.getTeacherUsername())
+                                        || Objects.equals(other.getTeacherUsername(), accepted.getStudentUsername());
+
+                    other.record(new ExchangeRequestUpdate(at, teacherBusy ? UpdateReason.TEACHER_BUSY : UpdateReason.STUDENT_BUSY));
+                    requests.updateRequest(other);
+                }
+            }
+        }
+    }
+
+    /** Rifiuta una richiesta aperta destinata all'insegnante autenticato */
     public ExchangeRequest reject(String requestId, String email) throws AuthException, ExchangeRequestException {
         return closePendingRequest(requestId, email, ExchangeRequest::getTeacherUsername, UpdateReason.REJECTED);
     }
 
-    /**
-     * Ritira una richiesta aperta dello studente autenticato.
-     */
+    /** Ritira una richiesta aperta dello studente autenticato */
     public ExchangeRequest retreat(String requestId, String email) throws AuthException, ExchangeRequestException {
         return closePendingRequest(requestId, email, ExchangeRequest::getStudentUsername, UpdateReason.RETREATED);
     }
 
-    /**
-     * Chiude una richiesta in attesa o invalidata, verificando l'autorizzazione dell'utente nella stessa transazione.
-     */
+    /** Chiude una richiesta in attesa o invalidata, verificando l'autorizzazione dell'utente nella stessa transazione. */
     private ExchangeRequest closePendingRequest(String requestId, String email, Function<ExchangeRequest,String> ownerUsername, UpdateReason reason) throws AuthException, ExchangeRequestException {
 
         return transactions.<ExchangeRequest,AuthException,ExchangeRequestException>call(() -> {
@@ -333,9 +383,9 @@ public class ExchangeRequestManager {
             }
             ExchangeRequest request = requests.findRequestById(requestId);
 
-            if (request == null || !Objects.equals(user.getUsername(),
-                    ownerUsername.apply(request)) || request.getStatus() == null || !request.getStatus().isEditable()
-            ) {
+            if (request == null || !Objects.equals(user.getUsername(), ownerUsername.apply(request))
+                || request.getStatus() == null || !request.getStatus().isEditable())
+            {
                 throw new ExchangeRequestException(ExchangeRequestError.REQUEST_NOT_AVAILABLE);
             }
             request.record(new ExchangeRequestUpdate(new Date(clock.millis()), reason));
@@ -369,10 +419,15 @@ public class ExchangeRequestManager {
      *                                  iniziata
      */
     private void requireNotStarted(Lesson lesson) throws ExchangeRequestException {
-        LocalDateTime now = LocalDateTime.now(clock);
-        if (lesson.hasStarted(now.toLocalDate().toString(), minuteOfDay(now))) {
+        if (hasStarted(lesson)) {
             throw new ExchangeRequestException(ExchangeRequestError.LESSON_ALREADY_STARTED);
         }
+    }
+
+    /** @return {@code true} se la lezione è iniziata secondo {@link #clock} */
+    private boolean hasStarted(Lesson lesson) {
+        LocalDateTime now = LocalDateTime.now(clock);
+        return lesson.hasStarted(now.toLocalDate().toString(), minuteOfDay(now));
     }
 
     /**
@@ -616,5 +671,8 @@ public class ExchangeRequestManager {
      */
     private List<ExchangeRequest> acceptedOverlapping(String username, Lesson lesson) {
         return overlapping(requests.findAcceptedRequestsByUser(username), lesson);
+    }
+
+    private record AcceptanceResult(ExchangeRequest request, ExchangeRequestError conflict) {
     }
 }

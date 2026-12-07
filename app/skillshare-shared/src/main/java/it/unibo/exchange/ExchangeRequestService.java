@@ -48,8 +48,8 @@ public interface ExchangeRequestService extends RemoteService {
      * @param requestId identificativo della richiesta
      * @return la richiesta accettata
      * @throws AuthException            se l'utente non è autenticato
-     * @throws ExchangeRequestException se la richiesta non può essere accettata. Una sovrapposizione invalida la
-     *                                  richiesta prima di restituire l'errore.
+     * @throws ExchangeRequestException se la richiesta non può essere accettata. Una sovrapposizione o l'inizio della
+     *                                  lezione invalida la richiesta prima di restituire l'errore.
      */
     ExchangeRequest accept(String requestId) throws AuthException, ExchangeRequestException;
 

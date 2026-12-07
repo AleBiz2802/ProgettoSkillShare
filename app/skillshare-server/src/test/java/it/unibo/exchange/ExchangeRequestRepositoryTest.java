@@ -156,6 +156,20 @@ class ExchangeRequestRepositoryTest {
         assertTrue(repository.findAcceptedRequestsByUser(null).isEmpty());
     }
     @Test
+    void findRequestsByStatus_requestsOfAnyAdvert_returnsOnlyRequestsWithThatStatus() {
+        repository.saveRequest(request("request-1", "advert-1", ExchangeRequestStatus.WAITING));
+        repository.saveRequest(request("request-2", "advert-2", ExchangeRequestStatus.WAITING));
+        repository.saveRequest(request("request-3", "advert-1", ExchangeRequestStatus.INVALIDATED));
+        repository.saveRequest(request("request-4", "advert-1", ExchangeRequestStatus.ACCEPTED));
+
+        assertEquals(Set.of("request-1", "request-2"), idsOf(repository.findRequestsByStatus(ExchangeRequestStatus.WAITING)));
+    }
+    @Test
+    void findRequestsByStatus_nullStatus_returnsEmptyList() {
+        repository.saveRequest(request("request-1", "advert-1", ExchangeRequestStatus.WAITING));
+        assertTrue(repository.findRequestsByStatus(null).isEmpty());
+    }
+    @Test
     void findRequestsBetween_teacherOrStudentAndStatus_returnsOnlyRequestsOfThePair() {
         repository.saveRequest(between("request-1", "anna", "luca", ExchangeRequestStatus.WAITING));
         repository.saveRequest(between("request-2", "luca", "anna", ExchangeRequestStatus.REJECTED));
