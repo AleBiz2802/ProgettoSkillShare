@@ -88,7 +88,10 @@ public abstract class NoticeBox extends FlowPanel {
         CLIPPING_RELEASE.schedule(entranceMillis());
     }
 
-    /** @return la durata dell'entrata in millisecondi, letta dalla variabile di stile {@value #ENTRANCE_DURATION_VARIABLE} */
+    /**
+     * @return la durata dell'entrata in millisecondi, letta dalla variabile di stile
+     * {@value #ENTRANCE_DURATION_VARIABLE}
+     */
     private static int entranceMillis() {
         String value = readStyleVariable(ENTRANCE_DURATION_VARIABLE).trim();
         try {

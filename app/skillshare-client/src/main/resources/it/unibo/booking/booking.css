@@ -3,187 +3,232 @@
    ========================================= */
 
 .booking-page {
-    width: 100%;
-    max-width: 1000px;
-    margin: 30px auto;
-    padding: 0 24px;
-    box-sizing: border-box;
+	width: 100%;
+	max-width: 1000px;
+	margin: 30px auto;
+	padding: 0 24px;
+	box-sizing: border-box;
 }
 
 .booking-page-title {
-    color: var(--color-title-shoe-wax);
-    font-size: 28px;
-    font-weight: 700;
-    margin-bottom: 24px;
+	color: var(--color-title-shoe-wax);
+	font-size: 28px;
+	font-weight: 700;
+	margin-bottom: 24px;
 }
-
 
 /* =========================================
    PANNELLO FILTRI
    ========================================= */
 
 .booking-filter-panel {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-    padding: 20px;
-    margin-bottom: 16px;
-    background: var(--color-surface);
-    border: 1px solid var(--color-grid);
-    border-radius: 12px;
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	padding: 20px;
+	margin-bottom: 16px;
+}
+
+.booking-filter-options {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+}
+
+.booking-filter-options .gwt-CheckBox {
+	margin: 4px 0;
+	font-size: 13px;
+	gap: 4px;
+	white-space: nowrap;
 }
 
 .booking-filter-heading {
-    color: var(--color-title-shoe-wax);
-    font-size: 18px;
-    font-weight: 700;
+	color: var(--color-title-shoe-wax);
+	font-size: 18px;
+	font-weight: 700;
+	margin: 0;
+}
+
+.booking-filter-header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	padding-bottom: 12px;
+	border-bottom: 1px solid var(--color-primary-green);
 }
 
 .booking-filter-panel .gwt-CheckBox {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    margin: 6px 16px 6px 0;
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	margin: 6px 16px 6px 0;
 }
 
 .booking-filter-panel input[type="checkbox"] {
-    accent-color: var(--color-primary-green);
-    cursor: pointer;
+	accent-color: var(--color-primary-green);
+	cursor: pointer;
 }
 
 .booking-filter-dates {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 12px;
+	display: grid;
+	grid-template-columns: 30px minmax(0, 1fr);
+	align-items: center;
+	column-gap: 8px;
+	row-gap: 8px;
+	font-size: 13px;
 }
 
 .booking-filter-dates input {
-    padding: 8px 12px;
-    border: 1px solid var(--color-grid);
-    border-radius: 8px;
-    font: inherit;
-    background: var(--color-surface);
+	width: 100%;
+	min-width: 0;
+	height: 38px;
+	box-sizing: border-box;
+	padding: 7px 10px;
 }
 
 .booking-filter-actions {
-    display: flex;
-    justify-content: flex-end;
-    flex-wrap: wrap;
-    gap: 12px;
-    margin: 16px 0 24px;
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	flex-shrink: 0;
 }
 
+.booking-filter-actions .btn {
+	width: auto;
+	min-width: 0;
+	padding: 6px 10px;
+	font-size: 12px;
+	font-weight: 600;
+	line-height: 1.2;
+	border-radius: 7px;
+}
+
+.booking-filter-actions .booking-filter-reset {
+	width: 29px;
+	height: 29px;
+	padding: 0;
+	border: 1px solid var(--color-grid);
+	border-radius: 7px;
+	background: var(--color-grid-light);
+	color: var(--color-secondary-green);
+	font-size: 19px;
+	font-weight: 400;
+}
+
+.booking-filter-actions .booking-filter-reset:hover:not(:disabled) {
+	background: var(--color-grid);
+}
 
 /* =========================================
    LISTA PRENOTAZIONI
    ========================================= */
 
 .booking-list {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
 }
-
 
 /* =========================================
    SCHEDA PRENOTAZIONE
    ========================================= */
 
 .booking-card {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    padding: 20px;
-    background: var(--color-surface);
-    border: 1px solid var(--color-grid);
-    border-radius: 12px;
-    box-shadow: 0 2px 6px var(--color-shadow-soft);
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	padding: 20px;
+	background: var(--color-surface);
+	border: 1px solid var(--color-grid);
+	border-radius: 12px;
+	box-shadow: 0 2px 6px var(--color-shadow-soft);
 }
 
 .booking-card-heading {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 12px;
-    padding-bottom: 12px;
-    margin-bottom: 4px;
-    border-bottom: 1px solid var(--color-grid);
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	flex-wrap: wrap;
+	gap: 12px;
+	padding-bottom: 12px;
+	margin-bottom: 4px;
+	border-bottom: 1px solid var(--color-grid);
 }
 
 .booking-card-title {
-    color: var(--color-title-shoe-wax);
-    font-size: 20px;
-    font-weight: 700;
-    overflow-wrap: anywhere;
+	color: var(--color-title-shoe-wax);
+	font-size: 20px;
+	font-weight: 700;
+	overflow-wrap: anywhere;
 }
-
 
 /* =========================================
    STATO PRENOTAZIONE
    ========================================= */
 
 .booking-card-status {
-    padding: 6px 12px;
-    border-radius: 20px;
-    font-size: 13px;
-    font-weight: 600;
-    white-space: nowrap;
+	padding: 6px 12px;
+	border-radius: 20px;
+	font-size: 13px;
+	font-weight: 600;
+	white-space: nowrap;
 }
 
 .booking-accepted {
-    color: var(--color-dark-green);
-    background: var(--color-light-green);
+	color: var(--color-dark-green);
+	background: var(--color-light-green);
 }
 
 .booking-completed {
-    color: var(--color-text-muted);
-    background: var(--color-grid-light);
+	color: var(--color-text-muted);
+	background: var(--color-grid-light);
 }
-
 
 /* =========================================
    PULSANTE CHAT
    ========================================= */
 
+.booking-lesson-row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+
 .booking-chat-button {
-    align-self: flex-end;
-    margin-top: 8px;
+	flex-shrink: 0;
+	margin: 0;
 }
 
 .booking-chat-button:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
+	opacity: 0.6;
+	cursor: not-allowed;
 }
-
 
 /* =========================================
    ADATTAMENTO AGLI SCHERMI PICCOLI
    ========================================= */
 
 @media (max-width: 600px) {
-    .booking-page {
-        margin: 16px auto;
-        padding: 0 12px;
-    }
+	.booking-page {
+		margin: 16px auto;
+		padding: 0 12px;
+	}
 
-    .booking-card,
-    .booking-filter-panel {
-        padding: 16px;
-    }
+	.booking-card,
+	.booking-filter-panel {
+		padding: 16px;
+	}
 
-    .booking-card-title {
-        font-size: 18px;
-    }
+	.booking-card-title {
+		font-size: 18px;
+	}
 
-    .booking-chat-button {
-        width: 100%;
-    }
 
-    .booking-filter-actions {
-        justify-content: center;
-    }
+
 }
 
 /* =========================================
@@ -191,105 +236,247 @@
    ========================================= */
 
 .booking-calendar-navigation {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 16px;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	margin-bottom: 16px;
 }
 
 .booking-calendar-navigation button {
-    cursor: pointer;
-    font-size: 20px;
-    padding: 6px 14px;
-    border-radius: 6px;
+	cursor: pointer;
+	font-size: 20px;
+	padding: 6px 14px;
+	border-radius: 6px;
 }
 
 .booking-calendar-event {
-    cursor: pointer;
-    overflow: hidden;
+	cursor: pointer;
+	overflow: hidden;
 }
 
 .booking-calendar-event.booking-calendar-student {
-    background-color: #dcefe1;
-    border-color: #26834c;
-    color: #205c36;
+	background-color: #dcefe1;
+	border-color: #26834c;
+	color: #205c36;
 }
 
 .booking-calendar-event.booking-calendar-teacher {
-    background-color: #dce9fa;
-    border-color: #3478c8;
-    color: #245491;
+	background-color: #dce9fa;
+	border-color: #3478c8;
+	color: #245491;
 }
 
 .booking-calendar-event:hover {
-    filter: brightness(0.95);
+	filter: brightness(0.95);
 }
 
 .booking-calendar-user {
-    font-size: 11px;
-    overflow: hidden;
-    text-overflow: ellipsis;
+	font-size: 11px;
+	overflow: hidden;
+	text-overflow: ellipsis;
 }
 
 .tsc-day-date {
-    font-size: 12px;
-    font-weight: 500;
+	font-size: 12px;
+	font-weight: 500;
 }
 
 /* Legenda del calendario */
 
 .booking-calendar-legend {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 24px;
-    margin-top: 16px;
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 24px;
+	margin-top: 16px;
 }
 
 .booking-legend-item {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 13px;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	font-size: 13px;
 }
 
 .booking-legend-color {
-    width: 14px;
-    height: 14px;
-    border-radius: 4px;
-    border: 1px solid;
+	width: 14px;
+	height: 14px;
+	border-radius: 4px;
+	border: 1px solid;
 }
 
 .booking-legend-color.booking-calendar-student {
-    background-color: #dcefe1;
-    border-color: #26834c;
+	background-color: #dcefe1;
+	border-color: #26834c;
 }
 
 .booking-legend-color.booking-calendar-teacher {
-    background-color: #dce9fa;
-    border-color: #3478c8;
+	background-color: #dce9fa;
+	border-color: #3478c8;
 }
 
+/* Layout delle prenotazioni */
+
 .booking-page {
-    max-width: 1500px;
+	max-width: 1800px;
+}
+
+.booking-layout {
+	display: grid;
+	grid-template-columns: 260px minmax(0, 1fr);
+	gap: 24px;
+	align-items: start;
+}
+
+.booking-sidebar {
+	position: sticky;
+	top: 1rem;
+	min-width: 0;
+	max-height: calc(100dvh - var(--app-shell-header-height, 4.5rem) - 2rem);
+	overflow-y: auto;
 }
 
 .booking-content {
-    display: grid;
-    grid-template-columns: minmax(260px, 1fr) minmax(0, 2fr);
-    gap: 24px;
-    align-items: start;
+	display: grid;
+	grid-template-columns: minmax(260px, 1fr) minmax(0, 2fr);
+	gap: 24px;
+	align-items: start;
+	min-width: 0;
 }
 
 .booking-calendar-container {
-    min-width: 0;
-    overflow-x: auto;
+	min-width: 0;
+	overflow-x: auto;
 }
 
-@media (max-width: 900px) {
-    .booking-content {
-        grid-template-columns: 1fr;
-    }
+@media (max-width: 64rem) {
+	.booking-content {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+@media (max-width: 850px) {
+	.booking-layout {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.booking-sidebar {
+		position: static;
+		max-height: none;
+		overflow-y: visible;
+	}
+}
+
+/* =========================================
+   RICERCA UTENTI E ANNUNCI
+   ========================================= */
+
+.booking-search-section {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	min-width: 0;
+}
+
+.booking-search-row {
+	display: grid;
+	grid-template-columns: 58px minmax(0, 1fr) 28px;
+	align-items: center;
+	gap: 6px;
+	min-width: 0;
+}
+
+.booking-search-row .form-field-caption {
+	margin: 0;
+	font-size: 13px;
+	white-space: nowrap;
+}
+
+.booking-search-section input[type="text"] {
+	width: 100%;
+	min-width: 0;
+	height: 32px;
+	box-sizing: border-box;
+	padding: 0 8px;
+	font-size: 12px;
+	line-height: 32px;
+	border: 1px solid var(--color-grid);
+	border-radius: 4px;
+	background: var(--color-surface);
+	box-shadow: none;
+	outline: none;
+	appearance: none;
+	-webkit-appearance: none;
+	-moz-appearance: none;
+}
+
+.booking-search-section input[type="text"]:focus {
+	border-color: var(--color-primary-green);
+	box-shadow: none;
+	outline: none;
+}
+
+.booking-search-clear {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 28px;
+	height: 28px;
+	padding: 0;
+	color: #6b7280;
+	background: transparent;
+	border: none;
+	border-radius: 6px;
+	font-family: inherit;
+	font-size: 19px;
+	line-height: 1;
+	cursor: pointer;
+}
+
+.booking-search-clear:hover {
+	color: #14532d;
+	background: #f0f7f2;
+}
+
+.booking-search-clear:focus-visible {
+	outline: 2px solid #438d67;
+	outline-offset: 2px;
+}
+
+.booking-search-options {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	max-height: 120px;
+	overflow-y: auto;
+}
+
+.booking-search-options .gwt-CheckBox {
+	margin: 3px 0;
+	font-size: 13px;
+	overflow-wrap: anywhere;
+}
+
+/* =========================================
+   RUOLO E STATO AFFIANCATI
+   ========================================= */
+
+.booking-role-status-row {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 12px;
+	align-items: start;
+}
+
+.booking-role-status-row .booking-filter-options {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 4px;
+}
+
+.booking-role-status-row .booking-filter-options .gwt-CheckBox {
+	margin: 0;
 }
