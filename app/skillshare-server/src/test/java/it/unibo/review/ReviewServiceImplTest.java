@@ -2,6 +2,7 @@ package it.unibo.review;
 
 import com.google.gwt.user.server.rpc.jakarta.AbstractRemoteServiceServlet;
 
+import it.unibo.exchange.ExchangeRequest;
 import it.unibo.profile.AuthError;
 import it.unibo.profile.AuthException;
 
@@ -21,6 +22,7 @@ import static org.mockito.Mockito.*;
 class ReviewServiceImplTest {
 
     private static final String MAIL = "a@b.it";
+    private static final String EXCHANGE_ID = "exchange-1";
 
     private ReviewManager manager;
     private ReviewServiceImpl service;
@@ -68,11 +70,11 @@ class ReviewServiceImplTest {
         Review review = new Review();
         Review saved = new Review();
 
-        when(manager.saveReview(review, MAIL)).thenReturn(saved);
+        when(manager.saveReview(review, EXCHANGE_ID,MAIL)).thenReturn(saved);
 
-        assertSame(saved, service.saveReview(review));
+        assertSame(saved, service.saveReview(review,EXCHANGE_ID));
 
-        verify(manager).saveReview(review, MAIL);
+        verify(manager).saveReview(review, EXCHANGE_ID,MAIL);
     }
 
     @Test
@@ -83,9 +85,9 @@ class ReviewServiceImplTest {
 
         Review review = new Review();
 
-        service.saveReview(review);
+        service.saveReview(review,EXCHANGE_ID);
 
-        verify(manager).saveReview(review, null);
+        verify(manager).saveReview(review,EXCHANGE_ID, null);
     }
 
     @Test
@@ -96,14 +98,14 @@ class ReviewServiceImplTest {
 
         Review review = new Review();
 
-        when(manager.saveReview(review, MAIL))
+        when(manager.saveReview(review, EXCHANGE_ID,MAIL))
             .thenThrow(new ReviewException(
                 List.of(ReviewError.RATING_MISSING)
             ));
 
         ReviewException thrown = assertThrows(
             ReviewException.class,
-            () -> service.saveReview(review)
+            () -> service.saveReview(review,EXCHANGE_ID)
         );
 
         assertEquals(
@@ -120,14 +122,14 @@ class ReviewServiceImplTest {
 
         Review review = new Review();
 
-        when(manager.saveReview(review, null))
+        when(manager.saveReview(review, EXCHANGE_ID,null))
             .thenThrow(new AuthException(
                 AuthError.NOT_AUTHENTICATED
             ));
 
         AuthException thrown = assertThrows(
             AuthException.class,
-            () -> service.saveReview(review)
+            () -> service.saveReview(review,EXCHANGE_ID)
         );
 
         assertEquals(
@@ -249,5 +251,53 @@ class ReviewServiceImplTest {
         service.getReviewStatistics("advert-1");
 
         verify(manager).getReviewStatistics("advert-1", null);
+    }
+    @Test
+    void getPendingReviewRequests_authenticatedUser_returnsRequests()
+            throws Exception {
+
+        loginUser();
+
+        List<ExchangeRequest> expected =
+                List.of(new ExchangeRequest());
+
+        when(manager.getPendingReviewRequests(MAIL))
+            .thenReturn(expected);
+
+        assertEquals(
+            expected,
+            service.getPendingReviewRequests()
+        );
+
+        verify(manager).getPendingReviewRequests(MAIL);
+    }
+    @Test
+    void getPendingReviewRequests_noRequests_returnsEmptyList()
+            throws Exception {
+
+        loginUser();
+
+        when(manager.getPendingReviewRequests(MAIL))
+            .thenReturn(List.of());
+
+        assertTrue(
+            service.getPendingReviewRequests().isEmpty()
+        );
+    }
+    @Test
+    void getPendingReviewRequests_unauthenticatedUser_throwsAuthException()
+            throws Exception {
+
+        when(request.getSession(false)).thenReturn(null);
+
+        when(manager.getPendingReviewRequests(null))
+            .thenThrow(new AuthException(
+                AuthError.NOT_AUTHENTICATED
+            ));
+
+        assertThrows(
+            AuthException.class,
+            () -> service.getPendingReviewRequests()
+        );
     }
 }

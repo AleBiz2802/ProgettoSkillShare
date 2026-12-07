@@ -43,6 +43,8 @@ public class ReviewForm extends Composite {
 
     private final FormErrors<ReviewError> formErrors;
 
+    private final String exchangeRequestId;
+
 
 
     /** Aggiorna la valutazione selezionata. */
@@ -142,7 +144,7 @@ public class ReviewForm extends Composite {
         }
         setFormEnabled(false);
         submitButton.setText("Invio in corso...");
-        reviewService.saveReview(review,new AppCallback<Review>(){
+        reviewService.saveReview(review,exchangeRequestId,new AppCallback<Review>(){
             @Override
             public void onSuccess(Review result) {
                 if (isOutdated()) {
@@ -170,9 +172,10 @@ public class ReviewForm extends Composite {
 
     }
 
-    public ReviewForm(String advertId) {
+    public ReviewForm(String advertId,String exchangeRequestId) {
         
         this.advertId = advertId;
+        this.exchangeRequestId = exchangeRequestId;
 
 
         FlowPanel form = new FlowPanel();
