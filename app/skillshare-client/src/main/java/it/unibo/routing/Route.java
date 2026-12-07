@@ -13,6 +13,7 @@ import it.unibo.profile.LogInGUI;
 import it.unibo.profile.RegistrationGui;
 import it.unibo.profile.User;
 import it.unibo.profile.edit.ModifyProfileGUI;
+import it.unibo.review.ReviewGUI;
 import it.unibo.exchange.ModifyExchangeRequestGUI;
 import it.unibo.exchange.ReceivedRequestsGUI;
 
@@ -40,7 +41,8 @@ public enum Route {
     VIEW_AUTHOR(AuthorGUI::new),
     CHAT(ChatGUI::new),
     RECEIVED_REQUESTS((user, parameter) -> new ReceivedRequestsGUI(), false, true),
-    BOOKINGS(user -> new BookingGUI());
+    BOOKINGS(user -> new BookingGUI()),
+    REVIEW(ReviewGUI::new);
 
     public static final Route DEFAULT_ROUTE = ADVERTS;
     private static final String SEPARATOR = "/";
