@@ -12,11 +12,17 @@ import it.unibo.skill.TagRepository;
 import it.unibo.exchange.ExchangeRequestRepository;
 import it.unibo.exchange.ExchangeRequest;
 import it.unibo.exchange.ExchangeRequestStatus;
+import it.unibo.exchange.ExchangeRequestUpdate;
+import it.unibo.exchange.UpdateAuthor;
+import it.unibo.exchange.UpdateReason;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.Date;
 import java.util.List;
 
@@ -25,6 +31,9 @@ import static org.junit.jupiter.api.Assertions.*;
 class AdvManagerTest {
     private static final String MAIL = "a@b.it";
     private static final String USERNAME = "username";
+    private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-12-01T10:00:00Z"), ZoneOffset.UTC);
+    private static final Date NOW_DATE = new Date(CLOCK.millis());
+    private static final Date SENT_AT = new Date(1000);
 
     private AdvRepository adverts;
     private TagRepository catalog;
@@ -39,8 +48,7 @@ class AdvManagerTest {
         catalog = new TagRepository();
         users = new UserRepository();
         exchangeRequests = new ExchangeRequestRepository();
-
-        manager = new AdvManager(adverts, users, catalog, exchangeRequests, new DatabaseTransactionRunner());
+        manager = new AdvManager(adverts, users, catalog, exchangeRequests, new DatabaseTransactionRunner(), CLOCK);
 
         registerUser(users, MAIL, USERNAME, "Matematica", "Fisica");
         DatabaseCore.commit();
@@ -345,7 +353,7 @@ class AdvManagerTest {
 
     @Test
     void publish_saveFailure_leavesTagCatalogUnchanged() {
-        AdvManager failingManager = new AdvManager(new FailingAdvRepository(), users, catalog, exchangeRequests, new DatabaseTransactionRunner());
+        AdvManager failingManager = new AdvManager(new FailingAdvRepository(), users, catalog, exchangeRequests, new DatabaseTransactionRunner(), CLOCK);
 
         Advert advert = compliantAdvert();
         advert.setRequestedSkills(List.of(new Tag("Chitarra")));
@@ -360,7 +368,7 @@ class AdvManagerTest {
     void modify_saveFailure_leavesAdvertAndTagCatalogUnchanged() {
         commitAdvert(storedAdvert("adv-1", USERNAME, new Date(1000)));
 
-        AdvManager failingManager = new AdvManager(new FailingAdvRepository(), users, catalog, exchangeRequests, new DatabaseTransactionRunner());
+        AdvManager failingManager = new AdvManager(new FailingAdvRepository(), users, catalog, exchangeRequests, new DatabaseTransactionRunner(), CLOCK);
 
         Advert updated = compliantAdvert();
         updated.setTitle("Titolo modificato");
@@ -429,7 +437,7 @@ class AdvManagerTest {
         request.setId("request-1");
         request.setAdvertId("adv-1");
         request.setTimeSlot(removedSlot);
-        request.changeStatus(ExchangeRequestStatus.WAITING, null);
+        request.record(new ExchangeRequestUpdate(SENT_AT, UpdateReason.SENT));
 
         exchangeRequests.saveRequest(request);
         DatabaseCore.commit();
@@ -447,7 +455,7 @@ class AdvManagerTest {
     }
 
     @Test
-    void modify_removedTimeSlot_setsUpdatedAtOfInvalidatedRequest() throws Exception {
+    void modify_removedTimeSlot_recordsSlotRemovedUpdateAtClockInstant() throws Exception {
         TimeSlot removedSlot = new TimeSlot(Weekday.MONDAY, 15 * 60, 18 * 60);
         commitAdvert(storedAdvert("adv-1", USERNAME, new Date(1000)));
 
@@ -455,19 +463,26 @@ class AdvManagerTest {
         request.setId("request-1");
         request.setAdvertId("adv-1");
         request.setTimeSlot(removedSlot);
-        request.changeStatus(ExchangeRequestStatus.WAITING, null);
-        request.setUpdatedAt(new Date(1000));
+        request.record(new ExchangeRequestUpdate(SENT_AT, UpdateReason.SENT));
         exchangeRequests.saveRequest(request);
         DatabaseCore.commit();
 
         Advert updated = compliantAdvert();
         updated.setAvailability(List.of(new TimeSlot(Weekday.TUESDAY, 15 * 60, 18 * 60)));
-        Date beforeModification = new Date();
 
         manager.modify("adv-1", MAIL, updated);
 
-        Date updatedAt = exchangeRequests.findRequestById("request-1").getUpdatedAt();
-        assertFalse(updatedAt.before(beforeModification));
+        ExchangeRequest stored = exchangeRequests.findRequestById("request-1");
+        assertEquals(List.of(UpdateReason.SENT, UpdateReason.SLOT_REMOVED), stored.getUpdates()
+                .stream()
+                .map(ExchangeRequestUpdate::getReason)
+                .toList());
+        ExchangeRequestUpdate recorded = stored.getUpdates().get(1);
+        assertEquals(NOW_DATE, recorded.getAt());
+        assertEquals(UpdateAuthor.SYSTEM, recorded.getAuthor());
+        assertEquals(ExchangeRequestStatus.INVALIDATED, recorded.getStatus());
+        assertEquals(SENT_AT, stored.getSentAt());
+        assertEquals(NOW_DATE, stored.getUpdatedAt());
     }
 
     @Test
@@ -481,7 +496,7 @@ class AdvManagerTest {
         request.setAdvertId("adv-1");
         request.setTimeSlot(removedSlot);
         request.setLessonDate("2026-12-07");
-        request.changeStatus(ExchangeRequestStatus.ACCEPTED, null);
+        request.record(new ExchangeRequestUpdate(SENT_AT, UpdateReason.ACCEPTED));
 
         exchangeRequests.saveRequest(request);
         DatabaseCore.commit();
@@ -495,6 +510,7 @@ class AdvManagerTest {
         ExchangeRequest stored = exchangeRequests.findRequestById("request-1");
 
         assertEquals(ExchangeRequestStatus.ACCEPTED, stored.getStatus());
+        assertEquals(1, stored.getUpdates().size());
         assertEquals("2026-12-07", stored.getLessonDate());
         assertEquals(removedSlot, stored.getTimeSlot());
     }
@@ -513,7 +529,7 @@ class AdvManagerTest {
         request.setId("request-1");
         request.setAdvertId("adv-1");
         request.setTimeSlot(unchangedSlot);
-        request.changeStatus(ExchangeRequestStatus.WAITING, null);
+        request.record(new ExchangeRequestUpdate(SENT_AT, UpdateReason.SENT));
 
         exchangeRequests.saveRequest(request);
         DatabaseCore.commit();
@@ -527,6 +543,7 @@ class AdvManagerTest {
         ExchangeRequest stored = exchangeRequests.findRequestById("request-1");
 
         assertEquals(ExchangeRequestStatus.WAITING, stored.getStatus());
+        assertEquals(1, stored.getUpdates().size());
     }
 
     @Test
@@ -542,7 +559,7 @@ class AdvManagerTest {
         request.setId("request-1");
         request.setAdvertId("adv-2");
         request.setTimeSlot(slot);
-        request.changeStatus(ExchangeRequestStatus.WAITING, null);
+        request.record(new ExchangeRequestUpdate(SENT_AT, UpdateReason.SENT));
 
         exchangeRequests.saveRequest(request);
         DatabaseCore.commit();
@@ -556,6 +573,7 @@ class AdvManagerTest {
         ExchangeRequest stored = exchangeRequests.findRequestById("request-1");
 
         assertEquals(ExchangeRequestStatus.WAITING, stored.getStatus());
+        assertEquals(1, stored.getUpdates().size());
     }
 
     @Test
@@ -568,7 +586,7 @@ class AdvManagerTest {
         request.setId("request-1");
         request.setAdvertId("adv-1");
         request.setTimeSlot(slot);
-        request.changeStatus(ExchangeRequestStatus.WAITING, null);
+        request.record(new ExchangeRequestUpdate(SENT_AT, UpdateReason.SENT));
 
         exchangeRequests.saveRequest(request);
         DatabaseCore.commit();
@@ -595,7 +613,7 @@ class AdvManagerTest {
         request.setId("request-1");
         request.setAdvertId("adv-1");
         request.setTimeSlot(originalSlot);
-        request.changeStatus(ExchangeRequestStatus.WAITING, null);
+        request.record(new ExchangeRequestUpdate(SENT_AT, UpdateReason.SENT));
 
         exchangeRequests.saveRequest(request);
         DatabaseCore.commit();
@@ -606,7 +624,10 @@ class AdvManagerTest {
 
         manager.modify("adv-1", MAIL, updated);
 
-        assertEquals(ExchangeRequestStatus.INVALIDATED, exchangeRequests.findRequestById("request-1").getStatus());
+        ExchangeRequest stored = exchangeRequests.findRequestById("request-1");
+        assertEquals(ExchangeRequestStatus.INVALIDATED, stored.getStatus());
+        assertEquals(UpdateReason.SLOT_REMOVED, stored.getUpdates().get(1).getReason());
+        assertEquals(NOW_DATE, stored.getUpdatedAt());
     }
 
     @Test
@@ -621,13 +642,13 @@ class AdvManagerTest {
         request.setId("request-1");
         request.setAdvertId("adv-1");
         request.setTimeSlot(originalSlot);
-        request.changeStatus(ExchangeRequestStatus.WAITING, null);
+        request.record(new ExchangeRequestUpdate(SENT_AT, UpdateReason.SENT));
 
         exchangeRequests.saveRequest(request);
         DatabaseCore.commit();
 
         // Repository che aggiorna la richiesta e poi genera un errore
-        AdvManager failingManager = new AdvManager(adverts, users, catalog, new FailingExchangeRequestRepository(), new DatabaseTransactionRunner());
+        AdvManager failingManager = new AdvManager(adverts, users, catalog, new FailingExchangeRequestRepository(), new DatabaseTransactionRunner(), CLOCK);
 
         // Modifichiamo la fascia dell'annuncio
         Advert updated = compliantAdvert();
@@ -644,6 +665,7 @@ class AdvManagerTest {
         ExchangeRequest storedRequest = exchangeRequests.findRequestById("request-1");
 
         assertEquals(ExchangeRequestStatus.WAITING, storedRequest.getStatus());
+        assertEquals(1, storedRequest.getUpdates().size());
     }
 
     @Test

@@ -4,7 +4,6 @@ import it.unibo.routing.Route;
 
 /** Voci del menù della cornice delle pagine autenticate, nell'ordine in cui compaiono. */
 public enum MenuItem {
-    ADVERTS("Pagina degli annunci", Route.ADVERTS),
     MY_ADVS("I miei annunci", Route.MY_ADVS),
     CHAT("Chat", Route.CHAT),
     RECEIVED_REQUESTS("Gestione richieste", Route.RECEIVED_REQUESTS),

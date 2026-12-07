@@ -10,8 +10,10 @@ import it.unibo.skill.TagException;
 import it.unibo.skill.TagRepository;
 import it.unibo.exchange.ExchangeRequestRepository;
 import it.unibo.exchange.ExchangeRequest;
-import it.unibo.exchange.ExchangeRequestStatus;
+import it.unibo.exchange.ExchangeRequestUpdate;
+import it.unibo.exchange.UpdateReason;
 
+import java.time.Clock;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.ArrayList;
@@ -33,20 +35,24 @@ public class AdvManager {
     private final TagRepository tags;           // Catalogo dei tag: per la controprestazione
     private final TransactionRunner transactions;
     private final ExchangeRequestRepository exchangeRequests;
+    private final Clock clock;                  // Orologio per l'istante degli aggiornamenti delle richieste
 
     /**
      * Costruisce un {@code AdvManager}
-     * @param adverts      repository degli <i>annunci</i>: non {@code null}
-     * @param users        repository degli <i>utenti</i>: non {@code null}
-     * @param tags         <i>catalogo</i> dei tag: non {@code null}
-     * @param transactions esecutore delle <i>transazioni</i>: non {@code null}
+     * @param adverts          repository degli <i>annunci</i>: non {@code null}
+     * @param users            repository degli <i>utenti</i>: non {@code null}
+     * @param tags             <i>catalogo</i> dei tag: non {@code null}
+     * @param exchangeRequests repository delle <i>richieste</i> di scambio: non {@code null}
+     * @param transactions     esecutore delle <i>transazioni</i>: non {@code null}
+     * @param clock            <i>orologio</i> per l'istante degli aggiornamenti delle richieste: non {@code null}
      */
-    AdvManager(AdvInterface adverts, AuthenticationInterface users, TagRepository tags, ExchangeRequestRepository exchangeRequests, TransactionRunner transactions) {
+    AdvManager(AdvInterface adverts, AuthenticationInterface users, TagRepository tags, ExchangeRequestRepository exchangeRequests, TransactionRunner transactions, Clock clock) {
         this.adverts = adverts;
         this.users = users;
         this.tags = tags;
         this.exchangeRequests = exchangeRequests;
         this.transactions = transactions;
+        this.clock = clock;
     }
 
     /**
@@ -213,10 +219,10 @@ public class AdvManager {
 
             // Invalida le richieste in attesa associate alle fasce rimosse
             if (!removedSlots.isEmpty()) {
-                Date invalidatedAt = new Date();
+                Date invalidatedAt = new Date(clock.millis());
                 for (ExchangeRequest request : exchangeRequests.findPendingRequestsByAdvertId(original.getId())) {
                     if (removedSlots.contains(request.getTimeSlot())) {
-                        request.changeStatus(ExchangeRequestStatus.INVALIDATED, invalidatedAt);
+                        request.record(new ExchangeRequestUpdate(invalidatedAt, UpdateReason.SLOT_REMOVED));
                         exchangeRequests.updateRequest(request);
                     }
                 }
