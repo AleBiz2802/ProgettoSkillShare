@@ -11,8 +11,11 @@ import com.google.gwt.user.client.ui.Composite;
 import com.google.gwt.user.client.ui.FlowPanel;
 import com.google.gwt.user.client.ui.Label;
 
+import it.unibo.App;
+import it.unibo.chat.ChatGUI;
 import it.unibo.exchange.Lesson;
 import it.unibo.exchange.LessonDates;
+import it.unibo.routing.Route;
 
 public class BookingCard extends Composite implements HasSelectionHandlers<Booking> {
     static {
@@ -20,6 +23,11 @@ public class BookingCard extends Composite implements HasSelectionHandlers<Booki
     }
 
     private final FlowPanel card = new FlowPanel();
+
+    /** Apre la chat associata alla prenotazione. */
+    private void openChat(Booking booking) {
+        App.navigate(Route.CHAT, ChatGUI.parameter(booking.getCounterpartyUsername(), booking.getAdvertId()));
+    }
 
     public BookingCard(Booking booking) {
         card.setStyleName("booking-card");
@@ -53,7 +61,10 @@ public class BookingCard extends Composite implements HasSelectionHandlers<Booki
         Button chatButton = new Button("Apri chat");
         chatButton.setStyleName("btn");
         chatButton.addStyleName("booking-chat-button");
-        chatButton.setEnabled(false);
+        chatButton.addClickHandler(event -> {
+            event.stopPropagation();
+            openChat(booking);
+        });
 
         lessonRow.add(chatButton);
         card.add(lessonRow);

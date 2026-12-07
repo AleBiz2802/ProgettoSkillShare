@@ -9,6 +9,7 @@ import it.unibo.chat.ChatUpdateObserver;
 import it.unibo.chat.ChatUpdates;
 import it.unibo.routing.Route;
 import it.unibo.control.ActionLink;
+import it.unibo.notification.NotificationPanel;
 import it.unibo.profile.ProfileView;
 import it.unibo.profile.User;
 import it.unibo.profile.UserBadge;
@@ -63,6 +64,7 @@ public class AppShell extends Composite implements AcceptsOneWidget {
     private Overlay profileOverlay;
     private Overlay menuOverlay;
     private boolean chatUnread;
+    private final NotificationPanel notificationPanel = new NotificationPanel();
 
     /**
      * Crea la cornice per un utente e la registra tra gli osservatori di {@link ChatUpdates}.
@@ -92,6 +94,7 @@ public class AppShell extends Composite implements AcceptsOneWidget {
         header.add(menuButton);
         header.add(logo);
         header.add(menu);
+        header.add(notificationPanel);
         header.add(userBadge);
 
         FlowPanel shell = new FlowPanel();

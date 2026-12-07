@@ -115,4 +115,22 @@ public class ExchangeRequestRepository {
             throw new IllegalArgumentException("La richiesta e il suo identificativo sono obbligatori");
         }
     }
+
+    /** Restituisce gli scambi accettati e non ancora recensiti dello studente. */
+    public List<ExchangeRequest> findUnreviewedRequestsByStudent(String username) {
+
+        List<ExchangeRequest> result = new ArrayList<>();
+
+        for (ExchangeRequest exchange :
+                findAcceptedRequestsByUser(username)) {
+
+            if (username.equals(exchange.getStudentUsername())
+                    && !exchange.isReviewed()) {
+
+                result.add(exchange);
+            }
+        }
+
+        return result;
+    }
 }

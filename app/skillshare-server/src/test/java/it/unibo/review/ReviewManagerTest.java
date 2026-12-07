@@ -1,9 +1,15 @@
 package it.unibo.review;
 
 import it.unibo.adv.Advert;
+import it.unibo.adv.TimeSlot;
+import it.unibo.adv.Weekday;
 import it.unibo.adv.AdvRepository;
 import it.unibo.database.DatabaseCore;
 import it.unibo.database.DatabaseTransactionRunner;
+import it.unibo.exchange.ExchangeRequest;
+import it.unibo.exchange.ExchangeRequestRepository;
+import it.unibo.exchange.ExchangeRequestUpdate;
+import it.unibo.exchange.UpdateReason;
 import it.unibo.profile.AuthError;
 import it.unibo.profile.AuthException;
 import it.unibo.profile.StoredUser;
@@ -16,6 +22,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.Date;
 import java.util.List;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -24,18 +31,27 @@ class ReviewManagerTest {
     private static final String MAIL = "a@b.it";
     private static final String USERNAME = "username";
     private static final String ADVERT_ID = "adv-1";
+    private static final String EXCHANGE_ID = "exchange-1";
+    
 
     private AdvRepository adverts;
     private UserRepository users;
     private ReviewRepository reviews;
     private ReviewManager manager;
+    private ExchangeRequestRepository exchanges;
 
-    /** Salva una recensione con la valutazione specificata. */
+    /** Salva una recensione associata a uno scambio distinto. */
     private Review saveReviewWithRating(int rating) throws Exception {
+
+        String exchangeId = UUID.randomUUID().toString();
+
+        registerExchange(exchangeId);
+        DatabaseCore.commit();
+
         Review review = compliantReview();
         review.setRating(rating);
 
-        return manager.saveReview(review, MAIL);
+        return manager.saveReview(review, exchangeId, MAIL);
     }
 
     @BeforeEach
@@ -45,16 +61,19 @@ class ReviewManagerTest {
         adverts = new AdvRepository();
         users = new UserRepository();
         reviews = new ReviewRepository();
+        exchanges = new ExchangeRequestRepository();
 
         manager = new ReviewManager(
             adverts,
             users,
             reviews,
-            new DatabaseTransactionRunner()
+            new DatabaseTransactionRunner(),
+            exchanges
         );
 
         registerUser();
         registerAdvert();
+        registerExchange(EXCHANGE_ID);
 
         DatabaseCore.commit();
     }
@@ -85,6 +104,25 @@ class ReviewManagerTest {
         adverts.saveAdvert(advert);
     }
 
+    /** Salva uno scambio valido utilizzato nei test. */
+    private void registerExchange(String exchangeId) {
+
+        ExchangeRequest exchange = new ExchangeRequest();
+
+        exchange.setId(exchangeId);
+        exchange.setAdvertId(ADVERT_ID);
+        exchange.setStudentUsername(USERNAME);
+        exchange.setTeacherUsername("altroAutore");
+        exchange.setLessonDate("2026-11-02");
+
+        exchange.setTimeSlot(new TimeSlot(Weekday.MONDAY, 600, 660));
+
+        exchange.record(new ExchangeRequestUpdate(new Date(),UpdateReason.ACCEPTED));
+
+        exchange.setReviewed(false);
+        exchanges.saveRequest(exchange);
+    }
+
     /** Crea una recensione conforme da inviare al manager. */
     private static Review compliantReview() {
         Review review = new Review();
@@ -100,7 +138,7 @@ class ReviewManagerTest {
 
     @Test
     void saveReview_compliantReview_savesReview() throws Exception {
-        Review saved = manager.saveReview(compliantReview(), MAIL);
+        Review saved = manager.saveReview(compliantReview(),EXCHANGE_ID, MAIL);
 
         assertNotNull(saved);
         assertNotNull(saved.getId());
@@ -127,7 +165,7 @@ class ReviewManagerTest {
 
         Date beforeSaving = new Date();
 
-        Review saved = manager.saveReview(review, MAIL);
+        Review saved = manager.saveReview(review,EXCHANGE_ID, MAIL);
 
         assertNotEquals("client-id", saved.getId());
 
@@ -150,7 +188,7 @@ class ReviewManagerTest {
     void saveReview_unauthenticatedUser_throwsAuthException() {
         AuthException thrown = assertThrows(
             AuthException.class,
-            () -> manager.saveReview(compliantReview(), null)
+            () -> manager.saveReview(compliantReview(), EXCHANGE_ID,null)
         );
 
         assertEquals(AuthError.NOT_AUTHENTICATED, thrown.getError());
@@ -161,9 +199,7 @@ class ReviewManagerTest {
     void saveReview_unknownUser_throwsAuthException() {
         AuthException thrown = assertThrows(
             AuthException.class,
-            () -> manager.saveReview(
-                compliantReview(),
-                "unknown@email.it"
+            () -> manager.saveReview(compliantReview(),EXCHANGE_ID,"unknown@email.it"
             )
         );
 
@@ -177,7 +213,7 @@ class ReviewManagerTest {
     void saveReview_nullReview_throwsReviewException() {
         ReviewException thrown = assertThrows(
             ReviewException.class,
-            () -> manager.saveReview(null, MAIL)
+            () -> manager.saveReview(null,EXCHANGE_ID, MAIL)
         );
 
         assertEquals(
@@ -195,7 +231,7 @@ class ReviewManagerTest {
 
         ReviewException thrown = assertThrows(
             ReviewException.class,
-            () -> manager.saveReview(review, MAIL)
+            () -> manager.saveReview(review, EXCHANGE_ID,MAIL)
         );
 
         assertEquals(
@@ -213,7 +249,7 @@ class ReviewManagerTest {
 
         ReviewException thrown = assertThrows(
             ReviewException.class,
-            () -> manager.saveReview(review, MAIL)
+            () -> manager.saveReview(review, EXCHANGE_ID,MAIL)
         );
 
         assertEquals(
@@ -230,7 +266,7 @@ class ReviewManagerTest {
 
         ReviewException thrown = assertThrows(
             ReviewException.class,
-            () -> manager.saveReview(review, MAIL)
+            () -> manager.saveReview(review,EXCHANGE_ID, MAIL)
         );
 
         assertEquals(
@@ -254,7 +290,7 @@ class ReviewManagerTest {
 
         ReviewException thrown = assertThrows(
             ReviewException.class,
-            () -> manager.saveReview(review, MAIL)
+            () -> manager.saveReview(review, EXCHANGE_ID,MAIL)
         );
 
         assertEquals(
@@ -271,14 +307,14 @@ class ReviewManagerTest {
     void saveReview_invalidReview_preservesPreviouslySavedReview()
             throws Exception {
 
-        Review saved = manager.saveReview(compliantReview(), MAIL);
+        Review saved = manager.saveReview(compliantReview(),EXCHANGE_ID, MAIL);
 
         Review invalid = compliantReview();
         invalid.setRating(-1);
 
         assertThrows(
             ReviewException.class,
-            () -> manager.saveReview(invalid, MAIL)
+            () -> manager.saveReview(invalid,EXCHANGE_ID, MAIL)
         );
 
         assertEquals(1, reviews.reviews().size());
@@ -450,6 +486,302 @@ class ReviewManagerTest {
         assertThrows(
             AuthException.class,
             () -> manager.getReviewStatistics(ADVERT_ID, null)
+        );
+    }
+
+    @Test
+    void saveReview_validExchange_marksExchangeAsReviewed()
+            throws Exception {
+
+        manager.saveReview(
+            compliantReview(),
+            EXCHANGE_ID,
+            MAIL
+        );
+
+        ExchangeRequest stored =
+            exchanges.findRequestById(EXCHANGE_ID);
+
+        assertTrue(stored.isReviewed());
+
+        assertEquals(1, reviews.reviews().size());
+    }
+    @Test
+    void saveReview_alreadyReviewedExchange_throwsReviewException()
+            throws Exception {
+
+        manager.saveReview(
+            compliantReview(),
+            EXCHANGE_ID,
+            MAIL
+        );
+
+        ReviewException thrown = assertThrows(
+            ReviewException.class,
+            () -> manager.saveReview(
+                compliantReview(),
+                EXCHANGE_ID,
+                MAIL
+            )
+        );
+
+        assertEquals(
+            List.of(ReviewError.EXCHANGE_ALREADY_REVIEWED),
+            thrown.getErrors()
+        );
+
+        assertEquals(1, reviews.reviews().size());
+    }
+    @Test
+    void saveReview_unknownExchange_throwsReviewException() {
+
+        ReviewException thrown = assertThrows(
+            ReviewException.class,
+            () -> manager.saveReview(
+                compliantReview(),
+                "unknown-exchange",
+                MAIL
+            )
+        );
+
+        assertEquals(
+            List.of(ReviewError.EXCHANGE_NOT_FOUND),
+            thrown.getErrors()
+        );
+
+        assertTrue(reviews.reviews().isEmpty());
+    }
+    @Test
+    void saveReview_unauthorizedUser_throwsReviewException() {
+
+        ExchangeRequest exchange =
+            exchanges.findRequestById(EXCHANGE_ID);
+
+        exchange.setStudentUsername("altroStudente");
+
+        exchanges.updateRequest(exchange);
+        DatabaseCore.commit();
+
+        ReviewException thrown = assertThrows(
+            ReviewException.class,
+            () -> manager.saveReview(
+                compliantReview(),
+                EXCHANGE_ID,
+                MAIL
+            )
+        );
+
+        assertEquals(
+            List.of(ReviewError.EXCHANGE_NOT_AUTHORIZED),
+            thrown.getErrors()
+        );
+
+        assertTrue(reviews.reviews().isEmpty());
+
+        assertFalse(
+            exchanges.findRequestById(EXCHANGE_ID).isReviewed()
+        );
+    }
+    @Test
+    void saveReview_invalidReview_doesNotMarkExchangeAsReviewed() {
+
+        Review review = compliantReview();
+        review.setRating(-1);
+
+        assertThrows(
+            ReviewException.class,
+            () -> manager.saveReview(
+                review,
+                EXCHANGE_ID,
+                MAIL
+            )
+        );
+
+        assertFalse(
+            exchanges.findRequestById(EXCHANGE_ID).isReviewed()
+        );
+
+        assertTrue(reviews.reviews().isEmpty());
+    }
+    @Test
+    void saveReview_futureLesson_throwsReviewException() {
+
+        ExchangeRequest exchange =
+                exchanges.findRequestById(EXCHANGE_ID);
+
+        exchange.setLessonDate("2099-12-07");
+        exchange.setTimeSlot(
+            new TimeSlot(Weekday.MONDAY, 600, 660)
+        );
+
+        exchanges.updateRequest(exchange);
+        DatabaseCore.commit();
+
+        ReviewException thrown = assertThrows(
+            ReviewException.class,
+            () -> manager.saveReview(
+                compliantReview(), EXCHANGE_ID, MAIL
+            )
+        );
+
+        assertEquals(
+            List.of(ReviewError.EXCHANGE_NOT_REVIEWABLE_YET),
+            thrown.getErrors()
+        );
+
+        assertTrue(reviews.reviews().isEmpty());
+
+        assertFalse(
+            exchanges.findRequestById(EXCHANGE_ID).isReviewed()
+        );
+    }
+    @Test
+    void saveReview_cancelledExchange_throwsReviewException() {
+
+        ExchangeRequest exchange =
+                exchanges.findRequestById(EXCHANGE_ID);
+
+        exchange.record(
+            new ExchangeRequestUpdate(
+                new Date(),
+                UpdateReason.REJECTED
+            )
+        );
+
+        exchanges.updateRequest(exchange);
+        DatabaseCore.commit();
+
+        ReviewException thrown = assertThrows(
+            ReviewException.class,
+            () -> manager.saveReview(
+                compliantReview(), EXCHANGE_ID, MAIL
+            )
+        );
+
+        assertEquals(
+            List.of(ReviewError.EXCHANGE_NOT_ACCEPTED),
+            thrown.getErrors()
+        );
+
+        assertTrue(reviews.reviews().isEmpty());
+
+        assertFalse(
+            exchanges.findRequestById(EXCHANGE_ID).isReviewed()
+        );
+    }
+
+    @Test
+    void getPendingReviewRequests_eligibleExchange_returnsExchange()
+            throws Exception {
+
+        List<ExchangeRequest> result =
+                manager.getPendingReviewRequests(MAIL);
+
+        assertEquals(1, result.size());
+        assertEquals(EXCHANGE_ID, result.get(0).getId());
+    }
+    @Test
+    void getPendingReviewRequests_reviewedExchange_returnsEmptyList()
+            throws Exception {
+
+        manager.saveReview(compliantReview(), EXCHANGE_ID, MAIL);
+
+        assertTrue(
+            manager.getPendingReviewRequests(MAIL).isEmpty()
+        );
+    }
+    @Test
+    void getPendingReviewRequests_teacher_returnsEmptyList()
+            throws Exception {
+
+        ExchangeRequest exchange =
+                exchanges.findRequestById(EXCHANGE_ID);
+
+        exchange.setStudentUsername("altroStudente");
+        exchange.setTeacherUsername(USERNAME);
+
+        exchanges.updateRequest(exchange);
+        DatabaseCore.commit();
+
+        assertTrue(
+            manager.getPendingReviewRequests(MAIL).isEmpty()
+        );
+    }
+    @Test
+    void getPendingReviewRequests_cancelledExchange_returnsEmptyList()
+            throws Exception {
+
+        ExchangeRequest exchange =
+                exchanges.findRequestById(EXCHANGE_ID);
+
+        exchange.record(
+            new ExchangeRequestUpdate(
+                new Date(),
+                UpdateReason.REJECTED
+            )
+        );
+
+        exchanges.updateRequest(exchange);
+        DatabaseCore.commit();
+
+        assertTrue(
+            manager.getPendingReviewRequests(MAIL).isEmpty()
+        );
+    }
+    @Test
+    void getPendingReviewRequests_futureLesson_returnsEmptyList()
+            throws Exception {
+
+        ExchangeRequest exchange =
+                exchanges.findRequestById(EXCHANGE_ID);
+
+        exchange.setLessonDate("2099-12-07");
+        exchange.setTimeSlot(
+            new TimeSlot(Weekday.MONDAY, 600, 660)
+        );
+
+        exchanges.updateRequest(exchange);
+        DatabaseCore.commit();
+
+        assertTrue(
+            manager.getPendingReviewRequests(MAIL).isEmpty()
+        );
+    }
+    @Test
+    void getPendingReviewRequests_multipleExchanges_returnsAll()
+            throws Exception {
+
+        registerExchange("exchange-2");
+        registerExchange("exchange-3");
+
+        DatabaseCore.commit();
+
+        assertEquals(
+            3,
+            manager.getPendingReviewRequests(MAIL).size()
+        );
+    }
+    @Test
+    void getPendingReviewRequests_mixedExchanges_returnsUnreviewed()
+            throws Exception {
+
+        registerExchange("exchange-2");
+        DatabaseCore.commit();
+
+        manager.saveReview(compliantReview(), EXCHANGE_ID, MAIL);
+
+        List<ExchangeRequest> result =
+                manager.getPendingReviewRequests(MAIL);
+
+        assertEquals(1, result.size());
+        assertEquals("exchange-2", result.get(0).getId());
+    }
+    @Test
+    void getPendingReviewRequests_unauthenticatedUser_throwsAuthException() {
+
+        assertThrows(
+            AuthException.class,
+            () -> manager.getPendingReviewRequests(null)
         );
     }
 }

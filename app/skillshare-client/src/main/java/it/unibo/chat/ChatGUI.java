@@ -1,13 +1,12 @@
 package it.unibo.chat;
 
 import com.google.gwt.core.client.GWT;
+import com.google.gwt.core.client.Scheduler;
 import com.google.gwt.dom.client.StyleInjector;
 import com.google.gwt.user.client.rpc.AsyncCallback;
 import com.google.gwt.user.client.ui.AcceptsOneWidget;
 import com.google.gwt.user.client.ui.Button;
 import com.google.gwt.user.client.ui.FlowPanel;
-import com.google.gwt.core.client.Scheduler;
-
 import it.unibo.App;
 import it.unibo.AppCallback;
 import it.unibo.adv.Advert;
@@ -71,11 +70,15 @@ public class ChatGUI implements Page {
     /** Riceve gli aggiornamenti da {@link ChatUpdates}: i messaggi nuovi vanno all'area dei messaggi */
     private final ChatUpdateObserver updateObserver = this::onUpdate;
     private MessagesPanel messagesPanel;
+    private FlowPanel chatBody;
+    private RequestsPanel requestsPanel;
+    private RequestUpdatesPanel updatesPanel;
     private ChatContent content;
     private boolean chatShown;
     private boolean learningSelected = true;
     private String selectedAdvertId;
     private String selectedRequestId;
+    private String updatesRequestId;
     private int navigationId;
     private boolean operationPending;
     private ConfirmDialog confirmDialog;
@@ -147,7 +150,7 @@ public class ChatGUI implements Page {
     /** Mostra il fallimento di un'operazione in un riquadro flottante */
     static void showFailure(Throwable caught) {
         showError(caught instanceof ChatException exception && exception.getError() != null ? exception.getError()
-                                                                                              .getMessage() : ErrorMessages.GENERIC_ERROR);
+                .getMessage() : ErrorMessages.GENERIC_ERROR);
     }
 
     private static void showError(String message) {
@@ -169,15 +172,29 @@ public class ChatGUI implements Page {
 
     /** Verifica che la richiesta appartenga all'annuncio indicato. */
     private static boolean containsRequest(AdvertRequests entry, String requestId) {
+        return findRequest(entry, requestId) != null;
+    }
+
+    /**
+     * @return la richiesta con l'ID indicato tra quelle dell'annuncio; {@code null} se non c'è o se uno dei due è
+     * {@code null}
+     */
+    private static ExchangeRequest findRequest(AdvertRequests entry, String requestId) {
         if (entry == null || requestId == null) {
-            return false;
+            return null;
         }
         for (ExchangeRequest request : entry.getAllRequests()) {
             if (requestId.equals(request.getId())) {
-                return true;
+                return request;
             }
         }
-        return false;
+        return null;
+    }
+
+    /** @return {@code true} se la richiesta è accettata e non è la <i>Richiesta aperta</i>: il suo scambio è concluso */
+    private static boolean isConcluded(AdvertRequests entry, ExchangeRequest request) {
+        ExchangeRequest open = entry.getOpenRequest();
+        return request.getStatus() == ExchangeRequestStatus.ACCEPTED && (open == null || !Objects.equals(open.getId(), request.getId()));
     }
 
     /**
@@ -222,16 +239,6 @@ public class ChatGUI implements Page {
         InlineNotice chooseChat = new InlineNotice(new SuccessBox(CHOOSE_CHAT_TEXT));
         chatArea.add(chooseChat);
         chooseChat.setShown(true); // a riquadro agganciato alla pagina: entra animato
-    }
-
-    /**
-     * Rilegge la chat dal server, mantenendo la scheda e l'annuncio selezionati.
-     * <p>Senza una chat aperta non fa nulla.</p>
-     */
-    public void reload() {
-        if (counterpart != null && !operationPending) {
-            load();
-        }
     }
 
     /**
@@ -340,7 +347,6 @@ public class ChatGUI implements Page {
         }
     }
 
-    /** Mostra la chat aperta: i messaggi a sinistra e le schede a destra, a metà della pagina ciascuno. */
     private void showChat() {
         chatArea.clear();
         messagesPanel = new MessagesPanel(currentUsername, counterpart);
@@ -354,15 +360,16 @@ public class ChatGUI implements Page {
         side.add(operationNotice);
         side.add(detail);
 
-        FlowPanel body = new FlowPanel();
-        body.setStyleName("chat-open-body");
-        body.add(messagesPanel);
-        body.add(side);
-        chatArea.add(body);
+        chatBody = new FlowPanel();
+        chatBody.setStyleName("chat-open-body");
+        chatBody.add(messagesPanel);
+        chatBody.add(side);
+        chatArea.add(chatBody);
 
         chatShown = true;
         renderTabs();
         renderAdverts();
+        selectUpdatesRequest();
         renderDetail(true);
 
         markRead();
@@ -436,6 +443,7 @@ public class ChatGUI implements Page {
         }
         renderTabs();
         renderAdverts();
+        selectUpdatesRequest();
         renderDetail();
     }
 
@@ -491,6 +499,7 @@ public class ChatGUI implements Page {
         App.replaceCurrentParameter(Route.CHAT, parameter(counterpart, selectedAdvertId));
 
         markSelectedAdvert();
+        selectUpdatesRequest();
         renderDetail();
     }
 
@@ -510,6 +519,7 @@ public class ChatGUI implements Page {
     private void renderDetail(boolean scrollToSelection) {
         closeConfirmDialog();
         detail.clear();
+        requestsPanel = null;
         AdvertRequests selected = find(currentEntries(), selectedAdvertId);
 
         if (selectedRequestId != null && !containsRequest(selected, selectedRequestId)) {
@@ -522,11 +532,14 @@ public class ChatGUI implements Page {
             showError(REQUEST_NOT_IN_CHAT_TEXT);
         }
         if (selected == null) {
+            renderUpdates(null);
             return;
         }
         detail.add(new AdvertPanel(selected.getAdvert(), !learningSelected));
-        RequestsPanel panel = new RequestsPanel(selected, learningSelected, user, selectedRequestId, operationPending, this::acceptRequest, this::rejectRequest, this::retreatRequest);
+        RequestsPanel panel = new RequestsPanel(selected, learningSelected, user, updatesRequestId, this::selectUpdates, operationPending, this::acceptRequest, this::rejectRequest, this::retreatRequest);
+        requestsPanel = panel;
         detail.add(panel);
+        renderUpdates(selected);
 
         if (scrollToSelection && selectedRequestId != null) {
             String requestId = selectedRequestId;
@@ -535,6 +548,61 @@ public class ChatGUI implements Page {
                     panel.scrollToSelectedRequest();
                 }
             });
+        }
+    }
+
+    /**
+     * Sceglie la richiesta di cui mostrare gli aggiornamenti: quella indicata dalla navigazione, se c'è, altrimenti la
+     * <i>Richiesta aperta</i> dell'annuncio selezionato.
+     */
+    private void selectUpdatesRequest() {
+        if (selectedRequestId != null) {
+            updatesRequestId = selectedRequestId;
+            return;
+        }
+        AdvertRequests selected = find(currentEntries(), selectedAdvertId);
+        ExchangeRequest open = selected == null ? null : selected.getOpenRequest();
+        updatesRequestId = open == null ? null : open.getId();
+    }
+
+    /** Mostra gli aggiornamenti della richiesta che l'utente ha selezionato nelle schede. */
+    private void selectUpdates(ExchangeRequest request) {
+        if (navigationId != App.getNavigationRequest() || content == null) {
+            return;
+        }
+        updatesRequestId = request.getId();
+        renderUpdates(find(currentEntries(), selectedAdvertId));
+    }
+
+    /** Chiude il riquadro degli aggiornamenti */
+    private void closeUpdates() {
+        updatesRequestId = null;
+        if (requestsPanel != null) {
+            requestsPanel.clearSelection();
+        }
+        renderUpdates(null);
+    }
+
+    /**
+     * Mostra gli aggiornamenti della richiesta di {@link #updatesRequestId}; senza, la pagina torna a due colonne.
+     * @param entry l'annuncio selezionato, {@code null} se non ce n'è
+     */
+    private void renderUpdates(AdvertRequests entry) {
+        if (updatesPanel != null) {
+            updatesPanel.removeFromParent();
+            updatesPanel = null;
+        }
+        ExchangeRequest request = findRequest(entry, updatesRequestId);
+        if (request == null) {
+            updatesRequestId = null;
+        }
+        if (chatBody == null) {
+            return;
+        }
+        chatBody.setStyleName("chat-open-body-updates", request != null);
+        if (request != null) {
+            updatesPanel = new RequestUpdatesPanel(request, isConcluded(entry, request), this::closeUpdates);
+            chatBody.add(updatesPanel);
         }
     }
 

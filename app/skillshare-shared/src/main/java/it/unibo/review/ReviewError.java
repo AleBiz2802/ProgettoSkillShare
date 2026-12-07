@@ -18,7 +18,14 @@ public enum ReviewError implements ErrorWithMessage {
     COMMENT_MISSING("Il commento è obbligatorio"),
     COMMENT_TOO_LONG("Il commento non può superare "+ MAX_COMMENT_LENGTH + " caratteri"),
     CREATION_DATE_MISSING("Data di creazione mancante"),
-    INVALID_CREATION_DATE("La data di creazione non può essere futura");
+    INVALID_CREATION_DATE("La data di creazione non può essere futura"),
+    INVALID_LESSON("La data o la fascia oraria della prestazione non è valida"),
+    EXCHANGE_NOT_FOUND("Lo scambio non e' stato trovato"),
+    EXCHANGE_NOT_AUTHORIZED("Lo scambio non e' autorizzato"),
+    EXCHANGE_ADVERT_MISMATCH("Lo scambio non appartiene a questo annuncio"),
+    EXCHANGE_NOT_ACCEPTED("Lo scambio non e' accettato"),
+    EXCHANGE_NOT_REVIEWABLE_YET("Lo scambio non e' ancora recensionabile, riprovare dopo 24 ore"),
+    EXCHANGE_ALREADY_REVIEWED("Uno scambio puo' essere recensionato solo una volta");
 
     private final String message;
 

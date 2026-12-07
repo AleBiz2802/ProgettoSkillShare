@@ -36,6 +36,7 @@ war/WEB-INF/lib/
 *.db
 *.db.p
 *.db.t
+*.db.*
 dockerdata/
 
 # --- Sistema Operativo ---

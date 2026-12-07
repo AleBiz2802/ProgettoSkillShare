@@ -30,9 +30,10 @@ class RequestsPanel extends Composite {
      * @param entry             l'annuncio con le richieste della coppia di utenti
      * @param learning          true se è selezionata la scheda Imparo
      * @param user              utente autenticato
-     * @param selectedRequestId ID della richiesta da evidenziare
+     * @param selectedRequestId ID della richiesta da evidenziare, di cui si mostrano gli aggiornamenti
+     * @param onSelect          riceve la richiesta quando l'utente ne seleziona un'altra
      */
-    RequestsPanel(AdvertRequests entry, boolean learning, User user, String selectedRequestId, boolean operationPending, Consumer<ExchangeRequest> onAccept, Consumer<ExchangeRequest> onReject, Consumer<ExchangeRequest> onRetreat) {
+    RequestsPanel(AdvertRequests entry, boolean learning, User user, String selectedRequestId, Consumer<ExchangeRequest> onSelect, boolean operationPending, Consumer<ExchangeRequest> onAccept, Consumer<ExchangeRequest> onReject, Consumer<ExchangeRequest> onRetreat) {
         FlowPanel panel = new FlowPanel();
         panel.setStyleName("chat-requests");
 
@@ -41,22 +42,20 @@ class RequestsPanel extends Composite {
 
             ExchangeRequest request = entry.getOpenRequest();
             RequestCard card = new RequestCard(request, true);
+            card.setOnSelect(() -> select(card, request, onSelect));
             selectCard(card, request, selectedRequestId);
 
             if (!operationPending && request.getId() != null && !request.getId().isBlank() && request.getStatus()
                     .isEditable()) {
-
                 if (learning && user.getUsername().equals(request.getStudentUsername())) {
-
                     card.addAction("Modifica richiesta", () -> App.navigate(Route.MODIFY_EXCHANGE_REQUEST, request.getId()));
-
                     card.addAction("Ritira richiesta", () -> onRetreat.accept(request));
+
                 } else if (!learning && user.getUsername().equals(request.getTeacherUsername())) {
 
                     if (request.getStatus() == ExchangeRequestStatus.WAITING) {
                         card.addAction("Accetta", () -> onAccept.accept(request));
                     }
-
                     card.addAction("Rifiuta", () -> onReject.accept(request));
                 }
             }
@@ -77,14 +76,12 @@ class RequestsPanel extends Composite {
         list.setStyleName("chat-history-list");
 
         for (ExchangeRequest request : entry.getOtherRequests()) {
-
             RequestCard card = new RequestCard(request, false);
+            card.setOnSelect(() -> select(card, request, onSelect));
 
             selectCard(card, request, selectedRequestId);
-
             list.add(card);
         }
-
         if (list.getWidgetCount() > 0) {
             history.add(list);
 
@@ -112,17 +109,33 @@ class RequestsPanel extends Composite {
 
     /** Evidenzia la scheda della richiesta selezionata. */
     private void selectCard(RequestCard card, ExchangeRequest request, String selectedRequestId) {
-
         if (selectedRequestId != null && selectedRequestId.equals(request.getId())) {
-
             card.setSelected(true);
             selectedCard = card;
         }
     }
 
+    /** Seleziona la scheda scelta dall'utente: la evidenzia e comunica la sua richiesta. */
+    private void select(RequestCard card, ExchangeRequest request, Consumer<ExchangeRequest> onSelect) {
+        if (card == selectedCard) {
+            return;
+        }
+        clearSelection();
+        card.setSelected(true);
+        selectedCard = card;
+        onSelect.accept(request);
+    }
+
+    /** Toglie l'evidenza alla scheda selezionata, se c'è. */
+    void clearSelection() {
+        if (selectedCard != null) {
+            selectedCard.setSelected(false);
+            selectedCard = null;
+        }
+    }
+
     /** Porta in vista la richiesta selezionata. */
     void scrollToSelectedRequest() {
-
         if (selectedCard != null && selectedCard.isAttached()) {
             selectedCard.getElement().scrollIntoView();
         }
