@@ -53,4 +53,16 @@ public final class LessonDates {
         TimeSlot slot = lesson.getSlot();
         return date + ", " + TimeSlotCalendar.formatTime(slot.getStartTime()) + "–" + TimeSlotCalendar.formatTime(slot.getEndTime());
     }
+
+    /**
+     * Calcola l'istante in cui finisce una lezione.
+     * @param lesson la lezione
+     * @return data e ora di fine della lezione, nel fuso orario del browser
+     */
+    @SuppressWarnings("deprecation")
+    public static Date endOf(Lesson lesson) {
+        Date day = ISO.parseStrict(lesson.getDate()); // Una Lesson ha sempre una data valida
+        int end = lesson.getSlot().getEndTime();
+        return new Date(day.getYear(), day.getMonth(), day.getDate(), end / 60, end % 60);
+    }
 }

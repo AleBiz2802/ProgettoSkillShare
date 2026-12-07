@@ -314,9 +314,26 @@
 	border: 2px solid var(--request-accent);
 }
 
+/* Richiesta selezionata, di cui si mostrano gli aggiornamenti: bordo del colore del suo stato, come il riquadro
+   degli aggiornamenti, e sfondo neutro */
 .chat-request.chat-request-selected {
+	padding: calc(0.75rem - 1px) calc(1rem - 1px);
+	border: 2px solid var(--request-accent);
+	background: var(--color-grid-light);
+}
+/* Scheda selezionabile: il clic mostra gli aggiornamenti della richiesta; il mouse sopra la solleva con un'ombra */
+.chat-request.chat-request-selectable {
+	cursor: pointer;
+}
+.chat-request.chat-request-selectable:hover {
+	box-shadow: 0 1px 4px var(--color-shadow);
+}
+.chat-request.chat-request-selectable:focus-visible {
 	outline: var(--outline-px) solid var(--color-primary-green);
-	outline-offset: calc(-1 * var(--outline-px));
+	outline-offset: var(--outline-px);
+}
+.chat-request.chat-request-selectable .chat-request-actions {
+	cursor: default;
 }
 
 .chat-request-header {
@@ -360,7 +377,145 @@
 	margin-top: 0.75rem;
 	font-weight: bold;
 }
+/*----------------------------------- AGGIORNAMENTI DELLA RICHIESTA (RequestUpdatesPanel) ---------*/
+/* Con una richiesta selezionata la chat aperta ha una terza colonna, a tutt'altezza */
+.chat-open-body.chat-open-body-updates {
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 22rem;
+}
+.chat-updates {
+	/* Font del motivo: monospazio del sistema, senza file da scaricare; vale il primo disponibile.
+	   Cascadia Mono / Consolas su Windows, SF Mono / Menlo su macOS, DejaVu / Liberation Mono su Linux. */
+	--updates-reason-font: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", "Liberation Mono", monospace;
+	display: flex;
+	flex-direction: column;
+	box-sizing: border-box;
+	min-width: 0;
+	min-height: 0;
+	padding: calc(1rem - 1px);
+	overflow-y: auto;
+	/* Bordo del colore dello stato della richiesta, come lo sfondo della sua scheda (vedi request-status-*) */
+	border: 2px solid var(--request-accent, var(--color-grid));
+	border-radius: 0.5rem;
+	background: var(--color-surface);
+}
+.chat-updates > * {
+	flex: none;
+}
+.chat-updates-top {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.5rem;
+	margin-bottom: 0.5rem;
+}
+.chat-updates-top .chat-panel-title {
+	margin-bottom: 0;
+}
+.chat-updates-close {
+	padding: 0 0.4em;
+	border: 0;
+	border-radius: 0.25rem;
+	background: none;
+	color: var(--color-text-muted);
+	font: inherit;
+	font-size: 1.5em;
+	line-height: 1.2;
+	cursor: pointer;
+}
+.chat-updates-close:hover {
+	background: var(--color-grid-light);
+	color: var(--color-dark-green);
+}
+.chat-updates-close:focus-visible {
+	outline: var(--outline-px) solid var(--color-primary-green);
+	outline-offset: var(--outline-px);
+}
+/* Lezione della richiesta */
+.chat-updates > .chat-updates-lesson {
+	margin-bottom: 1rem;
+	padding-bottom: 0.75rem;
+	border-bottom: 1px solid var(--color-grid);
+}
+/* Linea del tempo: a sinistra lo stato risultante, a destra motivo, data e ora, responsabile */
+.chat-update {
+	display: grid;
+	grid-template-columns: 7rem minmax(0, 1fr);
+	column-gap: 0.75rem;
+}
+.chat-update-tag {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+}
+.chat-update-tag .chat-request-badge {
+	box-sizing: border-box;
+	width: 100%;
+	margin-left: 0;
+	text-align: center;
+}
+/* Voce senza tag: non cambia lo stato, al suo posto c'è un pallino sulla linea */
+.chat-update-dot {
+	flex: none;
+	width: 0.7rem;
+	height: 0.7rem;
+	margin: 0.25rem 0 0.1rem; /* all'altezza della prima riga del motivo */
+	border-radius: 50%;
+	background: var(--color-field-line);
+}
+.chat-update-line {
+	flex: 1 1 auto;
+	width: 2px;
+	min-height: 0.75rem;
+	margin: 0.25rem 0;
+	background: var(--color-grid);
+}
+.chat-update:last-child .chat-update-line {
+	display: none;
+}
+.chat-update-body {
+	min-width: 0;
+	padding-bottom: 1rem;
+}
+.chat-update:last-child .chat-update-body {
+	padding-bottom: 0;
+}
+.chat-update-reason {
+	font-family: var(--updates-reason-font);
+	font-size: 0.85em;
+	font-weight: 600;
+	line-height: 1.4;
+	overflow-wrap: anywhere;
+}
+.chat-update-meta {
+	margin-top: 0.25rem;
+	color: var(--color-text-muted);
+	font-size: 0.8em;
+}
+.chat-update-system {
+	font-style: italic;
+}
 
+/* La terza colonna non ci sta: gli aggiornamenti vanno nella colonna delle schede, sotto Imparo e Insegno, e i messaggi
+   occupano tutta l'altezza */
+@media (max-width: 80rem) {
+	.chat-open-body.chat-open-body-updates {
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+		grid-template-rows: minmax(0, 1fr) auto;
+	}
+	.chat-open-body-updates > .chat-messages {
+		grid-column: 1;
+		grid-row: 1 / span 2;
+	}
+	.chat-open-body-updates > .chat-side {
+		grid-column: 2;
+		grid-row: 1;
+	}
+	.chat-open-body-updates > .chat-updates {
+		grid-column: 2;
+		grid-row: 2;
+		max-height: 16rem;
+	}
+}
 
 @media (max-width: 64rem) {
 	.chat-page {
@@ -372,9 +527,19 @@
 		border-right: 0;
 		border-bottom: 1px solid var(--color-grid);
 	}
-	.chat-open-body {
+	.chat-open-body,
+	.chat-open-body.chat-open-body-updates {
 		grid-template-columns: minmax(0, 1fr);
 		grid-template-rows: none;
+	}
+	.chat-open-body-updates > .chat-messages,
+	.chat-open-body-updates > .chat-side,
+	.chat-open-body-updates > .chat-updates {
+		grid-column: auto;
+		grid-row: auto;
+	}
+	.chat-open-body-updates > .chat-updates {
+		max-height: none;
 	}
 	.chat-messages {
 		min-height: 16rem;
