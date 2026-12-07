@@ -8,14 +8,15 @@ import it.unibo.profile.User;
 import it.unibo.skill.Tag;
 import it.unibo.skill.TagException;
 import it.unibo.skill.TagRepository;
+import it.unibo.skill.TagValidator;
 import it.unibo.exchange.ExchangeRequestRepository;
 import it.unibo.exchange.ExchangeRequest;
+import it.unibo.exchange.ExchangeRequestManager;
+import it.unibo.exchange.ExchangeRequestStatus;
 import it.unibo.exchange.ExchangeRequestUpdate;
 import it.unibo.exchange.UpdateReason;
 
 import java.time.Clock;
-import java.util.HashSet;
-import java.util.Set;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
@@ -200,7 +201,9 @@ public class AdvManager {
      * @throws AuthException con {@link AuthError#NOT_AUTHENTICATED}
      * @throws AdvException  con {@link AdvError#ADVERT_NOT_AVAILABLE} o errori realtivi ai campi dell'advert
      * @implNote l'email viene recuperata dalla sessione <br> Lettura del profilo e dell'annuncio, validazione e
-     * salvataggio avvengono nella stessa <b>transazione</b>.
+     * salvataggio avvengono nella stessa <b>transazione</b>. <br> Nella stessa transazione, ogni richiesta
+     * {@link ExchangeRequestStatus#WAITING} o {@link ExchangeRequestStatus#INVALIDATED} dell'annuncio registra
+     * l'effetto della modifica e ricalcola le competenze offerte.
      */
     public Advert modify(String id, String email, Advert updatedAdvert) throws AdvException, AuthException {
         return transactions.<Advert,AuthException,AdvException>call(() -> {
@@ -213,22 +216,47 @@ public class AdvManager {
             modifiedAdvert.setPublicationDate(original.getPublicationDate());
             modifiedAdvert.setStatus(AdvertStatus.PUBLISHED);
 
-            Set<TimeSlot> removedSlots = new HashSet<>(original.getAvailability());
-            removedSlots.removeAll(modifiedAdvert.getAvailability());
             Advert saved = persist(modifiedAdvert);
 
-            // Invalida le richieste in attesa associate alle fasce rimosse
-            if (!removedSlots.isEmpty()) {
-                Date invalidatedAt = new Date(clock.millis());
-                for (ExchangeRequest request : exchangeRequests.findPendingRequestsByAdvertId(original.getId())) {
-                    if (removedSlots.contains(request.getTimeSlot())) {
-                        request.record(new ExchangeRequestUpdate(invalidatedAt, UpdateReason.SLOT_REMOVED));
-                        exchangeRequests.updateRequest(request);
-                    }
+            // Applica la modifica alle richieste in attesa o invalidate dell'annuncio
+            Date at = new Date(clock.millis());
+            for (ExchangeRequest request : exchangeRequests.findRequestsByAdvertId(original.getId())) {
+                ExchangeRequestStatus status = request.getStatus();
+                if (status == null || !status.isEditable()) {
+                    continue;
                 }
+                User student = users.findByUsername(request.getStudentUsername());
+                boolean cancelled = ExchangeRequestManager.refreshOfferedSkills(request, student.getTag(), saved.getRequestedSkills(), at);
+
+                UpdateReason reason = cancelled ? null : effectOn(request, saved);
+                if (reason != null) {
+                    request.record(new ExchangeRequestUpdate(at, reason));
+                }
+                exchangeRequests.updateRequest(request);
             }
             return saved;
         });
+    }
+
+    /**
+     * Determina l'invalidazione dovuta alla modifica dell'annuncio, senza modificare la richiesta.
+     * @param request  la richiesta, con le competenze offerte già ricalcolate
+     * @param modified l'annuncio dopo la modifica
+     * @return il motivo dell'aggiornamento da registrare
+     */
+    private UpdateReason effectOn(ExchangeRequest request, Advert modified) {
+        if (request.getStatus() != ExchangeRequestStatus.WAITING) {
+            return null;
+        }
+        if (!modified.getAvailability().contains(request.getTimeSlot())) {
+            return UpdateReason.SLOT_REMOVED;
+        }
+        for (Tag interest : request.getInterestedSkills()) {
+            if (TagValidator.findEquivalent(modified.getTaughtSkills(), interest.getName()) == null) {
+                return UpdateReason.INTEREST_SKILL_REMOVED;
+            }
+        }
+        return null;
     }
 
     /**
