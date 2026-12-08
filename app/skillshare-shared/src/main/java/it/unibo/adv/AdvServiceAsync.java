@@ -17,6 +17,9 @@ public interface AdvServiceAsync {
     /** {@link AdvService#updateAdvert(String, Advert)} */
     void updateAdvert(String id, Advert advert, AsyncCallback<Advert> callback);
 
+    /** {@link AdvService#previewUpdate(String, Advert)} */
+    void previewUpdate(String id, Advert advert, AsyncCallback<AdvertUpdateEffects> callback);
+
     /** {@link AdvService#removeAdvert(String)} */
     void removeAdvert(String advId,AsyncCallback<Void> callback);
 

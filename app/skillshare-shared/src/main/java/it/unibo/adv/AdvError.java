@@ -22,7 +22,8 @@ public enum AdvError implements ErrorWithMessage {
     TIME_SLOT_DUPLICATE("Fascia oraria già impostata"),
     NO_PROFILE_TAGS("Non puoi creare un annuncio senza tag di competenza nel profilo"),
     ADVERT_NOT_AVAILABLE("Annuncio non disponibile"),
-    INVALID_ADVERT("Dati dell'annuncio mancanti o non validi");
+    INVALID_ADVERT("Dati dell'annuncio mancanti o non validi"),
+    EXCHANGE_IN_PROGRESS("L'annuncio ha uno scambio in corso: potrai rimuoverlo dopo la sua conclusione");
 
     private final String message;
 
