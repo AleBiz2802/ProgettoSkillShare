@@ -480,3 +480,52 @@
 .booking-role-status-row .booking-filter-options .gwt-CheckBox {
 	margin: 0;
 }
+
+.booking-calendar-heading {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+}
+
+.booking-month-label {
+    font-size: 18px;
+    font-weight: bold;
+    color: var(--color-dark-green);
+}
+
+.booking-calendar-event {
+    display: flex;
+    flex-direction: column;
+	gap: 0;
+    padding: 2px 3px;
+    overflow: hidden;
+    box-sizing: border-box;
+    cursor: pointer;
+}
+
+.booking-calendar-event .tsc-slot-body {
+    position: static;
+    padding: 0;
+    font-size: 10px;
+    flex-shrink: 0;
+    line-height: 11px;
+}
+
+.booking-calendar-title {
+    font-size: 10px;
+    font-weight: bold;
+    line-height: 11px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.booking-calendar-user {
+    font-size: 9px;
+    line-height: 10px;
+	flex-shrink: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}

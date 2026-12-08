@@ -96,7 +96,7 @@ public class ReviewForm extends Composite {
         FlowPanel section = new FlowPanel();
 
         commentArea.setStyleName("review-comment");
-        commentArea.setVisibleLines(5);
+        commentArea.setVisibleLines(3);
 
         commentArea.getElement().setAttribute(
             "placeholder", "Racconta la tua esperienza..."

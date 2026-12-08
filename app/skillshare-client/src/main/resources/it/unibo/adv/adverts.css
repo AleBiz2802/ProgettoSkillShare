@@ -387,19 +387,12 @@ Se non ci stanno nell'altezza della finestra, scorrono per conto loro.
 
 .advert-search-compatibility-description {
 	margin-top: 8px;
+	margin-bottom: 8px;
 	font-size: 11px;
 	line-height: 1.5;
 	color: #64748b;
 }
 
-/* Etichette delle competenze */
-
-.advert-search-profile-tags {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 6px;
-	margin-top: 12px;
-}
 
 /* Intestazione del pannello di ricerca */
 
