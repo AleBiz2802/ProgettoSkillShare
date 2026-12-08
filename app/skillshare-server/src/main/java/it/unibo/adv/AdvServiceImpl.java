@@ -73,6 +73,14 @@ public class AdvServiceImpl extends RemoteServiceServlet implements AdvService {
     }
 
     /**{@inheritDoc}
+     * @implNote Recupera l'email dalla sessione e delega a {@link AdvManager#previewModify(String, String, Advert)}.
+     */
+    @Override
+    public AdvertUpdateEffects previewUpdate(String id, Advert advert) throws AuthException, AdvException {
+        return manager.previewModify(id, UserSession.getEmail(getThreadLocalRequest()), advert);
+    }
+
+    /**{@inheritDoc}
      * @implNote Recupera l'email dalla sessione e delega a {@link AdvManager#removeAdvert(String, String)}.
      */
     @Override
