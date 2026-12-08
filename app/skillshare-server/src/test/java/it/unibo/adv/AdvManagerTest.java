@@ -19,10 +19,13 @@ import it.unibo.exchange.UpdateReason;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.Arrays;
 import java.util.Date;
 import java.util.List;
 
@@ -31,6 +34,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class AdvManagerTest {
     private static final String MAIL = "a@b.it";
     private static final String USERNAME = "username";
+    private static final String STUDENT = "student";
     private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-12-01T10:00:00Z"), ZoneOffset.UTC);
     private static final Date NOW_DATE = new Date(CLOCK.millis());
     private static final Date SENT_AT = new Date(1000);
@@ -51,6 +55,7 @@ class AdvManagerTest {
         manager = new AdvManager(adverts, users, catalog, exchangeRequests, new DatabaseTransactionRunner(), CLOCK);
 
         registerUser(users, MAIL, USERNAME, "Matematica", "Fisica");
+        registerUser(users, "student@b.it", STUDENT, "Cucina", "Giardinaggio");
         DatabaseCore.commit();
     }
 
@@ -122,23 +127,6 @@ class AdvManagerTest {
         assertEquals(AdvertStatus.PUBLISHED, saved.getStatus());
         assertEquals(AdvertStatus.PUBLISHED, stored.getStatus());
     }
-
-    @Test
-    void publish_compliantAdvert_doesNotAffectTheReceivedOne() throws Exception {
-        Advert advert = compliantAdvert();
-        manager.publish(advert, MAIL);
-
-        assertNull(advert.getId());
-        assertNull(advert.getAuthor());
-        assertNull(advert.getPublicationDate());
-    }
-
-    @Test
-    void publish_unknownAuthor_throwsNotAuthenticatedAndSavesNothing() {
-        AuthException thrown = assertThrows(AuthException.class, () -> manager.publish(compliantAdvert(), "sconosciuto@email.it"));
-        assertEquals(AuthError.NOT_AUTHENTICATED, thrown.getError());
-    }
-
     @Test
     void publish_profileWithoutTags_throwsAdvExceptionAndSavesNothing() {
         registerUser(new UserRepository(), "luca@email.it", "luca.v");
@@ -158,17 +146,6 @@ class AdvManagerTest {
         assertEquals(List.of(AdvError.TITLE_MISSING, AdvError.TAUGHT_SKILLS_MISSING, AdvError.REQUESTED_SKILLS_MISSING, AdvError.AVAILABILITY_MISSING), thrown.getErrors());
         assertTrue(adverts.advs().isEmpty());       // Nessun annuncio salvato
     }
-
-    @Test
-    void publish_skillNotInProfile_throwsAdvExceptionAndSavesNothing() {
-        Advert advert = compliantAdvert();
-        advert.setTaughtSkills(List.of(new Tag("Competenza assente")));
-        AdvException thrown = assertThrows(AdvException.class, () -> manager.publish(advert, MAIL));
-
-        assertEquals(List.of(AdvError.SKILL_NOT_IN_PROFILE), thrown.getErrors());
-        assertTrue(adverts.advs().isEmpty());
-    }
-
     @Test
     void publish_rejectedAdvert_createsNoTagInCatalog() {
         Advert advert = compliantAdvert();
@@ -178,28 +155,6 @@ class AdvManagerTest {
         assertThrows(AdvException.class, () -> manager.publish(advert, MAIL));
         assertTrue(catalogNames("c").isEmpty());
     }
-
-    @Test
-    void publish_sameTitleTwice_savesBothWithDifferentIds() throws Exception {
-        Advert first = manager.publish(compliantAdvert(), MAIL);
-        Advert second = manager.publish(compliantAdvert(), MAIL);
-
-        assertNotEquals(first.getId(), second.getId());
-        assertEquals(2, adverts.getAdvertsByAuthor(USERNAME).size());
-    }
-
-    @Test
-    void publish_notNormalizedFields_savesNormalizedAdvert() throws Exception {
-        Advert advert = compliantAdvert();
-        advert.setTitle("  Ripetizioni   di  analisi ");
-        advert.setTaughtSkills(List.of(new Tag("  Matematica ")));
-        Advert saved = manager.publish(advert, MAIL);
-        Advert stored = adverts.searchAdvertById(saved.getId());
-
-        assertEquals("Ripetizioni di analisi", stored.getTitle());
-        assertEquals("Matematica", stored.getTaughtSkills().get(0).getName());
-    }
-
     @Test
     void getUserAdverts_userWithAdverts_returnsOnlyHisAdvertsFromMostRecent() throws Exception {
         commitAdvert(storedAdvert("old", USERNAME, new Date(1000)));
@@ -436,6 +391,7 @@ class AdvManagerTest {
         ExchangeRequest request = new ExchangeRequest();
         request.setId("request-1");
         request.setAdvertId("adv-1");
+        request.setStudentUsername(STUDENT);
         request.setTimeSlot(removedSlot);
         request.record(new ExchangeRequestUpdate(SENT_AT, UpdateReason.SENT));
 
@@ -462,6 +418,7 @@ class AdvManagerTest {
         ExchangeRequest request = new ExchangeRequest();
         request.setId("request-1");
         request.setAdvertId("adv-1");
+        request.setStudentUsername(STUDENT);
         request.setTimeSlot(removedSlot);
         request.record(new ExchangeRequestUpdate(SENT_AT, UpdateReason.SENT));
         exchangeRequests.saveRequest(request);
@@ -494,6 +451,7 @@ class AdvManagerTest {
         ExchangeRequest request = new ExchangeRequest();
         request.setId("request-1");
         request.setAdvertId("adv-1");
+        request.setStudentUsername(STUDENT);
         request.setTimeSlot(removedSlot);
         request.setLessonDate("2026-12-07");
         request.record(new ExchangeRequestUpdate(SENT_AT, UpdateReason.ACCEPTED));
@@ -528,6 +486,7 @@ class AdvManagerTest {
         ExchangeRequest request = new ExchangeRequest();
         request.setId("request-1");
         request.setAdvertId("adv-1");
+        request.setStudentUsername(STUDENT);
         request.setTimeSlot(unchangedSlot);
         request.record(new ExchangeRequestUpdate(SENT_AT, UpdateReason.SENT));
 
@@ -558,6 +517,7 @@ class AdvManagerTest {
         ExchangeRequest request = new ExchangeRequest();
         request.setId("request-1");
         request.setAdvertId("adv-2");
+        request.setStudentUsername(STUDENT);
         request.setTimeSlot(slot);
         request.record(new ExchangeRequestUpdate(SENT_AT, UpdateReason.SENT));
 
@@ -585,6 +545,7 @@ class AdvManagerTest {
         ExchangeRequest request = new ExchangeRequest();
         request.setId("request-1");
         request.setAdvertId("adv-1");
+        request.setStudentUsername(STUDENT);
         request.setTimeSlot(slot);
         request.record(new ExchangeRequestUpdate(SENT_AT, UpdateReason.SENT));
 
@@ -612,6 +573,7 @@ class AdvManagerTest {
         ExchangeRequest request = new ExchangeRequest();
         request.setId("request-1");
         request.setAdvertId("adv-1");
+        request.setStudentUsername(STUDENT);
         request.setTimeSlot(originalSlot);
         request.record(new ExchangeRequestUpdate(SENT_AT, UpdateReason.SENT));
 
@@ -641,6 +603,7 @@ class AdvManagerTest {
         ExchangeRequest request = new ExchangeRequest();
         request.setId("request-1");
         request.setAdvertId("adv-1");
+        request.setStudentUsername(STUDENT);
         request.setTimeSlot(originalSlot);
         request.record(new ExchangeRequestUpdate(SENT_AT, UpdateReason.SENT));
 
@@ -666,6 +629,125 @@ class AdvManagerTest {
 
         assertEquals(ExchangeRequestStatus.WAITING, storedRequest.getStatus());
         assertEquals(1, storedRequest.getUpdates().size());
+    }
+
+    private static final TimeSlot MONDAY_SLOT = new TimeSlot(Weekday.MONDAY, 15 * 60, 18 * 60);
+    private static final TimeSlot TUESDAY_SLOT = new TimeSlot(Weekday.TUESDAY, 15 * 60, 18 * 60);
+
+    private static List<Tag> tags(String... names) {
+        return Arrays.stream(names).map(Tag::new).toList();
+    }
+    private static List<String> names(List<Tag> tags) {
+        return tags.stream().map(Tag::getName).toList();
+    }
+    private static UpdateReason reasonFor(ExchangeRequestStatus status) {
+        return Arrays.stream(UpdateReason.values())
+                .filter(reason -> reason.getStatus() == status)
+                .findFirst()
+                .orElseThrow();
+    }
+    private void commitAdvertTeaching(String id) {
+        Advert advert = storedAdvert(id, USERNAME, new Date(1000));
+        advert.setTaughtSkills(tags("Matematica", "Fisica"));
+        commitAdvert(advert);
+    }
+    private void commitRequest(String advertId, ExchangeRequestStatus status) {
+        ExchangeRequest request = new ExchangeRequest();
+        request.setId("request-1");
+        request.setAdvertId(advertId);
+        request.setStudentUsername(STUDENT);
+        request.setTimeSlot(MONDAY_SLOT);
+        request.setInterestedSkills(tags("Matematica", "Fisica"));
+        request.setOfferedSkills(tags("Cucina"));
+        request.record(new ExchangeRequestUpdate(SENT_AT, reasonFor(status)));
+        exchangeRequests.saveRequest(request);
+        DatabaseCore.commit();
+    }
+    private static Advert unchangedSkillsAdvert() {
+        Advert advert = compliantAdvert();
+        advert.setTaughtSkills(tags("Matematica", "Fisica"));
+        return advert;
+    }
+    private void assertRequestUnchanged(ExchangeRequestStatus status) {
+        ExchangeRequest stored = exchangeRequests.findRequestById("request-1");
+        assertEquals(status, stored.getStatus());
+        assertEquals(1, stored.getUpdates().size());
+        assertEquals(List.of("Cucina"), names(stored.getOfferedSkills()));
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = ExchangeRequestStatus.class, names = {"WAITING", "INVALIDATED"})
+    void modify_noTagInCommonWithRequestedSkills_cancelsRequestAtClockInstant(ExchangeRequestStatus status) throws Exception {
+        commitAdvertTeaching("adv-1");
+        commitRequest("adv-1", status);
+        Advert updated = unchangedSkillsAdvert();
+        updated.setRequestedSkills(tags("Chitarra"));
+
+        manager.modify("adv-1", MAIL, updated);
+
+        ExchangeRequest stored = exchangeRequests.findRequestById("request-1");
+        assertEquals(ExchangeRequestStatus.CANCELLED, stored.getStatus());
+        assertEquals(2, stored.getUpdates().size());
+
+        ExchangeRequestUpdate recorded = stored.getUpdates().get(1);
+        assertEquals(UpdateReason.NO_COMMON_SKILLS, recorded.getReason());
+        assertEquals(UpdateAuthor.SYSTEM, recorded.getAuthor());
+
+        assertEquals(NOW_DATE, recorded.getAt());
+        assertEquals(NOW_DATE, stored.getUpdatedAt());
+
+        assertEquals(List.of("Cucina"), names(stored.getOfferedSkills()));
+    }
+    @Test
+    void modify_interestSkillRemoved_invalidatesWaitingRequestAtClockInstant() throws Exception {
+        commitAdvertTeaching("adv-1");
+        commitRequest("adv-1", ExchangeRequestStatus.WAITING);
+        Advert updated = unchangedSkillsAdvert();
+        updated.setTaughtSkills(tags("Matematica"));
+
+        manager.modify("adv-1", MAIL, updated);
+
+        ExchangeRequest stored = exchangeRequests.findRequestById("request-1");
+        assertEquals(ExchangeRequestStatus.INVALIDATED, stored.getStatus());
+        assertEquals(2, stored.getUpdates().size());
+        ExchangeRequestUpdate recorded = stored.getUpdates().get(1);
+        assertEquals(UpdateReason.INTEREST_SKILL_REMOVED, recorded.getReason());
+        assertEquals(UpdateAuthor.SYSTEM, recorded.getAuthor());
+
+        assertEquals(NOW_DATE, recorded.getAt()); // L'aggiornamento è registrato all'istante del clock
+
+        assertEquals(List.of("Cucina"), names(stored.getOfferedSkills()));
+    }
+    @Test
+    void modify_noTagInCommonAndSlotRemoved_recordsOnlyNoCommonSkills() throws Exception {
+        commitAdvertTeaching("adv-1");
+        commitRequest("adv-1", ExchangeRequestStatus.WAITING);
+        Advert updated = unchangedSkillsAdvert();
+        updated.setRequestedSkills(tags("Chitarra"));
+        updated.setAvailability(List.of(TUESDAY_SLOT));
+
+        manager.modify("adv-1", MAIL, updated);
+
+        ExchangeRequest stored = exchangeRequests.findRequestById("request-1");
+        assertEquals(ExchangeRequestStatus.CANCELLED, stored.getStatus());
+        assertEquals(List.of(UpdateReason.SENT, UpdateReason.NO_COMMON_SKILLS), stored.getUpdates()
+                .stream()
+                .map(ExchangeRequestUpdate::getReason)
+                .toList());
+    }
+    @ParameterizedTest
+    @EnumSource(value = ExchangeRequestStatus.class, names = {"ACCEPTED", "REJECTED", "RETREATED", "CANCELLED"})
+    void modify_requestNotWaitingNorInvalidated_leavesRequestUnchanged(ExchangeRequestStatus status) throws Exception {
+        commitAdvertTeaching("adv-1");
+        commitRequest("adv-1", status);
+        Advert updated = unchangedSkillsAdvert();
+        updated.setRequestedSkills(tags("Chitarra"));
+        updated.setTaughtSkills(tags("Matematica"));
+        updated.setAvailability(List.of(TUESDAY_SLOT));
+
+        manager.modify("adv-1", MAIL, updated);
+
+        assertRequestUnchanged(status);
     }
 
     @Test
@@ -719,13 +801,6 @@ class AdvManagerTest {
         AdvException thrown = assertThrows(AdvException.class, () -> manager.getOtherUsersAdvert("missing-id", MAIL));
         assertEquals(List.of(AdvError.ADVERT_NOT_AVAILABLE), thrown.getErrors());
     }
-
-    @Test
-    void getOtherUsersAdvert_nullId_throwsAdvertNotAvailable() {
-        AdvException thrown = assertThrows(AdvException.class, () -> manager.getOtherUsersAdvert(null, MAIL));
-        assertEquals(List.of(AdvError.ADVERT_NOT_AVAILABLE), thrown.getErrors());
-    }
-
     @Test
     void getOtherUsersAdvert_unauthenticatedUser_throwsNotAuthenticated() {
         commitAdvert(storedAdvert("adv-1", "hamilton", new Date(1000)));

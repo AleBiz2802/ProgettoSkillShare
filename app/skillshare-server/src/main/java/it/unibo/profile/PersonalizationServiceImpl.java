@@ -4,10 +4,12 @@ import com.google.gwt.user.server.rpc.jakarta.RemoteServiceServlet;
 
 import it.unibo.database.DatabaseTransactionRunner;
 import it.unibo.adv.AdvRepository;
+import it.unibo.exchange.ExchangeRequestRepository;
 import it.unibo.skill.Tag;
 import it.unibo.skill.TagException;
 import it.unibo.skill.TagRepository;
 
+import java.time.Clock;
 import java.util.List;
 
 public class PersonalizationServiceImpl extends RemoteServiceServlet implements PersonalizationService{
@@ -20,7 +22,7 @@ public class PersonalizationServiceImpl extends RemoteServiceServlet implements 
 	}
 
 	private PersonalizationServiceImpl(UserRepository userRepository, TagRepository tagRepository, PhotoStorage photoStorage, AdvRepository advRepository){
-		this.personalizationManager = new PersonalizationManager(userRepository, tagRepository, advRepository, new DatabaseTransactionRunner());
+		this.personalizationManager = new PersonalizationManager(userRepository, tagRepository, advRepository, new ExchangeRequestRepository(), new DatabaseTransactionRunner(), Clock.systemDefaultZone());
 		this.userRepository = userRepository;
 		this.photoStorage = photoStorage;
 	}

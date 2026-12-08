@@ -19,7 +19,11 @@ public enum UpdateReason {
     /** La fascia oraria della richiesta è stata modificata o rimossa dall'annuncio. */
     SLOT_REMOVED(UpdateAuthor.SYSTEM, ExchangeRequestStatus.INVALIDATED, "Fascia oraria modificata o rimossa dall'annuncio"),
     /** La lezione è iniziata senza che la richiesta fosse accettata. */
-    LESSON_STARTED(UpdateAuthor.SYSTEM, ExchangeRequestStatus.INVALIDATED, "Orario di inizio superato");
+    LESSON_STARTED(UpdateAuthor.SYSTEM, ExchangeRequestStatus.INVALIDATED, "Orario di inizio superato"),
+    /** Il profilo dello studente e la controprestazione dell'annuncio non hanno più tag in comune. */
+    NO_COMMON_SKILLS(UpdateAuthor.SYSTEM, ExchangeRequestStatus.CANCELLED, "Nessun tag in comune con la controprestazione"),
+    /** Una Competenza di interesse della richiesta è stata rimossa dall'annuncio. */
+    INTEREST_SKILL_REMOVED(UpdateAuthor.SYSTEM, ExchangeRequestStatus.INVALIDATED, "Competenza di interesse rimossa dall'annuncio");
 
     private final UpdateAuthor author;
     private final ExchangeRequestStatus status;

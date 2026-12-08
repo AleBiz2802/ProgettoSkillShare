@@ -120,6 +120,28 @@ public class ExchangeRequestManager {
         return lesson == null || !lesson.hasEnded(now.toLocalDate().toString(), minuteOfDay(now));
     }
 
+    /**
+     * Ricalcola le competenze offerte di una richiesta: senza tag in comune con la controprestazione registra
+     * {@link UpdateReason#NO_COMMON_SKILLS}, altrimenti sostituisce le competenze offerte.
+     * @param request         la richiesta, {@link ExchangeRequestStatus#WAITING} o
+     *                        {@link ExchangeRequestStatus#INVALIDATED}
+     * @param studentSkills   i tag del profilo dello <i>studente</i>
+     * @param requestedSkills i tag della controprestazione dell'annuncio
+     * @param at              l'istante dell'eventuale annullamento
+     * @return {@code true} se la richiesta risulta annullata
+     * @implNote Non salva la richiesta: se ne occupa il chiamante, nella sua transazione.
+     * @see ExchangeRequestValidator#compatibleSkills(List, List)
+     */
+    public static boolean refreshOfferedSkills(ExchangeRequest request, List<Tag> studentSkills, List<Tag> requestedSkills, Date at) {
+        List<Tag> offered = ExchangeRequestValidator.compatibleSkills(studentSkills, requestedSkills);
+        if (offered.isEmpty()) {
+            request.record(new ExchangeRequestUpdate(at, UpdateReason.NO_COMMON_SKILLS));
+            return true;
+        }
+        request.setOfferedSkills(offered);
+        return false;
+    }
+
     /** @return l'istante d'inizio della lezione, nel fuso di {@link #clock} */
     private Date startOf(Lesson lesson) {
         LocalDateTime start = LocalDate.parse(lesson.getDate())
