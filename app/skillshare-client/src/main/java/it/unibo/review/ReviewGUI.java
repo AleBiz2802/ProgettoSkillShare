@@ -133,6 +133,7 @@ public class ReviewGUI implements Page {
 
         Button backButton = new Button("Torna agli annunci");
         backButton.setStyleName("btn");
+        backButton.addStyleName("review-back-button");
 
         backButton.addClickHandler(event ->Router.navigateBack(Route.ADVERTS, null));
 

@@ -208,3 +208,20 @@
     overflow-wrap: anywhere;
     white-space: pre-wrap;
 }
+
+.review-back-button {
+    display: block;
+    margin: 0 auto 10px;
+    padding: 10px 24px;
+    font-size: 15px;
+    font-weight: bold;
+    border-radius: 8px;
+    cursor: pointer;
+    align-self: center;
+    background: var(--color-primary-green);
+    color: var(--color-on-primary);
+}
+
+.review-back-button:hover {
+    background: var(--color-dark-green);
+}
