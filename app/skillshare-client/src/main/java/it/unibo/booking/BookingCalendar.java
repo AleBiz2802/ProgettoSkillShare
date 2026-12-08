@@ -29,6 +29,16 @@ public class BookingCalendar extends TimeSlotCalendar implements HasSelectionHan
         super();
         updateDayHeadings();
     }
+    /** Restituisce il mese e l'anno della settimana visualizzata. */
+    public String getMonthLabel() {
+
+        DateTimeFormat formatter = DateTimeFormat.getFormat("MMMM yyyy");
+        String firstMonth = formatter.format(week.getMonday());
+        String lastMonth = formatter.format(week.getSunday());
+
+    return firstMonth.equals(lastMonth)? firstMonth: firstMonth + " – " + lastMonth;
+       
+    }
 
     private void updateDayHeadings() {
 
@@ -47,10 +57,15 @@ public class BookingCalendar extends TimeSlotCalendar implements HasSelectionHan
         Booking booking = weekBookings.get(index);
         String timeRange = body.getText();
 
-        body.setText(booking.getAdvertTitle() + " — " + timeRange);
+        body.setText(timeRange);
+
+        Label lessonTitle = new Label(booking.getAdvertTitle());
+        lessonTitle.setStyleName("booking-calendar-title");
+
         Label counterparty = new Label(booking.getCounterpartyUsername());
         counterparty.setStyleName("booking-calendar-user");
 
+        block.add(lessonTitle);
         block.add(counterparty);
 
         block.addStyleName("booking-calendar-event");

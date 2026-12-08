@@ -41,6 +41,8 @@ public class BookingGUI implements Page {
 
     private final Label weekLabel = new Label();
 
+    private final Label monthLabel = new Label();
+
     /** Creare la leggenda dei ruoli per il calendario */
     private FlowPanel createCalendarLegend() {
 
@@ -68,6 +70,12 @@ public class BookingGUI implements Page {
         return legend;
     }
 
+    /** Aggiorna il mese e l'intervallo della settimana visualizzata. */
+    private void updateCalendarLabels() {
+        monthLabel.setText(calendar.getMonthLabel());
+        weekLabel.setText(calendar.getWeekLabel());
+    }
+
     /** Crea i controlli di navigazione del calendario. */
     private FlowPanel createCalendarNavigation() {
 
@@ -77,20 +85,29 @@ public class BookingGUI implements Page {
         Button previousButton = new Button("‹");
         Button nextButton = new Button("›");
 
-        weekLabel.setText(calendar.getWeekLabel());
+        updateCalendarLabels();
 
         previousButton.addClickHandler(event -> {
             calendar.previousWeek();
-            weekLabel.setText(calendar.getWeekLabel());
+            updateCalendarLabels();
         });
 
         nextButton.addClickHandler(event -> {
             calendar.nextWeek();
-            weekLabel.setText(calendar.getWeekLabel());
+            updateCalendarLabels();
         });
 
+        FlowPanel calendarHeading = new FlowPanel();
+
+        calendarHeading.setStyleName("booking-calendar-heading");
+
+        monthLabel.setStyleName("booking-month-label");
+
+        calendarHeading.add(monthLabel);
+        calendarHeading.add(weekLabel);
+
         navigation.add(previousButton);
-        navigation.add(weekLabel);
+        navigation.add(calendarHeading);
         navigation.add(nextButton);
 
         return navigation;
@@ -162,7 +179,7 @@ public class BookingGUI implements Page {
 
                 calendar.showWeek(selected.getLessonDate());
 
-                weekLabel.setText(calendar.getWeekLabel());
+                updateCalendarLabels();
             });
 
             bookingList.add(card);
