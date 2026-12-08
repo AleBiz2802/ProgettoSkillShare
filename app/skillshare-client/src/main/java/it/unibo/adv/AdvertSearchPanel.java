@@ -5,6 +5,7 @@ import it.unibo.skill.TagSection;
 import it.unibo.skill.Tag;
 import it.unibo.skill.TagValidator;
 import it.unibo.skill.TagCatalog;
+import it.unibo.skill.TagChips;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -154,11 +155,8 @@ public final class AdvertSearchPanel extends Composite {
     private void updateProfileTags() {
         profileTagsPanel.clear();
 
-        for (Tag tag : compatibleProfileTags) {
-            Label tagLabel = new Label(tag.getName());
-            tagLabel.setStyleName("advert-search-profile-tag");
-            profileTagsPanel.add(tagLabel);
-        }
+        TagChips compatibleTags = new TagChips(compatibleProfileTags);
+        profileTagsPanel.add(compatibleTags);
     }
 
     /**
