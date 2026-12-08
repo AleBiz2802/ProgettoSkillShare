@@ -34,7 +34,7 @@ public class AdvForm extends Composite {
         case TAUGHT_SKILLS_MISSING, SKILL_NOT_IN_PROFILE, NO_PROFILE_TAGS -> taughtField;
         case REQUESTED_SKILLS_MISSING, INVALID_REQUESTED_SKILL -> requestedField;
         case AVAILABILITY_MISSING, TIME_SLOT_TOO_SHORT, INVALID_TIME_SLOT, TIME_SLOT_DUPLICATE -> availabilityField;
-        case ADVERT_NOT_AVAILABLE, INVALID_ADVERT -> null;
+        case ADVERT_NOT_AVAILABLE, INVALID_ADVERT, EXCHANGE_IN_PROGRESS -> null;
     }, AdvError::getMessage);
     private final FlowPanel container = new FlowPanel();
     private Advert initialAdvert;

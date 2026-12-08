@@ -3,7 +3,10 @@ package it.unibo.notice;
 import com.google.gwt.user.client.ui.Button;
 import com.google.gwt.user.client.ui.FlowPanel;
 import com.google.gwt.user.client.ui.Label;
+import com.google.gwt.user.client.ui.Widget;
 import it.unibo.layout.Overlay;
+
+import java.util.List;
 
 /**
  * Dialogo modale per la conferma di un'operazione.
@@ -18,10 +21,17 @@ public class ConfirmDialog {
      * @param onConfirm azione da eseguire alla conferma
      */
     public ConfirmDialog(String message, Runnable onConfirm) {
+        this(List.of(new Label(message)), onConfirm);
+    }
+
+    /**
+     * Crea un dialogo di conferma con più elementi, ad esempio dei riquadri di avviso.
+     * @param widgets   gli elementi mostrati all'utente, uno sotto l'altro
+     * @param onConfirm azione da eseguire alla conferma
+     */
+    public ConfirmDialog(List<? extends Widget> widgets, Runnable onConfirm) {
 
         FlowPanel content = new FlowPanel();
-
-        Label text = new Label(message);
 
         FlowPanel actions = new FlowPanel();
         actions.setStyleName("overlay-actions");
@@ -32,7 +42,9 @@ public class ConfirmDialog {
         actions.add(confirm);
         actions.add(cancel);
 
-        content.add(text);
+        for (Widget widget : widgets) {
+            content.add(widget);
+        }
         content.add(actions);
 
         overlay = new Overlay(content);
