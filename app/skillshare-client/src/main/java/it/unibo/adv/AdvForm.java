@@ -53,6 +53,7 @@ public class AdvForm extends Composite {
             taughtField.clearErrors();
             updateMissingTagsWarning();
         });
+        requestedSection.setOnRemoveRequested(requestedSection::remove);
         requestedSection.addValueChangeHandler(event -> requestedField.clearErrors());
         availabilityEditor.addValueChangeHandler(event -> availabilityField.clearErrors());
         container.add(titleField);
