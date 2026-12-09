@@ -1,5 +1,7 @@
 package it.unibo.profile;
 
+import it.unibo.database.DataPaths;
+
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -26,13 +28,18 @@ public class PhotoStorage{
 		this.dir = dir;
 	}
 
-	/** $DATA_DIR/photos se DATA_DIR è impostata, altrimenti ./photos */
+	/**
+	 * Cartella delle foto profilo.
+	 * @return {@code $DATA_DIR/photos} se DATA_DIR è impostata, altrimenti le immagini statiche del server
+	 *         ({@link DataPaths#webappImages()}); {@code ./photos} se non si trovano
+	 */
 	public static Path defaultDir(){
 		String dataDir = System.getenv("DATA_DIR");
 		if (dataDir != null && !dataDir.trim().isEmpty()){
 			return Paths.get(dataDir, "photos");
 		}
-		return Paths.get("photos");
+		Path images = DataPaths.webappImages();
+		return images != null ? images : Paths.get("photos");
 	}
 
 	public static boolean isValidName(String name){

@@ -62,6 +62,11 @@
           <windowtitle>SkillShare Project Docs</windowtitle>
           <tags>
             <tag>
+              <name>implSpec</name>
+              <placement>a</placement>
+              <head>Specifica di implementazione:</head>
+            </tag>
+            <tag>
               <name>implNote</name>
               <placement>a</placement>
               <head>Nota di implementazione:</head>
@@ -70,10 +75,8 @@
           <sourceFileExcludes>
             <sourceFileExclude>**/example/**</sourceFileExclude>
           </sourceFileExcludes>
-          <!--
-          <doclint>all</doclint>
-          <failOnWarnings>true</failOnWarnings>
-          -->
+          <doclint>none</doclint>
+          <quiet>true</quiet>
         </configuration>
       </plugin>
     </plugins>

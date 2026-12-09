@@ -14,6 +14,10 @@ import java.util.concurrent.ConcurrentNavigableMap;
  *    Implementa il pattern Singleton per garantire che un solo processo
  *    alla volta acceda al file {@link #DB_FILE_NAME}.
  *  </p>
+ * <p>
+ *    Il file è nella cartella {@code DATA_DIR}, se impostata, altrimenti nella cartella {@code app}
+ *    del progetto ({@link DataPaths#appDir()}).
+ * </p>
  */
 public class DatabaseCore{
 	private static final String DB_FILE_NAME = "progetto_sweng.db";
@@ -47,7 +51,7 @@ public class DatabaseCore{
 					newDb = DBMaker.memoryDB().transactionEnable().make();
 				} else{
 					String dataDir = System.getenv("DATA_DIR");
-					String dbPath = DB_FILE_NAME;
+					String dbPath = DataPaths.appDir().resolve(DB_FILE_NAME).toString();
 
 					if (dataDir != null && !dataDir.trim().isEmpty()){
 						File dir = new File(dataDir);
@@ -57,7 +61,7 @@ public class DatabaseCore{
 
 						dbPath = dataDir + (dataDir.endsWith(File.separator) ? "" : File.separator) + DB_FILE_NAME;
 						System.out.println("MAPDB -> Avvio in modalità CLOUD. Percorso: " + dbPath);
-					} else System.out.println("MAPDB -> Avvio in modalità LOCALE.");
+					} else System.out.println("MAPDB -> Avvio in modalità LOCALE. Percorso: " + new File(dbPath).getAbsolutePath());
 					newDb = DBMaker.fileDB(dbPath).transactionEnable().closeOnJvmShutdown().make();
 				}
 				for (CollectionName collection : CollectionName.values())
