@@ -367,12 +367,12 @@ Si è seguito lo stesso metodo dello sprint precedente, di conseguenza ogni memb
  
 Nessuna problematica di rilievo.
 
-##DECIMO SPRINT
+## DECIMO SPRINT
 Durante il decimo sprint, dato che il lavoro era prossimo alla conclusione, un componente del gruppo si è dedicato a redigere la documentazione i restanti invece si sono occupati di terminare il lavoro.
 
 Sia la documentazione che le task rimanenti sono state concluse in questo sprint.
 
 
-##Problematiche
+## Problematiche
 Nessuna problematica rilevante 
 
