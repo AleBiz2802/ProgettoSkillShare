@@ -6,6 +6,7 @@ services:
       - "8080:8080"
     environment:
       - env=dev
+      - JAVA_OPTIONS=--add-opens=java.base/java.lang=ALL-UNNAMED
       - DATA_DIR=/var/lib/skillshare/db
     volumes:
       - ./:/var/lib/skillshare/db
