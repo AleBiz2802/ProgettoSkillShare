@@ -7,7 +7,6 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
@@ -28,18 +27,10 @@ public class PhotoStorage{
 		this.dir = dir;
 	}
 
-	/**
-	 * Cartella delle foto profilo.
-	 * @return {@code $DATA_DIR/photos} se DATA_DIR è impostata, altrimenti le immagini statiche del server
-	 *         ({@link DataPaths#webappImages()}); {@code ./photos} se non si trovano
-	 */
+	/** @return le immagini statiche del server */
 	public static Path defaultDir(){
-		String dataDir = System.getenv("DATA_DIR");
-		if (dataDir != null && !dataDir.trim().isEmpty()){
-			return Paths.get(dataDir, "photos");
-		}
 		Path images = DataPaths.webappImages();
-		return images != null ? images : Paths.get("photos");
+		return images != null ? images : DataPaths.appDir().resolve("photos");
 	}
 
 	public static boolean isValidName(String name){
