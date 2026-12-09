@@ -1,6 +1,7 @@
 package it.unibo.adv;
 
 import it.unibo.database.TransactionRunner;
+import it.unibo.exchange.*;
 import it.unibo.profile.AuthError;
 import it.unibo.profile.AuthException;
 import it.unibo.profile.AuthenticationInterface;
@@ -9,19 +10,10 @@ import it.unibo.skill.Tag;
 import it.unibo.skill.TagException;
 import it.unibo.skill.TagRepository;
 import it.unibo.skill.TagValidator;
-import it.unibo.exchange.ExchangeRequestRepository;
-import it.unibo.exchange.ExchangeRequest;
-import it.unibo.exchange.ExchangeRequestManager;
-import it.unibo.exchange.ExchangeRequestStatus;
-import it.unibo.exchange.ExchangeRequestUpdate;
-import it.unibo.exchange.UpdateReason;
 
 import java.time.Clock;
-import java.util.ArrayList;
-import java.util.Date;
-import java.util.List;
-import java.util.Objects;
-import java.util.UUID;
+import java.time.LocalDateTime;
+import java.util.*;
 
 /**
  * Gestisce la pubblicazione degli annunci.
@@ -115,14 +107,32 @@ public class AdvManager {
      * @param email    email dell'utente autenticato
      * @throws AuthException con {@link AuthError#NOT_AUTHENTICATED} se l'email è {@code null} o l'utente non esiste
      * @throws AdvException  con {@link AdvError#ADVERT_NOT_AVAILABLE} se l'annuncio non esiste o non appartiene
-     *                       all'utente
+     *                       all'utente, <br> con {@link AdvError#EXCHANGE_IN_PROGRESS} se ha uno scambio
+     *                       {@link ExchangeRequestStatus#ACCEPTED} non concluso
      * @implNote Verifica del proprietario e rimozione avvengono nella stessa <b>transazione</b>: se fallisce l'annuncio
-     * non viene rimosso.
+     * non viene rimosso. <br> Nella stessa transazione, prima della rimozione, ogni richiesta
+     * {@link ExchangeRequestStatus#WAITING} o {@link ExchangeRequestStatus#INVALIDATED} dell'annuncio registra
+     * {@link UpdateReason#ADVERT_REMOVED}.
      */
     public void removeAdvert(String advertId, String email) throws AuthException, AdvException {
         transactions.<Void,AuthException,AdvException>call(() -> {
             User author = users.requireProfile(email);
-            adverts.removeAdvert(getOwnedAdvert(advertId, author));
+            Advert advert = getOwnedAdvert(advertId, author);
+            List<ExchangeRequest> advertRequests = exchangeRequests.findRequestsByAdvertId(advert.getId());
+
+            for (ExchangeRequest request : advertRequests) { // Verifica preliminare degli eventuali scambi in corso
+                if (request.getStatus() == ExchangeRequestStatus.ACCEPTED && ExchangeRequestManager.isOpen(request, LocalDateTime.now(clock))) {
+                    throw new AdvException(List.of(AdvError.EXCHANGE_IN_PROGRESS));
+                }
+            }
+            Date at = new Date(clock.millis());
+            for (ExchangeRequest request : advertRequests) {
+                if (request.isEditable()) {
+                    request.record(new ExchangeRequestUpdate(at, UpdateReason.ADVERT_REMOVED));
+                    exchangeRequests.updateRequest(request);
+                }
+            }
+            adverts.removeAdvert(advert);
             return null;
         });
     }
@@ -207,28 +217,20 @@ public class AdvManager {
      */
     public Advert modify(String id, String email, Advert updatedAdvert) throws AdvException, AuthException {
         return transactions.<Advert,AuthException,AdvException>call(() -> {
-            User author = users.requireProfile(email);
-            Advert original = getOwnedAdvert(id, author);
-            Advert modifiedAdvert = validateAndNormalize(updatedAdvert, author);
-
-            modifiedAdvert.setId(original.getId());
-            modifiedAdvert.setAuthor(original.getAuthor());
-            modifiedAdvert.setPublicationDate(original.getPublicationDate());
-            modifiedAdvert.setStatus(AdvertStatus.PUBLISHED);
-
-            Advert saved = persist(modifiedAdvert);
-
-            // Applica la modifica alle richieste in attesa o invalidate dell'annuncio
+            Advert modifiedAdvert = buildModifiedAdvert(id, email, updatedAdvert);
+            Advert saved = persist(modifiedAdvert);     // Applica la modifica alle richieste in attesa o invalidate dell'annuncio
             Date at = new Date(clock.millis());
-            for (ExchangeRequest request : exchangeRequests.findRequestsByAdvertId(original.getId())) {
-                ExchangeRequestStatus status = request.getStatus();
-                if (status == null || !status.isEditable()) {
+
+            for (ExchangeRequest request : exchangeRequests.findRequestsByAdvertId(saved.getId())) {
+                if (!request.isEditable()) {
                     continue;
                 }
-                User student = users.findByUsername(request.getStudentUsername());
-                boolean cancelled = ExchangeRequestManager.refreshOfferedSkills(request, student.getTag(), saved.getRequestedSkills(), at);
+                List<Tag> offered = offeredSkills(request, saved);
+                UpdateReason reason = updateReason(request, saved, offered);
 
-                UpdateReason reason = cancelled ? null : effectOn(request, saved);
+                if (reason != UpdateReason.NO_COMMON_SKILLS) {
+                    request.setOfferedSkills(offered);  // se esiston tag in comune, offered non è vuota
+                }
                 if (reason != null) {
                     request.record(new ExchangeRequestUpdate(at, reason));
                 }
@@ -239,23 +241,106 @@ public class AdvManager {
     }
 
     /**
-     * Determina l'invalidazione dovuta alla modifica dell'annuncio, senza modificare la richiesta.
-     * @param request  la richiesta, con le competenze offerte già ricalcolate
+     * Valida e restituisce la copia normalizzata con i campi assegnati dal server.
+     * @param id            l'id dell'annuncio da modificare
+     * @param email         la mail dell'utente autenticato
+     * @param updatedAdvert Advert con i campi modificati creati dall'utente
+     * @return l'annuncio dopo la modifica, non ancora salvato
+     * @throws AuthException con {@link AuthError#NOT_AUTHENTICATED}
+     * @throws AdvException  con {@link AdvError#ADVERT_NOT_AVAILABLE} o errori relativi ai campi dell'advert
+     */
+    private Advert buildModifiedAdvert(String id, String email, Advert updatedAdvert) throws AuthException, AdvException {
+        User author = users.requireProfile(email);
+        Advert original = getOwnedAdvert(id, author);
+        Advert modifiedAdvert = validateAndNormalize(updatedAdvert, author);
+//  I dati non modificabili rimangono quelli già compilati dal server
+        modifiedAdvert.setId(original.getId());
+        modifiedAdvert.setAuthor(original.getAuthor());
+        modifiedAdvert.setPublicationDate(original.getPublicationDate());
+        modifiedAdvert.setStatus(AdvertStatus.PUBLISHED);
+        return modifiedAdvert;
+    }
+
+    /**
+     * Calcola gli effetti che {@link #modify(String, String, Advert)} avrebbe sulle richieste dell'annuncio.
+     * @param id            l'id dell'annuncio da modificare
+     * @param email         la mail dell'utente autenticato
+     * @param updatedAdvert Advert con i campi modificati creati dall'utente
+     * @return le richieste in attesa o invalidate che verrebbero annullate o invalidate e le richieste accettate e
+     * aperte incompatibili con la modifica delle fascie orarie o delle competenze di interesse
+     * @throws AuthException con {@link AuthError#NOT_AUTHENTICATED}
+     * @throws AdvException  con {@link AdvError#ADVERT_NOT_AVAILABLE} o errori relativi ai campi dell'advert
+     * @implNote Stessa lettura e validazione di {@link #modify(String, String, Advert)}, senza transazione e senza
+     * salvare nulla.
+     */
+    public AdvertUpdateEffects previewModify(String id, String email, Advert updatedAdvert) throws AuthException, AdvException {
+        Advert modified = buildModifiedAdvert(id, email, updatedAdvert);
+        LocalDateTime now = LocalDateTime.now(clock);
+        int invalidated = 0;
+        int cancelled = 0;
+        int accepted = 0;
+
+        for (ExchangeRequest request : exchangeRequests.findRequestsByAdvertId(modified.getId())) {
+            if (request.getStatus() == ExchangeRequestStatus.ACCEPTED) {
+                if (ExchangeRequestManager.isOpen(request, now) && removalReason(request, modified) != null) {
+                    accepted++;
+                }
+            } else if (request.isEditable()) {
+                UpdateReason reason = updateReason(request, modified, offeredSkills(request, modified));
+
+                if (reason == UpdateReason.NO_COMMON_SKILLS) {
+                    cancelled++;
+                } else if (reason != null) {
+                    invalidated++;
+                }
+            }
+        }
+        return new AdvertUpdateEffects(invalidated, cancelled, accepted);
+    }
+
+    /**
+     * Determina le competenze offerte dallo studente per la controprestazione dell'annuncio modificato.
+     * @param request  la richiesta dello studente
      * @param modified l'annuncio dopo la modifica
+     * @return le <b>competenze offerte</b>; vuote se lo studente non ha tag in comune con la controprestazione
+     */
+    private List<Tag> offeredSkills(ExchangeRequest request, Advert modified) {
+        User student = users.findByUsername(request.getStudentUsername());
+        return ExchangeRequestValidator.compatibleSkills(student.getTag(), modified.getRequestedSkills());
+    }
+
+    /**
+     * Determina l'effetto della modifica dell'annuncio su una richiesta {@link ExchangeRequestStatus#WAITING} o
+     * {@link ExchangeRequestStatus#INVALIDATED}
+     * @param request  la richiesta relativa a {@code modified}
+     * @param modified l'annuncio dopo la modifica
+     * @param offered  le competenze offerte dallo studente per l'annuncio modificato
      * @return il motivo dell'aggiornamento da registrare
      */
-    private UpdateReason effectOn(ExchangeRequest request, Advert modified) {
-        if (request.getStatus() != ExchangeRequestStatus.WAITING) {
-            return null;
+    private UpdateReason updateReason(ExchangeRequest request, Advert modified, List<Tag> offered) {
+        if (offered.isEmpty()) {
+            return UpdateReason.NO_COMMON_SKILLS; // è quello con conseguenze più gravi
         }
+        return request.getStatus() == ExchangeRequestStatus.WAITING ? removalReason(request, modified) : null;
+    }
+
+    /**
+     * Determina se la modifica dell'annuncio toglie alla richiesta la sua fascia oraria o una Competenza di interesse.
+     * @param request  la richiesta relativa a {@code modified}
+     * @param modified l'annuncio dopo la modifica
+     * @return {@link UpdateReason#SLOT_REMOVED} se la fascia della richiesta non è più nella disponibilità; <br>
+     * {@link UpdateReason#INTEREST_SKILL_REMOVED} se una Competenza di interesse non è più tra le competenze
+     * insegnate; <br> {@code null} altrimenti
+     */
+    private UpdateReason removalReason(ExchangeRequest request, Advert modified) {
         if (!modified.getAvailability().contains(request.getTimeSlot())) {
-            return UpdateReason.SLOT_REMOVED;
+            return UpdateReason.SLOT_REMOVED;   // se la fascia oraria indicata non è più disponibile
         }
         for (Tag interest : request.getInterestedSkills()) {
             if (TagValidator.findEquivalent(modified.getTaughtSkills(), interest.getName()) == null) {
                 return UpdateReason.INTEREST_SKILL_REMOVED;
             }
-        }
+        }   // se uno tra i tag di interesse non è più insegnato (TaughtSkills)
         return null;
     }
 

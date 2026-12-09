@@ -6,7 +6,6 @@ import it.unibo.database.TransactionRunner;
 import it.unibo.exchange.ExchangeRequest;
 import it.unibo.exchange.ExchangeRequestManager;
 import it.unibo.exchange.ExchangeRequestRepository;
-import it.unibo.exchange.ExchangeRequestStatus;
 import it.unibo.skill.*;
 
 import java.time.Clock;
@@ -126,9 +125,7 @@ public class PersonalizationManager {
         Date at = new Date(clock.millis());
 
         for (ExchangeRequest request : exchangeRequests.findRequestsByUser(student)) {
-            ExchangeRequestStatus status = request.getStatus();
-
-            if (!Objects.equals(student, request.getStudentUsername()) || status == null || !status.isEditable()) {
+            if (!Objects.equals(student, request.getStudentUsername()) || !request.isEditable()) {
                 continue;
             }
             Advert advert = advRepository.searchAnyAdvertById(request.getAdvertId());

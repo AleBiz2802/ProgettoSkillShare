@@ -750,6 +750,156 @@ class AdvManagerTest {
         assertRequestUnchanged(status);
     }
 
+    private static final String OPEN_LESSON = "2026-12-07";
+    private static final String TUESDAY_LESSON = "2026-12-08";
+    private static final String ENDED_LESSON = "2026-11-30";
+
+    private void commitRequestOf(String id, String advertId, String student, ExchangeRequestStatus status, TimeSlot slot, String lessonDate) {
+        ExchangeRequest request = new ExchangeRequest();
+        request.setId(id);
+        request.setAdvertId(advertId);
+        request.setStudentUsername(student);
+        request.setTimeSlot(slot);
+        request.setLessonDate(lessonDate);
+        request.setInterestedSkills(tags("Matematica", "Fisica"));
+        request.setOfferedSkills(tags("Cucina"));
+        request.record(new ExchangeRequestUpdate(SENT_AT, reasonFor(status)));
+        exchangeRequests.saveRequest(request);
+        DatabaseCore.commit();
+    }
+    private void assertRequestHasOnlyFirstUpdate(String id, ExchangeRequestStatus status) {
+        ExchangeRequest stored = exchangeRequests.findRequestById(id);
+        assertEquals(status, stored.getStatus());
+        assertEquals(1, stored.getUpdates().size());
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = ExchangeRequestStatus.class, names = {"WAITING", "INVALIDATED"})
+    void removeAdvert_waitingOrInvalidatedRequest_rejectsItAtClockInstant(ExchangeRequestStatus status) throws Exception {
+        commitAdvertTeaching("adv-1");
+        commitRequestOf("request-1", "adv-1", STUDENT, status, MONDAY_SLOT, OPEN_LESSON);
+
+        manager.removeAdvert("adv-1", MAIL);
+
+        ExchangeRequest stored = exchangeRequests.findRequestById("request-1");
+        assertEquals(ExchangeRequestStatus.REJECTED, stored.getStatus());
+        assertEquals(2, stored.getUpdates().size());
+        ExchangeRequestUpdate recorded = stored.getUpdates().get(1);
+        assertEquals(UpdateReason.ADVERT_REMOVED, recorded.getReason());
+        assertEquals(UpdateAuthor.SYSTEM, recorded.getAuthor());
+        assertEquals(NOW_DATE, recorded.getAt());
+        assertEquals(AdvertStatus.REMOVED, adverts.searchAnyAdvertById("adv-1").getStatus());
+    }
+    @ParameterizedTest
+    @EnumSource(value = ExchangeRequestStatus.class, names = {"REJECTED", "RETREATED", "CANCELLED"})
+    void removeAdvert_requestInOtherStatuses_leavesRequestUnchanged(ExchangeRequestStatus status) throws Exception {
+        commitAdvertTeaching("adv-1");
+        commitRequestOf("request-1", "adv-1", STUDENT, status, MONDAY_SLOT, OPEN_LESSON);
+
+        manager.removeAdvert("adv-1", MAIL);
+
+        assertRequestHasOnlyFirstUpdate("request-1", status);
+    }
+    @Test
+    void removeAdvert_acceptedRequestWithEndedLesson_removesAdvertAndKeepsRequest() throws Exception {
+        commitAdvertTeaching("adv-1");
+        commitRequestOf("request-1", "adv-1", STUDENT, ExchangeRequestStatus.ACCEPTED, MONDAY_SLOT, ENDED_LESSON);
+
+        manager.removeAdvert("adv-1", MAIL);
+
+        assertEquals(AdvertStatus.REMOVED, adverts.searchAnyAdvertById("adv-1").getStatus());
+        assertRequestHasOnlyFirstUpdate("request-1", ExchangeRequestStatus.ACCEPTED);
+    }
+    @Test
+    void removeAdvert_acceptedRequestWithLessonNotEnded_throwsExchangeInProgressAndChangesNothing() {
+        commitAdvertTeaching("adv-1");
+        commitRequestOf("request-1", "adv-1", STUDENT, ExchangeRequestStatus.ACCEPTED, MONDAY_SLOT, OPEN_LESSON);
+        commitRequestOf("request-2", "adv-1", STUDENT, ExchangeRequestStatus.WAITING, TUESDAY_SLOT, TUESDAY_LESSON);
+
+        AdvException thrown = assertThrows(AdvException.class, () -> manager.removeAdvert("adv-1", MAIL));
+
+        assertEquals(List.of(AdvError.EXCHANGE_IN_PROGRESS), thrown.getErrors());
+        assertEquals(AdvertStatus.PUBLISHED, adverts.searchAdvertById("adv-1").getStatus());
+        assertRequestHasOnlyFirstUpdate("request-1", ExchangeRequestStatus.ACCEPTED);
+        assertRequestHasOnlyFirstUpdate("request-2", ExchangeRequestStatus.WAITING);
+    }
+    @Test
+    void removeAdvert_requestsOfOtherAdverts_leavesThemUnchanged() throws Exception {
+        commitAdvertTeaching("adv-1");
+        commitAdvertTeaching("adv-2");
+        commitRequestOf("request-1", "adv-2", STUDENT, ExchangeRequestStatus.WAITING, MONDAY_SLOT, OPEN_LESSON);
+        commitRequestOf("request-2", "adv-2", STUDENT, ExchangeRequestStatus.ACCEPTED, TUESDAY_SLOT, TUESDAY_LESSON);
+
+        manager.removeAdvert("adv-1", MAIL);
+
+        assertRequestHasOnlyFirstUpdate("request-1", ExchangeRequestStatus.WAITING);
+        assertRequestHasOnlyFirstUpdate("request-2", ExchangeRequestStatus.ACCEPTED);
+    }
+    @Test
+    void removeAdvert_requestUpdateFailure_keepsAdvertAndRequest() {
+        commitAdvertTeaching("adv-1");
+        commitRequestOf("request-1", "adv-1", STUDENT, ExchangeRequestStatus.WAITING, MONDAY_SLOT, OPEN_LESSON);
+        AdvManager failingManager = new AdvManager(adverts, users, catalog, new FailingExchangeRequestRepository(), new DatabaseTransactionRunner(), CLOCK);
+
+        assertThrows(IllegalStateException.class, () -> failingManager.removeAdvert("adv-1", MAIL));
+
+        assertEquals(AdvertStatus.PUBLISHED, adverts.searchAdvertById("adv-1").getStatus());
+        assertRequestHasOnlyFirstUpdate("request-1", ExchangeRequestStatus.WAITING);
+    }
+    @Test
+    void previewModify_interestSkillRemoved_countsWaitingAsInvalidatedAndAcceptedAsAccepted() throws Exception {
+        commitAdvertTeaching("adv-1");
+        commitRequestOf("waiting", "adv-1", STUDENT, ExchangeRequestStatus.WAITING, MONDAY_SLOT, OPEN_LESSON);
+        commitRequestOf("accepted", "adv-1", STUDENT, ExchangeRequestStatus.ACCEPTED, MONDAY_SLOT, OPEN_LESSON);
+        Advert updated = unchangedSkillsAdvert();
+        updated.setTaughtSkills(tags("Matematica"));
+
+        AdvertUpdateEffects effects = manager.previewModify("adv-1", MAIL, updated);
+
+        assertEquals(1, effects.getInvalidated());
+        assertEquals(0, effects.getCancelled());
+        assertEquals(1, effects.getAccepted());
+    }
+    @Test
+    void previewModify_modificationWithoutEffectOnRequests_returnsEmptyEffects() throws Exception {
+        commitAdvertTeaching("adv-1");
+        commitRequestOf("waiting", "adv-1", STUDENT, ExchangeRequestStatus.WAITING, MONDAY_SLOT, OPEN_LESSON);
+        commitRequestOf("accepted", "adv-1", STUDENT, ExchangeRequestStatus.ACCEPTED, MONDAY_SLOT, OPEN_LESSON);
+        Advert updated = unchangedSkillsAdvert();
+        updated.setTitle("Nuovo titolo");
+
+        assertTrue(manager.previewModify("adv-1", MAIL, updated).isEmpty());
+    }
+    @Test
+    void previewModify_unknownAdvertOrAdvertOfAnotherUser_throwsAdvertNotAvailable() {
+        commitAdvert(storedAdvert("adv-2", "hamilton", new Date(1000)));
+
+        for (String id : new String[] {"missing-id", "adv-2", null}) {
+            AdvException thrown = assertThrows(AdvException.class, () -> manager.previewModify(id, MAIL, compliantAdvert()));
+            assertEquals(List.of(AdvError.ADVERT_NOT_AVAILABLE), thrown.getErrors());
+        }
+    }
+    @Test
+    void previewModify_invalidAdvert_throwsAdvExceptionAndSavesNothing() {
+        commitAdvert(storedAdvert("adv-1", USERNAME, new Date(1000)));
+        Advert updated = compliantAdvert();
+        updated.setTitle("   ");
+
+        AdvException thrown = assertThrows(AdvException.class, () -> manager.previewModify("adv-1", MAIL, updated));
+
+        assertEquals(List.of(AdvError.TITLE_MISSING), thrown.getErrors());
+        assertEquals("Ripetizioni", adverts.searchAdvertById("adv-1").getTitle());
+    }
+    @Test
+    void previewModify_unauthenticatedUser_throwsNotAuthenticated() {
+        commitAdvert(storedAdvert("adv-1", USERNAME, new Date(1000)));
+
+        for (String email : new String[] {null, "inesistente@email.it"}) {
+            AuthException thrown = assertThrows(AuthException.class, () -> manager.previewModify("adv-1", email, compliantAdvert()));
+            assertEquals(AuthError.NOT_AUTHENTICATED, thrown.getError());
+        }
+    }
+
     @Test
     void getOtherUsersAdverts_ownAndOtherAdverts_returnsOnlyOtherAdverts() throws Exception {
         commitAdvert(storedAdvert("adv-1", USERNAME, new Date(1000)));

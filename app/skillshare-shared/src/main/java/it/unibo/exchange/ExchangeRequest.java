@@ -26,7 +26,7 @@ public class ExchangeRequest implements Serializable {
     private String initialMessage;
     /** Aggiornamenti della richiesta in ordine cronologico */
     private List<ExchangeRequestUpdate> updates = new ArrayList<>();
-    /** Flag che dimostra se la richiesta e recensionata  */
+    /** Flag che dimostra se la richiesta e recensionata */
     private boolean reviewed = false;
 
     /** Costruttore necessario per la serializzazione GWT-RPC. */
@@ -37,12 +37,16 @@ public class ExchangeRequest implements Serializable {
         return id;
     }
 
+    public void setId(String id) {
+        this.id = id;
+    }
+
     public boolean isReviewed() {
         return reviewed;
     }
 
-    public void setId(String id) {
-        this.id = id;
+    public void setReviewed(boolean reviewed) {
+        this.reviewed = reviewed;
     }
 
     public String getAdvertId() {
@@ -83,10 +87,6 @@ public class ExchangeRequest implements Serializable {
 
     public void setLessonDate(String lessonDate) {
         this.lessonDate = lessonDate;
-    }
-
-    public void setReviewed(boolean reviewed) {
-        this.reviewed = reviewed;
     }
 
     /**
@@ -139,6 +139,12 @@ public class ExchangeRequest implements Serializable {
     /** @return lo stato dell'ultimo aggiornamento, {@code null} se non ce ne sono */
     public ExchangeRequestStatus getStatus() {
         return updates.isEmpty() ? null : updates.get(updates.size() - 1).getStatus();
+    }
+
+    /** @return {@code true} se lo stato è modificabile */
+    public boolean isEditable() {
+        ExchangeRequestStatus status = getStatus();
+        return status != null && status.isEditable();
     }
 
     /** @return l'istante del primo aggiornamento, cioè l'invio della richiesta; {@code null} se non ce ne sono */

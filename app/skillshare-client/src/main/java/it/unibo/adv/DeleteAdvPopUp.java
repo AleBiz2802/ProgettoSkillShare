@@ -42,6 +42,8 @@ public class DeleteAdvPopUp extends PopupPanel {
                 if (caught instanceof AdvException advException && advException.getErrors().contains(AdvError.ADVERT_NOT_AVAILABLE)) {
                     message.setText(AdvError.ADVERT_NOT_AVAILABLE.getMessage());
                     if (onDeleted != null) onDeleted.run();
+                } else if (caught instanceof AdvException advException && advException.getErrors().contains(AdvError.EXCHANGE_IN_PROGRESS)) {
+                    message.setText(AdvError.EXCHANGE_IN_PROGRESS.getMessage());
                 } else {
                     message.setText(ErrorMessages.GENERIC_ERROR);
                 }

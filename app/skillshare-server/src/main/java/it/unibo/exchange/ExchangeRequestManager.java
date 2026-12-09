@@ -103,17 +103,16 @@ public class ExchangeRequestManager {
 
     /**
      * Una richiesta è <i>OPEN</i> se lo scambio non è ancora concluso e si trova in uno stato modificabile
-     * ({@link ExchangeRequestStatus#isEditable()}) oppure è {@link ExchangeRequestStatus#ACCEPTED}.
+     * ({@link ExchangeRequest#isEditable()}) oppure è {@link ExchangeRequestStatus#ACCEPTED}.
      * @param request la richiesta da verificare
      * @param now     l'istante rispetto a cui stabilire se la lezione è conclusa
      * @return {@code true} se la richiesta è aperta
      */
     public static boolean isOpen(ExchangeRequest request, LocalDateTime now) {
-        ExchangeRequestStatus status = request.getStatus();
-        if (status != null && status.isEditable()) {
+        if (request.isEditable()) {
             return true;
         }
-        if (status != ExchangeRequestStatus.ACCEPTED) {
+        if (request.getStatus() != ExchangeRequestStatus.ACCEPTED) {
             return false;
         }
         Lesson lesson = request.getLesson();
@@ -220,7 +219,7 @@ public class ExchangeRequestManager {
         if (request == null || !Objects.equals(student.getUsername(), request.getStudentUsername())) {
             throw new ExchangeRequestException(ExchangeRequestError.REQUEST_NOT_AVAILABLE);
         }
-        if (request.getStatus() == null || !request.getStatus().isEditable()) {
+        if (!request.isEditable()) {
             throw new ExchangeRequestException(ExchangeRequestError.REQUEST_NOT_EDITABLE);
         }
         return request;
@@ -374,8 +373,7 @@ public class ExchangeRequestManager {
                 Lesson otherLesson = other.getLesson();
                 if (other.getStatus() == ExchangeRequestStatus.WAITING && otherLesson != null && lesson.overlaps(otherLesson)) {
 
-                    boolean teacherBusy = Objects.equals(other.getTeacherUsername(), accepted.getTeacherUsername())
-                                        || Objects.equals(other.getTeacherUsername(), accepted.getStudentUsername());
+                    boolean teacherBusy = Objects.equals(other.getTeacherUsername(), accepted.getTeacherUsername()) || Objects.equals(other.getTeacherUsername(), accepted.getStudentUsername());
 
                     other.record(new ExchangeRequestUpdate(at, teacherBusy ? UpdateReason.TEACHER_BUSY : UpdateReason.STUDENT_BUSY));
                     requests.updateRequest(other);
@@ -405,9 +403,7 @@ public class ExchangeRequestManager {
             }
             ExchangeRequest request = requests.findRequestById(requestId);
 
-            if (request == null || !Objects.equals(user.getUsername(), ownerUsername.apply(request))
-                || request.getStatus() == null || !request.getStatus().isEditable())
-            {
+            if (request == null || !Objects.equals(user.getUsername(), ownerUsername.apply(request)) || !request.isEditable()) {
                 throw new ExchangeRequestException(ExchangeRequestError.REQUEST_NOT_AVAILABLE);
             }
             request.record(new ExchangeRequestUpdate(new Date(clock.millis()), reason));

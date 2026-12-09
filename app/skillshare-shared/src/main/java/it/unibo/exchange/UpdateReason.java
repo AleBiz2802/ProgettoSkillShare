@@ -23,7 +23,9 @@ public enum UpdateReason {
     /** Il profilo dello studente e la controprestazione dell'annuncio non hanno più tag in comune. */
     NO_COMMON_SKILLS(UpdateAuthor.SYSTEM, ExchangeRequestStatus.CANCELLED, "Nessun tag in comune con la controprestazione"),
     /** Una Competenza di interesse della richiesta è stata rimossa dall'annuncio. */
-    INTEREST_SKILL_REMOVED(UpdateAuthor.SYSTEM, ExchangeRequestStatus.INVALIDATED, "Competenza di interesse rimossa dall'annuncio");
+    INTEREST_SKILL_REMOVED(UpdateAuthor.SYSTEM, ExchangeRequestStatus.INVALIDATED, "Competenza di interesse rimossa dall'annuncio"),
+    /** L'insegnante ha rimosso l'annuncio. */
+    ADVERT_REMOVED(UpdateAuthor.SYSTEM, ExchangeRequestStatus.REJECTED, "Annuncio rimosso");
 
     private final UpdateAuthor author;
     private final ExchangeRequestStatus status;
